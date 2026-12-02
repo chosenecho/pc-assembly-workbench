@@ -43,6 +43,14 @@ func click(local_point: Vector3) -> bool:
 	check(root.get_visible_rect().has_point(screen), "Target projects inside the 720p viewport")
 	return io.click_at(screen)
 
+func check_wrong_power_pins(point: Vector3, pin_label: String) -> void:
+	check(click(point), "Click reaches the %s pins" % pin_label)
+	var message: String = io._message.text
+	check(pin_label in message, "Station identifies the selected %s pins" % pin_label)
+	check("JFP1" in message and "PWR SW" in message and "6、8" in message, "Station points to JFP1 PWR SW pins 6 and 8 after selecting %s" % pin_label)
+	check(game.status.text == message, "Workbench shows the same correction for %s" % pin_label)
+	check(training.current_step() == 45 and io._selected == &"power_sw", "Selecting %s keeps POWER SW in hand at step 45" % pin_label)
+
 func touch(local_point: Vector3, pinch: bool, press: bool = false) -> void:
 	var palm := Transform3D(Basis.IDENTITY, io.to_global(local_point))
 	game.precision.set_hand(0, palm, pinch, false, press, true)
@@ -76,7 +84,8 @@ func run() -> void:
 	check(not click(Vector3(0.206, 0.012, 0.042)), "A click outside the tray passes through")
 	check(click(Vector3(0.09, 0.007, -0.010)) and training.calls == 0, "Socket alone gives guidance")
 	check(click(Vector3(0, 0.023, 0.064)) and io._selected == &"power_sw", "Mouse click picks the switch connector")
-	check(click(Vector3(0.11, 0.007, -0.069)) and training.current_step() == 45 and io._selected == &"power_sw", "Wrong RESET pins preserve the wire for retry")
+	check_wrong_power_pins(Vector3(0.11, 0.007, -0.069), "复位开关")
+	check_wrong_power_pins(Vector3(-0.108, 0.007, -0.010), "电源指示灯")
 	check(click(Vector3(0.01016, 0.020, -0.03484)) and training.current_step() == 46, "Power button seats on JFP1 pins 6 and 8")
 	check(io._installed.get(&"power_sw", {}).get("target") == &"jfp1_power", "Chassis shows the installed JFP1 cable")
 	# A placement submitted in the handbook must render in the case as well.
