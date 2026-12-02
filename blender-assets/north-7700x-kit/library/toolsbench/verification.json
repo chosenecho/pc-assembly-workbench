@@ -1,0 +1,134 @@
+{
+  "source_blend_sha256": "4c6e06c63ddf3c84cca3abebdfd2780b68772a929ef35103c2e166a00e840ecd",
+  "source_meshes": 114,
+  "source_packed_images": 8,
+  "offline_blender_plugin_audit": {
+    "verdict": "pass",
+    "totals": {
+      "objects": 114,
+      "tris": 41720,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "degenerate_faces": 0,
+      "loose_verts": 0,
+      "self_intersections": 0,
+      "normals_inverted": 0,
+      "out_of_bounds": 0,
+      "empty_objects": 0,
+      "loose_edges": 0,
+      "normals_unknown": 0,
+      "normals_checked": 114,
+      "normals_multi_shell": 6,
+      "analysis_incomplete": 0
+    }
+  },
+  "roundtrip": "Blender 4.5 GLB import; measured local bounds, anchors, materials, embedded resources and triangulation",
+  "max_roundtrip_delta_mm": 1.1e-05,
+  "assets": [
+    {
+      "id": "ph2-long-driver",
+      "triangles": 2816,
+      "mesh_nodes": 9,
+      "anchor_count": 2,
+      "max_bbox_delta_mm": 4e-06
+    },
+    {
+      "id": "ph1-precision-driver",
+      "triangles": 3892,
+      "mesh_nodes": 12,
+      "anchor_count": 2,
+      "max_bbox_delta_mm": 7e-06
+    },
+    {
+      "id": "hex-standoff-socket",
+      "triangles": 600,
+      "mesh_nodes": 4,
+      "anchor_count": 3,
+      "max_bbox_delta_mm": 1e-06
+    },
+    {
+      "id": "thermal-paste-syringe",
+      "triangles": 3492,
+      "mesh_nodes": 10,
+      "anchor_count": 3,
+      "max_bbox_delta_mm": 2e-06
+    },
+    {
+      "id": "thermal-paste-cap",
+      "triangles": 1052,
+      "mesh_nodes": 1,
+      "anchor_count": 2,
+      "max_bbox_delta_mm": 0.0
+    },
+    {
+      "id": "thermal-paste-five-dots",
+      "triangles": 1180,
+      "mesh_nodes": 5,
+      "anchor_count": 0,
+      "max_bbox_delta_mm": 2e-06
+    },
+    {
+      "id": "magnetic-parts-tray",
+      "triangles": 3960,
+      "mesh_nodes": 3,
+      "anchor_count": 2,
+      "max_bbox_delta_mm": 0.0
+    },
+    {
+      "id": "esd-wrist-strap",
+      "triangles": 6828,
+      "mesh_nodes": 11,
+      "anchor_count": 3,
+      "max_bbox_delta_mm": 7e-06
+    },
+    {
+      "id": "esd-bench-mat",
+      "triangles": 1356,
+      "mesh_nodes": 6,
+      "anchor_count": 2,
+      "max_bbox_delta_mm": 0.0
+    },
+    {
+      "id": "nylon-cable-tie",
+      "triangles": 640,
+      "mesh_nodes": 4,
+      "anchor_count": 2,
+      "max_bbox_delta_mm": 7e-06
+    },
+    {
+      "id": "hook-loop-cable-strap",
+      "triangles": 640,
+      "mesh_nodes": 5,
+      "anchor_count": 2,
+      "max_bbox_delta_mm": 6e-06
+    },
+    {
+      "id": "flush-side-cutters",
+      "triangles": 2536,
+      "mesh_nodes": 11,
+      "anchor_count": 4,
+      "max_bbox_delta_mm": 7e-06
+    },
+    {
+      "id": "microfiber-cleaning-cloth",
+      "triangles": 7524,
+      "mesh_nodes": 4,
+      "anchor_count": 1,
+      "max_bbox_delta_mm": 7e-06
+    },
+    {
+      "id": "cpu-protective-clamshell",
+      "triangles": 2452,
+      "mesh_nodes": 18,
+      "anchor_count": 3,
+      "max_bbox_delta_mm": 1.1e-05
+    },
+    {
+      "id": "antistatic-shielding-bag",
+      "triangles": 6096,
+      "mesh_nodes": 11,
+      "anchor_count": 2,
+      "max_bbox_delta_mm": 7e-06
+    }
+  ]
+}

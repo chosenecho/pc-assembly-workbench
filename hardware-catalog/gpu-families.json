@@ -1,0 +1,1409 @@
+{
+  "schemaVersion": 1,
+  "verifiedOn": "2026-11-30",
+  "purpose": "Series-level inclusion rules and representative identifiers for desktop discrete GPUs.",
+  "pciVendorIds": {
+    "NVIDIA": "10DE",
+    "AMD": "1002",
+    "Intel": "8086"
+  },
+  "scope": {
+    "include": [
+      "Desktop discrete add-in cards and identifiable discrete GPUs in desktop OEM systems",
+      "Desktop workstation cards and desktop-only OEM formats such as Mac Pro MPX",
+      "Regional, OEM, refresh, rebrand and materially different memory, core-count or die variants that meet the desktop rule"
+    ],
+    "exclude": [
+      "Laptop, Notebook, mobile workstation, MX/MXM and mobile-only GPU SKUs",
+      "Processor-integrated graphics, including Ryzen Radeon Vega/600M/700M/800M and Intel Arc-branded processor graphics",
+      "Embedded-only parts, headless mining siblings and data-center-only accelerators",
+      "Engineering samples, rumored cards and unverified future series"
+    ],
+    "review": [
+      "An unidentified raw die, device ID, RX/RTX series prefix or third-party listing alone",
+      "AMD Desktop/Notebook mixed rows including RX 500X and Radeon 600, and bare RX 540",
+      "GeForce desktop/laptop name collisions when the catalog omits Laptop GPU or Max-Q",
+      "Genuine workstation-labeled accelerator exceptions, if separately requested"
+    ]
+  },
+  "decisionOrder": [
+    "Resolve vendor, exact branded GPU name and platform from vendor/OEM product evidence.",
+    "Exclude incompatible platforms before matching a listed desktop family; use exact suffixes, not substrings.",
+    "Treat listed models as coverage seeds. Include other vendor/OEM-verified desktop discrete members of the named in-scope series and later Radeon RX, GeForce RTX, Arc discrete and workstation generations. Keep conflicting or insufficient evidence pending.",
+    "Keep chip, PCI IDs, marketed GPU and board SKU as separate attributes. Confirm shared IDs with subsystem identifiers, board/OEM model and specs.",
+    "Split material GPU variants by standardized name, memory, memory type/bus width, processor count, silicon or explicit vendor variant. Attach board-only clocks and cooler differences to the board SKU."
+  ],
+  "normalization": {
+    "formatting": [
+      "Casefold for matching; remove trademark marks; collapse whitespace and punctuation used only as separators. Preserve a raw label.",
+      "Drop vendor and family prefixes only when matching a model inside the already resolved vendor/series.",
+      "Normalize VRAM formatting (e.g. 8GB to 8 GB) and keep capacity and memory type in separate fields.",
+      "Preserve named suffixes Ti, SUPER, XT, XTX, GRE, 2048SP, D, GME, LP, Liquid Cooled, Anniversary, v2 and OEM. Preserve an OEM desktop name as published."
+    ],
+    "platformTraps": [
+      "A trailing M/S on a documented AMD mobile model or M/E on an Intel Arc A SKU flags review/exclusion. RX 7600M XT, RX 7700S, Arc A770M and Arc A580E are out. Radeon AI PRO R9700S is a documented desktop exception.",
+      "GeForce Max-Q normally signals a laptop variant; NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition is a documented desktop exception.",
+      "RTX 4090 D and RTX 5090 D/v2 are regional desktop models. Radeon RX 640 (Radeon 600) is distinct from RX 6400 (RDNA 2).",
+      "Radeon PRO Vega II Duo and PRO W6800X Duo are multi-GPU boards; retain VRAM per GPU and physical GPU count."
+    ]
+  },
+  "families": [
+    {
+      "id": "nvidia-gtx-10",
+      "vendor": "NVIDIA",
+      "segment": "consumer",
+      "series": "GeForce GTX 10",
+      "architecture": "Pascal",
+      "siliconHints": [
+        "GP102",
+        "GP104",
+        "GP106",
+        "GP107"
+      ],
+      "models": [
+        "GTX 1050",
+        "GTX 1050 Ti",
+        "GTX 1060",
+        "GTX 1070",
+        "GTX 1070 Ti",
+        "GTX 1080",
+        "GTX 1080 Ti"
+      ],
+      "sourceIds": [
+        "nv-compare",
+        "nv-linux",
+        "nv-cuda-legacy"
+      ]
+    },
+    {
+      "id": "nvidia-pascal-gt",
+      "vendor": "NVIDIA",
+      "segment": "consumer",
+      "series": "GeForce GT 10",
+      "architecture": "Pascal",
+      "siliconHints": [
+        "GP108"
+      ],
+      "models": [
+        "GT 1010",
+        "GT 1030"
+      ],
+      "sourceIds": [
+        "nv-linux",
+        "nv-pci"
+      ]
+    },
+    {
+      "id": "nvidia-titan",
+      "vendor": "NVIDIA",
+      "segment": "enthusiast",
+      "series": "NVIDIA TITAN (Pascal onward)",
+      "architecture": "Pascal / Volta / Turing",
+      "siliconHints": [
+        "GP102",
+        "GV100",
+        "TU102"
+      ],
+      "models": [
+        "TITAN X (Pascal)",
+        "TITAN Xp",
+        "TITAN V",
+        "TITAN RTX"
+      ],
+      "sourceIds": [
+        "nv-cuda-legacy",
+        "nv-pci",
+        "nv-linux"
+      ]
+    },
+    {
+      "id": "nvidia-gtx-16",
+      "vendor": "NVIDIA",
+      "segment": "consumer",
+      "series": "GeForce GTX 16",
+      "architecture": "Turing",
+      "siliconHints": [
+        "TU106",
+        "TU116",
+        "TU117"
+      ],
+      "models": [
+        "GTX 1630",
+        "GTX 1650",
+        "GTX 1650 SUPER",
+        "GTX 1660",
+        "GTX 1660 SUPER",
+        "GTX 1660 Ti"
+      ],
+      "sourceIds": [
+        "nv-compare",
+        "nv-linux"
+      ]
+    },
+    {
+      "id": "nvidia-rtx-20",
+      "vendor": "NVIDIA",
+      "segment": "consumer",
+      "series": "GeForce RTX 20",
+      "architecture": "Turing",
+      "siliconHints": [
+        "TU102",
+        "TU104",
+        "TU106"
+      ],
+      "models": [
+        "RTX 2060",
+        "RTX 2060 SUPER",
+        "RTX 2070",
+        "RTX 2070 SUPER",
+        "RTX 2080",
+        "RTX 2080 SUPER",
+        "RTX 2080 Ti"
+      ],
+      "sourceIds": [
+        "nv-compare",
+        "nv-linux"
+      ]
+    },
+    {
+      "id": "nvidia-rtx-30",
+      "vendor": "NVIDIA",
+      "segment": "consumer",
+      "series": "GeForce RTX 30",
+      "architecture": "Ampere",
+      "siliconHints": [
+        "GA102",
+        "GA104",
+        "GA106",
+        "GA107"
+      ],
+      "models": [
+        "RTX 3050",
+        "RTX 3060",
+        "RTX 3060 Ti",
+        "RTX 3070",
+        "RTX 3070 Ti",
+        "RTX 3080",
+        "RTX 3080 Ti",
+        "RTX 3090",
+        "RTX 3090 Ti"
+      ],
+      "sourceIds": [
+        "nv-compare",
+        "nv-linux"
+      ]
+    },
+    {
+      "id": "nvidia-rtx-40",
+      "vendor": "NVIDIA",
+      "segment": "consumer",
+      "series": "GeForce RTX 40",
+      "architecture": "Ada Lovelace",
+      "siliconHints": [
+        "AD102",
+        "AD103",
+        "AD104",
+        "AD106",
+        "AD107"
+      ],
+      "models": [
+        "RTX 4060",
+        "RTX 4060 Ti",
+        "RTX 4070",
+        "RTX 4070 SUPER",
+        "RTX 4070 Ti",
+        "RTX 4070 Ti SUPER",
+        "RTX 4080",
+        "RTX 4080 SUPER",
+        "RTX 4090",
+        "RTX 4090 D"
+      ],
+      "sourceIds": [
+        "nv-compare",
+        "nv-4090d",
+        "nv-linux"
+      ]
+    },
+    {
+      "id": "nvidia-rtx-50",
+      "vendor": "NVIDIA",
+      "segment": "consumer",
+      "series": "GeForce RTX 50",
+      "architecture": "Blackwell",
+      "siliconHints": [
+        "GB202",
+        "GB203",
+        "GB205",
+        "GB206",
+        "GB207"
+      ],
+      "models": [
+        "RTX 5050",
+        "RTX 5060",
+        "RTX 5060 Ti",
+        "RTX 5070",
+        "RTX 5070 Ti",
+        "RTX 5080",
+        "RTX 5090",
+        "RTX 5090 D",
+        "RTX 5090 D v2"
+      ],
+      "sourceIds": [
+        "nv-compare",
+        "nv-5090dv2",
+        "nv-linux"
+      ]
+    },
+    {
+      "id": "nvidia-quadro-pascal-volta",
+      "vendor": "NVIDIA",
+      "segment": "workstation",
+      "series": "Quadro P / GP / GV",
+      "architecture": "Pascal / Volta",
+      "siliconHints": [
+        "GP100",
+        "GP102",
+        "GP104",
+        "GP106",
+        "GP107",
+        "GV100"
+      ],
+      "models": [
+        "Quadro P400",
+        "Quadro P600",
+        "Quadro P620",
+        "Quadro P1000",
+        "Quadro P2000",
+        "Quadro P2200",
+        "Quadro P4000",
+        "Quadro P5000",
+        "Quadro P6000",
+        "Quadro GP100",
+        "Quadro GV100"
+      ],
+      "sourceIds": [
+        "nv-quadro",
+        "nv-pci"
+      ]
+    },
+    {
+      "id": "nvidia-quadro-turing",
+      "vendor": "NVIDIA",
+      "segment": "workstation",
+      "series": "Quadro RTX / T-series",
+      "architecture": "Turing",
+      "siliconHints": [
+        "TU102",
+        "TU104",
+        "TU106",
+        "TU117"
+      ],
+      "models": [
+        "Quadro RTX 4000",
+        "Quadro RTX 5000",
+        "Quadro RTX 6000",
+        "Quadro RTX 8000",
+        "T400",
+        "T600",
+        "T1000"
+      ],
+      "sourceIds": [
+        "nv-quadro",
+        "nv-workstation",
+        "nv-linux"
+      ]
+    },
+    {
+      "id": "nvidia-rtx-a",
+      "vendor": "NVIDIA",
+      "segment": "workstation",
+      "series": "NVIDIA RTX A-series",
+      "architecture": "Ampere",
+      "siliconHints": [
+        "GA102",
+        "GA104",
+        "GA106",
+        "GA107"
+      ],
+      "models": [
+        "RTX A400",
+        "RTX A1000",
+        "RTX A2000",
+        "RTX A4000",
+        "RTX A4500",
+        "RTX A5000",
+        "RTX A5500",
+        "RTX A6000"
+      ],
+      "sourceIds": [
+        "nv-workstation",
+        "nv-linux"
+      ]
+    },
+    {
+      "id": "nvidia-rtx-ada",
+      "vendor": "NVIDIA",
+      "segment": "workstation",
+      "series": "NVIDIA RTX Ada Generation",
+      "architecture": "Ada Lovelace",
+      "siliconHints": [
+        "AD102",
+        "AD103",
+        "AD104",
+        "AD106",
+        "AD107"
+      ],
+      "models": [
+        "RTX 2000 Ada Generation",
+        "RTX 2000E Ada Generation",
+        "RTX 4000 SFF Ada Generation",
+        "RTX 4000 Ada Generation",
+        "RTX 4500 Ada Generation",
+        "RTX 5000 Ada Generation",
+        "RTX 5880 Ada Generation",
+        "RTX 6000 Ada Generation"
+      ],
+      "sourceIds": [
+        "nv-workstation",
+        "nv-linux"
+      ]
+    },
+    {
+      "id": "nvidia-rtx-pro-blackwell",
+      "vendor": "NVIDIA",
+      "segment": "workstation",
+      "series": "NVIDIA RTX PRO Blackwell",
+      "architecture": "Blackwell",
+      "siliconHints": [
+        "GB202",
+        "GB203",
+        "GB205",
+        "GB206",
+        "GB207"
+      ],
+      "models": [
+        "RTX PRO 2000 Blackwell",
+        "RTX PRO 4000 Blackwell",
+        "RTX PRO 4000 Blackwell SFF Edition",
+        "RTX PRO 4500 Blackwell Workstation Edition",
+        "RTX PRO 5000 Blackwell",
+        "RTX PRO 5500 Blackwell Workstation Edition",
+        "RTX PRO 6000 Blackwell Workstation Edition",
+        "RTX PRO 6000 Blackwell Max-Q Workstation Edition"
+      ],
+      "sourceIds": [
+        "nv-workstation",
+        "nv-linux"
+      ]
+    },
+    {
+      "id": "amd-rx-500",
+      "vendor": "AMD",
+      "segment": "consumer",
+      "series": "Radeon RX 500",
+      "architecture": "GCN 4 / Polaris",
+      "siliconHints": [
+        "Polaris 11",
+        "Polaris 12",
+        "Polaris 20",
+        "Polaris 21",
+        "Polaris 22",
+        "Polaris 30",
+        "Ellesmere",
+        "Baffin",
+        "Lexa",
+        "gfx803"
+      ],
+      "models": [
+        "RX 540",
+        "RX 550",
+        "RX 560",
+        "RX 560D",
+        "RX 560 XT",
+        "RX 570",
+        "RX 580",
+        "RX 580 2048SP",
+        "RX 590",
+        "RX 590 GME"
+      ],
+      "sourceIds": [
+        "amd-rx580",
+        "amd-icafe-legacy",
+        "amd-specs"
+      ]
+    },
+    {
+      "id": "amd-rx-500x",
+      "vendor": "AMD",
+      "segment": "consumer-oem",
+      "series": "Radeon RX 500X",
+      "architecture": "GCN 4 / Polaris",
+      "siliconHints": [
+        "Polaris",
+        "gfx803"
+      ],
+      "models": [
+        "RX 540X",
+        "RX 550X",
+        "RX 560X",
+        "RX 570X",
+        "RX 580X"
+      ],
+      "sourceIds": [
+        "amd-rx540x",
+        "amd-rx550x",
+        "amd-rx560x",
+        "amd-rx570x",
+        "amd-rx580x"
+      ]
+    },
+    {
+      "id": "amd-radeon-600",
+      "vendor": "AMD",
+      "segment": "consumer-oem",
+      "series": "Radeon 600 (OEM)",
+      "architecture": "GCN-era rebrands",
+      "siliconHints": [
+        "Polaris",
+        "Lexa",
+        "Baffin"
+      ],
+      "models": [
+        "RX 640",
+        "Radeon 630"
+      ],
+      "sourceIds": [
+        "amd-rx640",
+        "amd-radeon630"
+      ]
+    },
+    {
+      "id": "amd-vega-vii",
+      "vendor": "AMD",
+      "segment": "consumer",
+      "series": "Radeon RX Vega / Radeon VII",
+      "architecture": "GCN 5 / Vega",
+      "siliconHints": [
+        "Vega 10",
+        "Vega 20",
+        "gfx900",
+        "gfx906"
+      ],
+      "models": [
+        "RX Vega 56",
+        "RX Vega 64",
+        "RX Vega 64 Liquid Cooled",
+        "Radeon VII"
+      ],
+      "sourceIds": [
+        "amd-vega",
+        "amd-vii",
+        "amd-llvm"
+      ]
+    },
+    {
+      "id": "amd-rx-5000",
+      "vendor": "AMD",
+      "segment": "consumer",
+      "series": "Radeon RX 5000",
+      "architecture": "RDNA",
+      "siliconHints": [
+        "Navi 10",
+        "Navi 14",
+        "gfx1010",
+        "gfx1012"
+      ],
+      "models": [
+        "RX 5300",
+        "RX 5500",
+        "RX 5500 XT",
+        "RX 5600",
+        "RX 5600 XT",
+        "RX 5700",
+        "RX 5700 XT",
+        "RX 5700 XT 50th Anniversary"
+      ],
+      "sourceIds": [
+        "amd-specs",
+        "amd-icafe-rdna",
+        "amd-rx5300",
+        "amd-rx5500",
+        "amd-rx5600"
+      ]
+    },
+    {
+      "id": "amd-rx-6000",
+      "vendor": "AMD",
+      "segment": "consumer",
+      "series": "Radeon RX 6000",
+      "architecture": "RDNA 2",
+      "siliconHints": [
+        "Navi 21",
+        "Navi 22",
+        "Navi 23",
+        "Navi 24",
+        "gfx1030",
+        "gfx1031",
+        "gfx1032",
+        "gfx1034"
+      ],
+      "models": [
+        "RX 6300",
+        "RX 6400",
+        "RX 6500",
+        "RX 6500 XT",
+        "RX 6600",
+        "RX 6600 XT",
+        "RX 6650 XT",
+        "RX 6700",
+        "RX 6700 XT",
+        "RX 6750 XT",
+        "RX 6750 GRE",
+        "RX 6800",
+        "RX 6800 XT",
+        "RX 6900 XT",
+        "RX 6950 XT"
+      ],
+      "sourceIds": [
+        "amd-specs",
+        "amd-icafe-rdna",
+        "amd-partner",
+        "dell-radeon-oem"
+      ]
+    },
+    {
+      "id": "amd-rx-7000",
+      "vendor": "AMD",
+      "segment": "consumer",
+      "series": "Radeon RX 7000",
+      "architecture": "RDNA 3",
+      "siliconHints": [
+        "Navi 31",
+        "Navi 32",
+        "Navi 33",
+        "gfx1100",
+        "gfx1101",
+        "gfx1102"
+      ],
+      "models": [
+        "RX 7400",
+        "RX 7600",
+        "RX 7600 XT",
+        "RX 7650 GRE",
+        "RX 7700",
+        "RX 7700 XT",
+        "RX 7800 XT",
+        "RX 7900 GRE",
+        "RX 7900 XT",
+        "RX 7900 XTX"
+      ],
+      "sourceIds": [
+        "amd-specs",
+        "amd-icafe-rdna",
+        "amd-llvm"
+      ]
+    },
+    {
+      "id": "amd-rx-9000",
+      "vendor": "AMD",
+      "segment": "consumer",
+      "series": "Radeon RX 9000",
+      "architecture": "RDNA 4",
+      "siliconHints": [
+        "Navi 44",
+        "Navi 48",
+        "gfx1200",
+        "gfx1201"
+      ],
+      "models": [
+        "RX 9050",
+        "RX 9060",
+        "RX 9060 XT",
+        "RX 9060 XT LP",
+        "RX 9070",
+        "RX 9070 GRE",
+        "RX 9070 XT"
+      ],
+      "sourceIds": [
+        "amd-specs",
+        "amd-rx9050",
+        "amd-icafe-rdna",
+        "amd-llvm"
+      ]
+    },
+    {
+      "id": "amd-radeon-pro-legacy",
+      "vendor": "AMD",
+      "segment": "workstation",
+      "series": "Radeon Vega Frontier / Radeon PRO WX, SSG and VII",
+      "architecture": "GCN 4 / GCN 5",
+      "siliconHints": [
+        "Polaris",
+        "Vega 10",
+        "Vega 20",
+        "gfx803",
+        "gfx900",
+        "gfx906"
+      ],
+      "models": [
+        "Radeon Vega Frontier Edition",
+        "Radeon Vega Frontier Edition Liquid Cooled",
+        "Radeon PRO WX 2100",
+        "Radeon PRO WX 3100",
+        "Radeon PRO WX 3200",
+        "Radeon PRO WX 4100",
+        "Radeon PRO WX 5100",
+        "Radeon PRO WX 7100",
+        "Radeon PRO WX 8200",
+        "Radeon PRO WX 9100",
+        "Radeon PRO SSG (Vega)",
+        "Radeon PRO VII"
+      ],
+      "sourceIds": [
+        "amd-pro",
+        "amd-frontier",
+        "amd-pro-legacy"
+      ]
+    },
+    {
+      "id": "amd-radeon-pro-w",
+      "vendor": "AMD",
+      "segment": "workstation",
+      "series": "Radeon PRO W5000 / W6000 / W7000",
+      "architecture": "RDNA / RDNA 2 / RDNA 3",
+      "siliconHints": [
+        "Navi 10",
+        "Navi 14",
+        "Navi 21",
+        "Navi 23",
+        "Navi 24",
+        "Navi 31",
+        "Navi 32",
+        "Navi 33"
+      ],
+      "models": [
+        "Radeon PRO W5500",
+        "Radeon PRO W5700",
+        "Radeon PRO W6400",
+        "Radeon PRO W6600",
+        "Radeon PRO W6800",
+        "Radeon PRO W7400",
+        "Radeon PRO W7500",
+        "Radeon PRO W7600",
+        "Radeon PRO W7700",
+        "Radeon PRO W7800",
+        "Radeon PRO W7900",
+        "Radeon PRO W7900 Dual Slot",
+        "Radeon PRO W7900D"
+      ],
+      "sourceIds": [
+        "amd-pro",
+        "amd-llvm",
+        "amd-workstation"
+      ]
+    },
+    {
+      "id": "amd-radeon-ai-pro",
+      "vendor": "AMD",
+      "segment": "workstation",
+      "series": "Radeon AI PRO R9000",
+      "architecture": "RDNA 4",
+      "siliconHints": [
+        "Navi 48",
+        "gfx1201"
+      ],
+      "models": [
+        "Radeon AI PRO R9600",
+        "Radeon AI PRO R9600D",
+        "Radeon AI PRO R9700",
+        "Radeon AI PRO R9700S"
+      ],
+      "sourceIds": [
+        "amd-pro",
+        "amd-llvm",
+        "amd-workstation"
+      ]
+    },
+    {
+      "id": "amd-radeon-mac",
+      "vendor": "AMD",
+      "segment": "workstation-oem",
+      "series": "Radeon PRO Mac Pro / desktop OEM variants",
+      "architecture": "Polaris / Vega / RDNA / RDNA 2",
+      "siliconHints": [
+        "Polaris",
+        "Vega 20",
+        "Navi 10",
+        "Navi 14",
+        "Navi 21",
+        "Navi 23"
+      ],
+      "models": [
+        "Radeon PRO 580X",
+        "Radeon PRO Vega II",
+        "Radeon PRO Vega II Duo",
+        "Radeon PRO W5500X",
+        "Radeon PRO W5700X",
+        "Radeon PRO W6600X",
+        "Radeon PRO W6800X",
+        "Radeon PRO W6800X Duo",
+        "Radeon PRO W6900X"
+      ],
+      "sourceIds": [
+        "amd-mac",
+        "amd-mpx"
+      ]
+    },
+    {
+      "id": "intel-arc-a",
+      "vendor": "Intel",
+      "segment": "consumer",
+      "series": "Arc A",
+      "architecture": "Alchemist / Xe-HPG",
+      "siliconHints": [
+        "DG2",
+        "ACM-G10",
+        "ACM-G11"
+      ],
+      "models": [
+        "Arc A310",
+        "Arc A380",
+        "Arc A580",
+        "Arc A750",
+        "Arc A770"
+      ],
+      "sourceIds": [
+        "intel-arc-a"
+      ]
+    },
+    {
+      "id": "intel-arc-b",
+      "vendor": "Intel",
+      "segment": "consumer",
+      "series": "Arc B",
+      "architecture": "Battlemage / Xe2-HPG",
+      "siliconHints": [
+        "BMG",
+        "BMG-G21"
+      ],
+      "models": [
+        "Arc B570",
+        "Arc B580"
+      ],
+      "sourceIds": [
+        "intel-arc-b",
+        "intel-b580",
+        "intel-battlemage"
+      ]
+    },
+    {
+      "id": "intel-arc-pro-a",
+      "vendor": "Intel",
+      "segment": "workstation",
+      "series": "Arc Pro A",
+      "architecture": "Alchemist / Xe-HPG",
+      "siliconHints": [
+        "DG2",
+        "ACM-G11",
+        "ACM-G12"
+      ],
+      "models": [
+        "Arc Pro A40",
+        "Arc Pro A50",
+        "Arc Pro A60"
+      ],
+      "sourceIds": [
+        "intel-pro-a"
+      ]
+    },
+    {
+      "id": "intel-arc-pro-b",
+      "vendor": "Intel",
+      "segment": "workstation",
+      "series": "Arc Pro B",
+      "architecture": "Battlemage / Xe2-HPG",
+      "siliconHints": [
+        "BMG",
+        "BMG-G21",
+        "BMG-G31"
+      ],
+      "models": [
+        "Arc Pro B50",
+        "Arc Pro B60",
+        "Arc Pro B65",
+        "Arc Pro B70"
+      ],
+      "sourceIds": [
+        "intel-pro-b",
+        "intel-battlemage"
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "vendor": "NVIDIA",
+      "model": "GTX 1050",
+      "variants": [
+        "2 GB",
+        "3 GB"
+      ],
+      "sourceIds": [
+        "nv-compare",
+        "nv-linux"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "GTX 1060",
+      "variants": [
+        "3 GB",
+        "5 GB regional/OEM",
+        "6 GB GDDR5",
+        "6 GB GDDR5X"
+      ],
+      "sourceIds": [
+        "nv-pci",
+        "nv-linux"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "GT 1030",
+      "variants": [
+        "GDDR5",
+        "DDR4"
+      ],
+      "sourceIds": [
+        "nv-compare",
+        "nv-linux"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "GTX 1650",
+      "variants": [
+        "4 GB GDDR5",
+        "4 GB GDDR6"
+      ],
+      "sourceIds": [
+        "nv-compare"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "RTX 2060",
+      "variants": [
+        "6 GB",
+        "12 GB"
+      ],
+      "sourceIds": [
+        "nv-compare",
+        "nv-linux"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "RTX 3050",
+      "variants": [
+        "6 GB",
+        "8 GB",
+        "OEM"
+      ],
+      "sourceIds": [
+        "nv-compare",
+        "nv-linux"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "RTX 3060",
+      "variants": [
+        "8 GB",
+        "12 GB"
+      ],
+      "sourceIds": [
+        "nv-compare"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "RTX 3060 Ti",
+      "variants": [
+        "8 GB GDDR6",
+        "8 GB GDDR6X"
+      ],
+      "sourceIds": [
+        "nv-compare"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "RTX 3080",
+      "variants": [
+        "10 GB",
+        "12 GB"
+      ],
+      "sourceIds": [
+        "nv-compare",
+        "nv-linux"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "RTX 4070",
+      "variants": [
+        "12 GB GDDR6X",
+        "12 GB GDDR6"
+      ],
+      "sourceIds": [
+        "nv-compare"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "RTX 4060 Ti",
+      "variants": [
+        "8 GB",
+        "16 GB"
+      ],
+      "sourceIds": [
+        "nv-compare"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "RTX 5060 Ti",
+      "variants": [
+        "8 GB",
+        "16 GB"
+      ],
+      "sourceIds": [
+        "nv-compare"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "RTX A2000",
+      "variants": [
+        "6 GB",
+        "12 GB"
+      ],
+      "sourceIds": [
+        "nv-workstation",
+        "nv-linux"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "RTX PRO 5000 Blackwell",
+      "variants": [
+        "48 GB",
+        "72 GB"
+      ],
+      "sourceIds": [
+        "nv-workstation"
+      ]
+    },
+    {
+      "vendor": "AMD",
+      "model": "RX 550",
+      "variants": [
+        "512 / 640 stream processors; verify board and silicon"
+      ],
+      "sourceIds": [
+        "amd-specs",
+        "amd-identify"
+      ]
+    },
+    {
+      "vendor": "AMD",
+      "model": "RX 560",
+      "variants": [
+        "896 / 1024 stream processors; preserve separately named RX 560D and RX 560 XT"
+      ],
+      "sourceIds": [
+        "amd-specs",
+        "amd-icafe-legacy"
+      ]
+    },
+    {
+      "vendor": "AMD",
+      "model": "RX 580",
+      "variants": [
+        "4 GB / 8 GB",
+        "2304 SP RX 580 and separately named RX 580 2048SP"
+      ],
+      "sourceIds": [
+        "amd-rx580",
+        "amd-icafe-legacy"
+      ]
+    },
+    {
+      "vendor": "AMD",
+      "model": "RX 6500 XT",
+      "variants": [
+        "4 GB",
+        "8 GB where board-specific evidence confirms"
+      ],
+      "sourceIds": [
+        "amd-specs",
+        "amd-identify"
+      ]
+    },
+    {
+      "vendor": "AMD",
+      "model": "RX 6750 GRE",
+      "variants": [
+        "10 GB / 36 CU / 160-bit",
+        "12 GB / 40 CU / 192-bit"
+      ],
+      "sourceIds": [
+        "amd-icafe-rdna",
+        "amd-partner"
+      ]
+    },
+    {
+      "vendor": "AMD",
+      "model": "RX 9060 XT",
+      "variants": [
+        "8 GB",
+        "16 GB",
+        "16 GB LP (lower-power edition)"
+      ],
+      "sourceIds": [
+        "amd-specs",
+        "amd-llvm"
+      ]
+    },
+    {
+      "vendor": "AMD",
+      "model": "RX 9050",
+      "variants": [
+        "4 GB",
+        "8 GB"
+      ],
+      "sourceIds": [
+        "amd-specs",
+        "amd-rx9050"
+      ]
+    },
+    {
+      "vendor": "AMD",
+      "model": "Radeon PRO W7800",
+      "variants": [
+        "32 GB",
+        "48 GB"
+      ],
+      "sourceIds": [
+        "amd-pro",
+        "amd-llvm"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc A770",
+      "variants": [
+        "8 GB",
+        "16 GB; both use 8086:56A0"
+      ],
+      "sourceIds": [
+        "intel-a770-8gb",
+        "intel-a770-16gb"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc Pro A40 / A50",
+      "variants": [
+        "Both use 8086:56B1; board identity separates the names"
+      ],
+      "sourceIds": [
+        "intel-pro-a40",
+        "intel-pro-a50"
+      ]
+    }
+  ],
+  "pciDeviceExamples": [
+    {
+      "vendor": "NVIDIA",
+      "model": "GTX 1060 3 GB",
+      "deviceIds": [
+        "1B84",
+        "1C02"
+      ],
+      "sourceIds": [
+        "nv-pci",
+        "nv-linux"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "GTX 1060 5 GB",
+      "deviceIds": [
+        "1C04"
+      ],
+      "sourceIds": [
+        "nv-pci",
+        "nv-linux"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "GTX 1060 6 GB",
+      "deviceIds": [
+        "1B83",
+        "1C03",
+        "1C06"
+      ],
+      "sourceIds": [
+        "nv-pci",
+        "nv-linux"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "RTX 5090 D",
+      "deviceIds": [
+        "2B87"
+      ],
+      "sourceIds": [
+        "nv-linux"
+      ]
+    },
+    {
+      "vendor": "NVIDIA",
+      "model": "RTX 5090 D v2",
+      "deviceIds": [
+        "2B8C"
+      ],
+      "sourceIds": [
+        "nv-linux"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc A580",
+      "deviceIds": [
+        "56A2"
+      ],
+      "sourceIds": [
+        "intel-a580"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc A310",
+      "deviceIds": [
+        "56A6"
+      ],
+      "sourceIds": [
+        "intel-a310"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc A750",
+      "deviceIds": [
+        "56A1"
+      ],
+      "sourceIds": [
+        "intel-a750"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc A770 16 GB",
+      "deviceIds": [
+        "56A0"
+      ],
+      "sourceIds": [
+        "intel-a770-16gb"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc A770 8 GB",
+      "deviceIds": [
+        "56A0"
+      ],
+      "sourceIds": [
+        "intel-a770-8gb"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc A380",
+      "deviceIds": [
+        "56A5"
+      ],
+      "sourceIds": [
+        "intel-a380"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc Pro A60",
+      "deviceIds": [
+        "56B3"
+      ],
+      "sourceIds": [
+        "intel-pro-a60"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc Pro A40",
+      "deviceIds": [
+        "56B1"
+      ],
+      "sourceIds": [
+        "intel-pro-a40"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc Pro A50",
+      "deviceIds": [
+        "56B1"
+      ],
+      "sourceIds": [
+        "intel-pro-a50"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc Pro B65",
+      "deviceIds": [
+        "E222"
+      ],
+      "sourceIds": [
+        "intel-pro-b65"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc Pro B70",
+      "deviceIds": [
+        "E223"
+      ],
+      "sourceIds": [
+        "intel-pro-b70"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc Pro B50",
+      "deviceIds": [
+        "E212"
+      ],
+      "sourceIds": [
+        "intel-pro-b50"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc Pro B60",
+      "deviceIds": [
+        "E211"
+      ],
+      "sourceIds": [
+        "intel-pro-b60"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc B570",
+      "deviceIds": [
+        "E20C"
+      ],
+      "sourceIds": [
+        "intel-b570"
+      ]
+    },
+    {
+      "vendor": "Intel",
+      "model": "Arc B580",
+      "deviceIds": [
+        "E20B"
+      ],
+      "sourceIds": [
+        "intel-b580"
+      ]
+    }
+  ],
+  "reviewExamples": [
+    {
+      "label": "Radeon 520/530, Radeon 540, Radeon 610/620/625",
+      "reason": "Generic Radeon branding or mobile overlap. Require an in-scope desktop OEM board/system source; do not classify from the number alone."
+    },
+    {
+      "label": "Radeon RX 6300 / RX 6500",
+      "reason": "Preserve exact OEM names. Resolve the board with Dell/system data; do not infer the mobile M suffix or the retail XT suffix."
+    },
+    {
+      "label": "Quadro M-series / GeForce GTX 900 / Radeon RX 400",
+      "reason": "Earlier product families outside the chosen baseline, even when a later rebrand shares the die."
+    },
+    {
+      "label": "Intel Iris Xe DG1 add-in and Arc iGPU",
+      "reason": "DG1 retail/OEM cards are outside the Arc baseline. Arc branding also appears on integrated processor graphics."
+    }
+  ],
+  "sources": {
+    "nv-compare": "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/",
+    "nv-linux": "https://download.nvidia.com/XFree86/Linux-x86_64/590.48.01/README/supportedchips.html",
+    "nv-pci": "https://download.nvidia.com/solaris/590.44.01/README/supportedchips.html",
+    "nv-cuda-legacy": "https://developer.nvidia.com/cuda-legacy-gpus",
+    "nv-quadro": "https://www.nvidia.com/en-us/products/workstations/quadro/",
+    "nv-workstation": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/",
+    "nv-4090d": "https://www.nvidia.cn/geforce/graphics-cards/40-series/rtx-4090-d/",
+    "nv-5090dv2": "https://www.nvidia.cn/geforce/graphics-cards/50-series/rtx-5090-d-v2/",
+    "amd-specs": "https://www.amd.com/en/products/specifications/graphics.html",
+    "amd-partner": "https://www.amd.com/en/partner/browse-by-product/radeon-resources.html",
+    "amd-rx580": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-600-500-400/radeon-rx-500-series/radeon-rx-580.html",
+    "amd-icafe-legacy": "https://www.amd.com/zh-cn/resources/support-articles/release-notes/icafe-windows-10-windows-11-non-rdna-driver.html",
+    "amd-icafe-rdna": "https://www.amd.com/zh-cn/resources/support-articles/release-notes/icafe-windows-10-windows-11-rdna1234.html",
+    "amd-vega": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-vega-series/radeon-rx-vega-56.html",
+    "amd-vii": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-vega-series/amd-radeon-vii.html",
+    "amd-llvm": "https://rocmdocs.amd.com/en/develop/reference/gpu-specs.html",
+    "amd-rx640": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-600-500-400/radeon-600-series/radeon-rx-640.html",
+    "amd-radeon630": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-600-500-400/radeon-600-series/radeon-630.html",
+    "amd-rx5300": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-5000-series/amd-radeon-rx-5300.html",
+    "amd-rx5500": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-5000-series/amd-radeon-rx-5500.html",
+    "amd-rx5600": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-5000-series/amd-radeon-rx-5600.html",
+    "amd-rx9050": "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9050.html",
+    "amd-frontier": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-pro/radeon-pro-series/radeon-vega-frontier-edition-air-cooled.html",
+    "amd-pro": "https://www.amd.com/en/products/specifications/professional-graphics.html",
+    "amd-pro-legacy": "https://www.amd.com/en/resources/support-articles/release-notes/RN-PRO-WIN-22-Q4.html",
+    "amd-workstation": "https://www.amd.com/en/products/graphics/workstations.html",
+    "amd-mac": "https://www.amd.com/en/resources/support-articles/release-notes/RN-RAD-MAC-BOOTCAMP.html",
+    "amd-mpx": "https://www.amd.com/en/newsroom/press-releases/2021-8-3-new-amd-radeon-pro-w6000x-series-gpus-bring-ground.html",
+    "amd-identify": "https://www.amd.com/en/resources/support-articles/faqs/GPU-55.html",
+    "amd-rx540x": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-600-500-400/radeon-rx-500x-series/radeon-rx-540x.html",
+    "amd-rx550x": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-600-500-400/radeon-rx-500x-series/radeon-rx-550x.html",
+    "amd-rx560x": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-600-500-400/radeon-rx-500x-series/radeon-rx-560x.html",
+    "amd-rx570x": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-600-500-400/radeon-rx-500x-series/radeon-rx-570x.html",
+    "amd-rx580x": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-600-500-400/radeon-rx-500x-series/radeon-rx-580x.html",
+    "dell-radeon-oem": "https://www.dell.com/support/home/en-us/drivers/driversdetails?driverid=83TTD",
+    "intel-arc-a": "https://www.intel.com/content/www/us/en/ark/products/series/227957/intel-arc-a-series-graphics.html",
+    "intel-arc-b": "https://www.intel.com/content/www/us/en/newsroom/news/intel-launches-arc-b-series-graphics-cards.html?userdpbjs=1",
+    "intel-pro-a": "https://www.intel.com/content/www/us/en/ark/products/series/241358/intel-arc-pro-a-series-graphics.html",
+    "intel-pro-b": "https://www.intel.com/content/www/us/en/ark/products/series/242616/intel-arc-pro-b-series-graphics.html",
+    "intel-battlemage": "https://www.intel.com/content/www/us/en/ark/products/codename/231555/products-formerly-battlemage.html",
+    "intel-b570": "https://www.intel.com/content/www/us/en/products/sku/241676/intel-arc-b570-graphics/specifications.html",
+    "intel-b580": "https://www.intel.com/content/www/us/en/products/sku/241598/intel-arc-b580-graphics/specifications.html",
+    "intel-a580": "https://www.intel.com/content/www/us/en/products/sku/227961/intel-arc-a580-graphics/specifications.html",
+    "intel-a310": "https://www.intel.com/content/www/us/en/products/sku/227958/intel-arc-a310-graphics/specifications.html",
+    "intel-a750": "https://www.intel.com/content/www/us/en/products/sku/227954/intel-arc-a750-graphics/specifications.html",
+    "intel-a770-16gb": "https://www.intel.com/content/www/us/en/products/sku/229151/intel-arc-a770-graphics-16gb/specifications.html",
+    "intel-a770-8gb": "https://www.intel.com/content/www/us/en/products/sku/227955/intel-arc-a770-graphics-8gb/specifications.html",
+    "intel-a380": "https://www.intel.com/content/www/us/en/products/sku/227959/intel-arc-a380-graphics/specifications.html",
+    "intel-pro-a60": "https://www.intel.com/content/www/us/en/products/sku/235979/intel-arc-pro-a60-graphics/specifications.html",
+    "intel-pro-a40": "https://www.intel.com/content/www/us/en/products/sku/230317/intel-arc-pro-a40-graphics/specifications.html",
+    "intel-pro-a50": "https://www.intel.com/content/www/us/en/products/sku/230316/intel-arc-pro-a50-graphics/specifications.html",
+    "intel-pro-b65": "https://www.intel.com/content/www/us/en/products/sku/245796/intel-arc-pro-b65-graphics/specifications.html",
+    "intel-pro-b70": "https://www.intel.com/content/www/us/en/products/sku/245797/intel-arc-pro-b70-graphics/specifications.html",
+    "intel-pro-b50": "https://www.intel.com/content/www/us/en/products/sku/242615/intel-arc-pro-b50-graphics/specifications.html",
+    "intel-pro-b60": "https://www.intel.com/content/www/us/en/products/sku/243916/intel-arc-pro-b60-graphics/specifications.html"
+  }
+}

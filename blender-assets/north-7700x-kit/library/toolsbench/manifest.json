@@ -1,0 +1,411 @@
+{
+  "assets": [
+    {
+      "id": "ph2-long-driver",
+      "name": "PH2 长柄十字螺丝刀",
+      "file": "parts/ph2-long-driver.glb",
+      "use": "使用长杆触及机箱深处、风扇及主板固定螺丝。",
+      "basis": "通用 150 mm 长杆与约 98 mm 双料握柄示意，批尖为四翼轮廓。",
+      "origin": "握柄中央，工具指向 Blender +Y（GLB −Z）",
+      "triangles": 2816,
+      "mesh_nodes": 9,
+      "bounds_blender_mm": [
+        [
+          -15.01049,
+          -54.02,
+          -16.41
+        ],
+        [
+          15.01049,
+          198.0,
+          16.41
+        ]
+      ],
+      "anchors": [
+        "Grip",
+        "WorkingTip"
+      ],
+      "sha256": "f743b46165e1689abd870f0ad6006d85f8152112dfab693a8a7068bb6b1c2c6a"
+    },
+    {
+      "id": "ph1-precision-driver",
+      "name": "PH1 精密十字螺丝刀",
+      "file": "parts/ph1-precision-driver.glb",
+      "use": "握住窄柄并抵住旋转尾帽，拆装适配的十字螺钉。",
+      "basis": "通用 60 mm 杆长及 80 mm 精密握柄的示意比例，批尖为四翼轮廓。",
+      "origin": "握柄中央，工具指向 Blender +Y（GLB −Z）",
+      "triangles": 3892,
+      "mesh_nodes": 12,
+      "bounds_blender_mm": [
+        [
+          -7.52922,
+          -46.02,
+          -8.41
+        ],
+        [
+          7.52922,
+          99.0,
+          8.41
+        ]
+      ],
+      "anchors": [
+        "Grip",
+        "WorkingTip"
+      ],
+      "sha256": "ffa2bea5efdde65cfc9ce455fd3fe3a939d57fdd0adfc8f83661ebaea258ce47"
+    },
+    {
+      "id": "hex-standoff-socket",
+      "name": "5 mm 铜柱套筒批头",
+      "file": "parts/hex-standoff-socket.glb",
+      "use": "前部六角盲孔套在铜柱上，尾部 1/4 英寸六角轴可装入通用批头座。",
+      "basis": "现有 M3 和 #6-32 铜柱对边均为 5 mm；示意内孔对边 5.2 mm、深 7.6 mm。",
+      "origin": "套筒口中心；铜柱从 Blender +Y 插入。",
+      "triangles": 600,
+      "mesh_nodes": 4,
+      "bounds_blender_mm": [
+        [
+          -5.05181,
+          -38.0,
+          -5.04
+        ],
+        [
+          5.05181,
+          0.0,
+          5.04
+        ]
+      ],
+      "anchors": [
+        "BoreFloor",
+        "Grip",
+        "SocketMouth"
+      ],
+      "sha256": "b9730d4f8cb08c4f7aa7f044ce5b75c397b72b3fa1fe608360c196846a95cd50"
+    },
+    {
+      "id": "thermal-paste-syringe",
+      "name": "导热膏针筒",
+      "file": "parts/thermal-paste-syringe.glb",
+      "use": "握住筒身、推动柱塞，从钝头针嘴向顶盖点涂导热膏。",
+      "basis": "通用 3 g 装塑料注射器示意，钝嘴内径 1.15 mm，配独立针帽。",
+      "origin": "针嘴出口中心，针嘴指向 Blender +Y。",
+      "triangles": 3492,
+      "mesh_nodes": 10,
+      "bounds_blender_mm": [
+        [
+          -12.0,
+          -80.0,
+          -8.0
+        ],
+        [
+          12.0,
+          0.0,
+          8.0
+        ]
+      ],
+      "anchors": [
+        "Grip",
+        "NozzleOutlet",
+        "Plunger"
+      ],
+      "sha256": "caeeac53a0ab243f18b3c8e80d49cd8d9161925a478cab72c90c6503b17e07c4"
+    },
+    {
+      "id": "thermal-paste-cap",
+      "name": "导热膏针嘴帽",
+      "file": "parts/thermal-paste-cap.glb",
+      "use": "取下针帽露出针嘴；装回时将开口沿针嘴轴线推入。",
+      "basis": "与本组针嘴配对；开口内径 7.7 mm，内部逐渐收窄。",
+      "origin": "帽的开口中心，开口朝 Blender −Y。",
+      "triangles": 1052,
+      "mesh_nodes": 1,
+      "bounds_blender_mm": [
+        [
+          -4.89526,
+          0.0,
+          -4.89526
+        ],
+        [
+          4.89526,
+          11.9,
+          4.89526
+        ]
+      ],
+      "anchors": [
+        "CapMouth",
+        "Grip"
+      ],
+      "sha256": "6c37097ae70bd4b6a0e9e99f6cb245cf4ae5ae6cd24433a774e40ed4ba5dc012"
+    },
+    {
+      "id": "thermal-paste-five-dots",
+      "name": "五点导热膏",
+      "file": "parts/thermal-paste-five-dots.glb",
+      "use": "将整组点膏放在 CPU 顶盖中央，显示压合散热器前的状态。",
+      "basis": "示意布局；四角膏点距中心各 10 mm，中心略大，适配约 40 mm 的 AM5 封装。",
+      "origin": "中心膏点底面，Blender +Z 为顶盖法线。",
+      "triangles": 1180,
+      "mesh_nodes": 5,
+      "bounds_blender_mm": [
+        [
+          -11.57934,
+          -11.56125,
+          0.0
+        ],
+        [
+          11.64931,
+          11.65604,
+          1.52726
+        ]
+      ],
+      "anchors": [],
+      "sha256": "df4ae4e30367dfd273d18e52f2d35c05682b72ba4f8a34c5ca31d4fb81088084"
+    },
+    {
+      "id": "magnetic-parts-tray",
+      "name": "磁吸零件盘",
+      "file": "parts/magnetic-parts-tray.glb",
+      "use": "把机箱螺丝放进浅盘，底部磁体和橡胶脚支撑盘体。",
+      "basis": "通用直径约 108 mm 的圆形磁吸螺丝盘示意。",
+      "origin": "中心落地",
+      "triangles": 3960,
+      "mesh_nodes": 3,
+      "bounds_blender_mm": [
+        [
+          -54.1,
+          -54.1,
+          0.0
+        ],
+        [
+          54.1,
+          54.1,
+          17.0
+        ]
+      ],
+      "anchors": [
+        "Grip",
+        "TrayFloor"
+      ],
+      "sha256": "1f4d232a074b7813f5b587d267c912bc883f4b846faa44ed03581eff79948158"
+    },
+    {
+      "id": "esd-wrist-strap",
+      "name": "防静电腕带与接地夹",
+      "file": "parts/esd-wrist-strap.glb",
+      "use": "戴上弹性腕带，用螺旋引线末端的夹子连接指定接地点。",
+      "basis": "通用弹性腕带的穿戴状态示意，内孔 58 × 44 mm，引线采用缩短的收纳卷形。",
+      "origin": "中心落地",
+      "triangles": 6828,
+      "mesh_nodes": 11,
+      "bounds_blender_mm": [
+        [
+          -31.45,
+          -24.25,
+          0.0
+        ],
+        [
+          110.93504,
+          51.34813,
+          16.7
+        ]
+      ],
+      "anchors": [
+        "ClampContact",
+        "Grip",
+        "GroundClip"
+      ],
+      "sha256": "d7781c663d6e23ae215a1bfc54fa3e7df287bf918fe05931d8c12fcbdd8bc4db"
+    },
+    {
+      "id": "esd-bench-mat",
+      "name": "防静电工作垫",
+      "file": "parts/esd-bench-mat.glb",
+      "use": "将主板置于耗散层作业，角落按扣作为接地接口。",
+      "basis": "常见桌面小垫示意，450 × 300 × 2.4 mm，双层橡胶结构。",
+      "origin": "中心落地",
+      "triangles": 1356,
+      "mesh_nodes": 6,
+      "bounds_blender_mm": [
+        [
+          -224.99999,
+          -150.00001,
+          0.0
+        ],
+        [
+          224.99999,
+          150.00001,
+          6.8
+        ]
+      ],
+      "anchors": [
+        "Grip",
+        "GroundSnap"
+      ],
+      "sha256": "4b9a66920806adaf21ff46c2d27f2689240946b2faf3d44b5fedf106190f11e4"
+    },
+    {
+      "id": "nylon-cable-tie",
+      "name": "单向尼龙扎带",
+      "file": "parts/nylon-cable-tie.glb",
+      "use": "将锥形尾端穿过锁头，用于束紧电源线。",
+      "basis": "通用 150 × 3.6 mm 扎带示意，锁头保留贯通孔及棘爪。",
+      "origin": "中心落地",
+      "triangles": 640,
+      "mesh_nodes": 4,
+      "bounds_blender_mm": [
+        [
+          -3.25,
+          -77.3,
+          0.0
+        ],
+        [
+          4.0,
+          74.5,
+          4.75
+        ]
+      ],
+      "anchors": [
+        "FeedSlot",
+        "Grip"
+      ],
+      "sha256": "8b3cfcdd871effb97a7e26ec5088f43179ae60d237686fae3cb1c8e16afdde92"
+    },
+    {
+      "id": "hook-loop-cable-strap",
+      "name": "可复用魔术贴理线带",
+      "file": "parts/hook-loop-cable-strap.glb",
+      "use": "尾端穿过椭圆扣眼，回折贴合以整理线束。",
+      "basis": "通用短款 155 × 12 mm 魔术贴，端部扣眼和钩毛接触区可辨。",
+      "origin": "中心落地",
+      "triangles": 640,
+      "mesh_nodes": 5,
+      "bounds_blender_mm": [
+        [
+          -10.0,
+          -78.9,
+          0.0
+        ],
+        [
+          10.0,
+          75.0,
+          3.8
+        ]
+      ],
+      "anchors": [
+        "Grip",
+        "ReturnEye"
+      ],
+      "sha256": "7b250ce21e5af461e65c68a85bed294f664672fbef15450964ba81b73255acbc"
+    },
+    {
+      "id": "flush-side-cutters",
+      "name": "精密斜口钳",
+      "file": "parts/flush-side-cutters.glb",
+      "use": "握住双色钳柄，使用斜口刃修剪扎带尾端。",
+      "basis": "常见 125 mm 电子斜口钳示意；保留双臂、刃口和铰接轴。",
+      "origin": "枢轴中心，钳口指向 Blender +Y。",
+      "triangles": 2536,
+      "mesh_nodes": 11,
+      "bounds_blender_mm": [
+        [
+          -31.92,
+          -98.0,
+          -6.4
+        ],
+        [
+          31.92,
+          25.30705,
+          6.4
+        ]
+      ],
+      "anchors": [
+        "ArmL",
+        "ArmR",
+        "CuttingEdge",
+        "Grip"
+      ],
+      "sha256": "780d633b1e6958d5fad9bee1991026659064c409ba89ae028b707c996fda65bd"
+    },
+    {
+      "id": "microfiber-cleaning-cloth",
+      "name": "超细纤维清洁布",
+      "file": "parts/microfiber-cleaning-cloth.glb",
+      "use": "以折叠的布边擦拭顶盖上的残留导热膏。",
+      "basis": "示意折叠清洁布，铺开约 200 mm 见方，当前以三层折叠姿态交付。",
+      "origin": "中心落地",
+      "triangles": 7524,
+      "mesh_nodes": 4,
+      "bounds_blender_mm": [
+        [
+          -48.5,
+          -44.38436,
+          0.08798
+        ],
+        [
+          50.24257,
+          48.44825,
+          8.39194
+        ]
+      ],
+      "anchors": [
+        "Grip"
+      ],
+      "sha256": "9f61ed257eef1a952f74d7b9fd2ad696a9db11d92ef718e60e9a1c661b3a688b"
+    },
+    {
+      "id": "cpu-protective-clamshell",
+      "name": "AM5 CPU 保护盒",
+      "file": "parts/cpu-protective-clamshell.glb",
+      "use": "将处理器放入防触底的中间托槽，再绕铰链合上透明盖。",
+      "basis": "托槽针对现有约 40 mm 方形 CPU；防静电硬塑收纳盒示意，外壳约 61 × 62 mm。",
+      "origin": "中心落地",
+      "triangles": 2452,
+      "mesh_nodes": 18,
+      "bounds_blender_mm": [
+        [
+          -30.5,
+          -31.0,
+          0.0
+        ],
+        [
+          30.5,
+          55.02069,
+          63.34991
+        ]
+      ],
+      "anchors": [
+        "CPUSeat",
+        "Grip",
+        "LidHinge"
+      ],
+      "sha256": "1f7faee03373ef173bf140b9b54e71717807f5a577a91d79fef041de6e46742c"
+    },
+    {
+      "id": "antistatic-shielding-bag",
+      "name": "静电屏蔽袋",
+      "file": "parts/antistatic-shielding-bag.glb",
+      "use": "将卸下的电路部件放入金属化屏蔽袋，从袋口压合封条。",
+      "basis": "可复用屏蔽袋示意，约 160 × 125 mm；袋面褶皱、压合封条及热封侧边分别建模。",
+      "origin": "中心落地",
+      "triangles": 6096,
+      "mesh_nodes": 11,
+      "bounds_blender_mm": [
+        [
+          -79.15,
+          -62.63728,
+          0.03
+        ],
+        [
+          79.96186,
+          62.29631,
+          3.838
+        ]
+      ],
+      "anchors": [
+        "BagMouth",
+        "Grip"
+      ],
+      "sha256": "6ed48b78b4c2d3fa73fdc85b9d6c7c728269d0256d6b5dfa096f2ef96090882a"
+    }
+  ]
+}

@@ -1,0 +1,379 @@
+{
+  "schema_version": 1,
+  "built_date": "2026-11-30",
+  "parts": [
+    {
+      "category": "case",
+      "records": 7028,
+      "with_image_url": 7028,
+      "with_dimensions": 0,
+      "with_product_url": 7028
+    },
+    {
+      "category": "case-accessory",
+      "records": 8,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "case-fan",
+      "records": 2537,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "cpu",
+      "records": 549,
+      "with_image_url": 549,
+      "with_dimensions": 0,
+      "with_product_url": 549
+    },
+    {
+      "category": "cpu-cooler",
+      "records": 3075,
+      "with_image_url": 3075,
+      "with_dimensions": 0,
+      "with_product_url": 3075
+    },
+    {
+      "category": "external-hard-drive",
+      "records": 625,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "fan-controller",
+      "records": 54,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "headphones",
+      "records": 2897,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "internal-hard-drive",
+      "records": 6647,
+      "with_image_url": 6647,
+      "with_dimensions": 0,
+      "with_product_url": 6647
+    },
+    {
+      "category": "keyboard",
+      "records": 3716,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "memory",
+      "records": 13844,
+      "with_image_url": 13844,
+      "with_dimensions": 0,
+      "with_product_url": 13844
+    },
+    {
+      "category": "monitor",
+      "records": 4933,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "motherboard",
+      "records": 3211,
+      "with_image_url": 3211,
+      "with_dimensions": 0,
+      "with_product_url": 3211
+    },
+    {
+      "category": "mouse",
+      "records": 2741,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "optical-drive",
+      "records": 231,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "power-supply",
+      "records": 3659,
+      "with_image_url": 3659,
+      "with_dimensions": 0,
+      "with_product_url": 3659
+    },
+    {
+      "category": "sound-card",
+      "records": 76,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "speakers",
+      "records": 301,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "thermal-paste",
+      "records": 203,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "ups",
+      "records": 701,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "video-card",
+      "records": 3829,
+      "with_image_url": 3829,
+      "with_dimensions": 3818,
+      "with_product_url": 3829
+    },
+    {
+      "category": "webcam",
+      "records": 71,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "wired-network-card",
+      "records": 157,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    },
+    {
+      "category": "wireless-network-card",
+      "records": 364,
+      "with_image_url": 0,
+      "with_dimensions": 0,
+      "with_product_url": 0
+    }
+  ],
+  "references": [
+    {
+      "category": "accessory_mouse",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "case",
+      "source": "fit_details",
+      "records": 10
+    },
+    {
+      "category": "case",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "case_fan",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "cpu",
+      "source": "amd_cpu",
+      "records": 285
+    },
+    {
+      "category": "cpu",
+      "source": "intel_ark_mirror",
+      "records": 442
+    },
+    {
+      "category": "cpu",
+      "source": "manufacturer_supplement",
+      "records": 14
+    },
+    {
+      "category": "cpu_cooler_air",
+      "source": "fit_details",
+      "records": 1
+    },
+    {
+      "category": "cpu_cooler_air",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "cpu_cooler_liquid",
+      "source": "fit_details",
+      "records": 1
+    },
+    {
+      "category": "cpu_cooler_liquid",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "gpu",
+      "source": "amd_gpu",
+      "records": 64
+    },
+    {
+      "category": "gpu",
+      "source": "gpu_family_register",
+      "records": 209
+    },
+    {
+      "category": "gpu",
+      "source": "gpu_specs",
+      "records": 330
+    },
+    {
+      "category": "gpu",
+      "source": "manufacturer_supplement",
+      "records": 2
+    },
+    {
+      "category": "gpu",
+      "source": "nvidia_cited",
+      "records": 59
+    },
+    {
+      "category": "gpu",
+      "source": "oem_gpu_details",
+      "records": 8
+    },
+    {
+      "category": "hdd",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "memory_ddr4",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "memory_ddr5",
+      "source": "fit_details",
+      "records": 1
+    },
+    {
+      "category": "memory_ddr5",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "motherboard",
+      "source": "manufacturer_supplement",
+      "records": 5
+    },
+    {
+      "category": "motherboard",
+      "source": "workstation_details",
+      "records": 11
+    },
+    {
+      "category": "network_adapter",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "oem_gpu_option",
+      "source": "oem_gpu_details",
+      "records": 1
+    },
+    {
+      "category": "optical_drive",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "psu",
+      "source": "fit_details",
+      "records": 3
+    },
+    {
+      "category": "psu",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "sound_card",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "ssd_nvme",
+      "source": "fit_details",
+      "records": 1
+    },
+    {
+      "category": "ssd_nvme",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "ssd_sata",
+      "source": "vendor_detail_register",
+      "records": 1
+    },
+    {
+      "category": "video-card",
+      "source": "manufacturer_supplement",
+      "records": 2
+    },
+    {
+      "category": "video-card",
+      "source": "oem_gpu_details",
+      "records": 4
+    }
+  ],
+  "reference_rows_with_preview_url": 14,
+  "reference_rows_with_dimensions": 279,
+  "sockets": {
+    "AM4": 494,
+    "AM5": 517,
+    "LGA1151": 781,
+    "LGA1200": 369,
+    "LGA1700": 711,
+    "LGA1851": 235,
+    "LGA2066": 74,
+    "STR4": 16,
+    "STRX4": 14
+  },
+  "lga1151_unresolved_board_count": 33,
+  "lga1151_manufacturer_evidence_rows": 52,
+  "cpu_part_sockets": {
+    "unresolved": 35,
+    "AM4": 66,
+    "AM5": 44,
+    "LGA1151": 274,
+    "LGA1200": 53,
+    "LGA1700": 58,
+    "LGA1851": 15,
+    "LGA2066": 4
+  },
+  "storage_types": {
+    "hdd": 1778,
+    "hybrid": 30,
+    "nvme-ssd": 1971,
+    "sata-ssd": 2526,
+    "ssd-interface-unresolved": 342
+  },
+  "gpu_cards_with_reference_candidates": 3214
+}

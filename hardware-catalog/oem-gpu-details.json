@@ -1,0 +1,290 @@
+{
+  "verified_on": "2026-11-30",
+  "records": [
+    {
+      "id": "nvidia-gtx-1060-5gb",
+      "category": "gpu",
+      "name": "GeForce GTX 1060 5GB",
+      "manufacturer": "NVIDIA",
+      "url": "https://www.nvidia.com/Download/driverResults.aspx/130935/ru/",
+      "parameters": {
+        "vram_gb": 5,
+        "evidence_scope": "driver_supported_model"
+      }
+    },
+    {
+      "id": "msi-rx-580-armor-sp-8g",
+      "category": "video-card",
+      "name": "MSI Radeon RX 580 ARMOR SP 8G",
+      "manufacturer": "MSI",
+      "url": "https://storage-asset.msi.com/datasheet/original/vga/global/Radeon-RX-580-ARMOR-SP-8G.pdf?download=1",
+      "parameters": {
+        "mpn": "Radeon RX 580 ARMOR SP 8G",
+        "gpu": "Radeon RX 580 2048SP",
+        "vram_gb": 8,
+        "vram_type": "GDDR5",
+        "memory_bus_bits": 256,
+        "stream_processors": 2048,
+        "boost_mhz": 1284,
+        "board_power_w": 150,
+        "power_connectors": [
+          "1 × PCIe 8-pin"
+        ],
+        "outputs": [
+          "3 × DisplayPort 1.4",
+          "1 × HDMI 2.0b",
+          "1 × DL-DVI-D"
+        ],
+        "weight_card_g": 622
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 246,
+          "height": 130,
+          "thickness": 39
+        },
+        "dimensions_scope": "vendor_card_size",
+        "gallery_url": "https://www.msi.com/Graphics-Card/Radeon-RX-580-ARMOR-SP-8G"
+      }
+    },
+    {
+      "id": "biostar-va5815rq82",
+      "category": "video-card",
+      "name": "BIOSTAR Radeon RX 580 2048SP 8GB",
+      "manufacturer": "BIOSTAR",
+      "url": "https://www.biostar.com.tw/app/kr/vga/introduction.php?S_ID=319",
+      "parameters": {
+        "mpn": "VA5815RQ82",
+        "gpu": "Radeon RX 580 2048SP",
+        "vram_gb": 8,
+        "vram_type": "GDDR5",
+        "memory_bus_bits": 256,
+        "stream_processors": 2048,
+        "power_connectors": [
+          "1 × PCIe 8-pin"
+        ],
+        "outputs": [
+          "2 × DisplayPort 1.4a",
+          "1 × HDMI 2.0b"
+        ]
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 224,
+          "height": 125,
+          "thickness": 46
+        },
+        "dimensions_scope": "vendor_card_size",
+        "gallery_url": "https://www.biostar.com.tw/app/kr/vga/introduction.php?S_ID=319"
+      }
+    },
+    {
+      "id": "amd-rx6750gre-10gb",
+      "category": "gpu",
+      "name": "Radeon RX 6750 GRE 10GB",
+      "manufacturer": "AMD",
+      "url": "https://www.amd.com/zh-cn/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-6000-series/amd-radeon-rx-6750-gre-10gb.html",
+      "parameters": {
+        "vram_gb": 10,
+        "vram_type": "GDDR6",
+        "memory_bus_bits": 160,
+        "compute_units": 36,
+        "typical_board_power_w": 170,
+        "base_mhz": 1941,
+        "boost_mhz": 2450,
+        "evidence_scope": "gpu_model"
+      }
+    },
+    {
+      "id": "amd-rx6750gre-12gb",
+      "category": "gpu",
+      "name": "Radeon RX 6750 GRE 12GB",
+      "manufacturer": "AMD",
+      "url": "https://www.amd.com/zh-cn/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-6000-series/amd-radeon-rx-6750-gre-12gb.html",
+      "parameters": {
+        "vram_gb": 12,
+        "vram_type": "GDDR6",
+        "memory_bus_bits": 192,
+        "compute_units": 40,
+        "typical_board_power_w": 230,
+        "base_mhz": 2321,
+        "boost_mhz": 2581,
+        "evidence_scope": "gpu_model"
+      }
+    },
+    {
+      "id": "amd-rx7400",
+      "category": "gpu",
+      "name": "Radeon RX 7400",
+      "manufacturer": "AMD",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7400.html",
+      "parameters": {
+        "vram_gb": 8,
+        "vram_type": "GDDR6",
+        "memory_bus_bits": 128,
+        "compute_units": 28,
+        "stream_processors": 1792,
+        "typical_board_power_w": 55,
+        "evidence_scope": "gpu_model",
+        "gpu_power_up_to_w": 43
+      }
+    },
+    {
+      "id": "dell-qbs1250-rx7400",
+      "category": "oem_gpu_option",
+      "name": "Dell Pro Slim Plus QBS1250 Radeon RX 7400 option",
+      "manufacturer": "Dell",
+      "url": "https://www.dell.com/support/manuals/zh-cn/dell-pro-qbs1250-xe5-plus-slim-desktop/dell-pro-slim-plus-qbs1250_om/gpudiscrete?guid=guid-e07fc6b2-d60a-421c-a675-57d257a763db&lang=en-us",
+      "parameters": {
+        "system": "Dell Pro Slim Plus QBS1250",
+        "gpu": "Radeon RX 7400",
+        "vram_gb": 8,
+        "vram_type": "GDDR6",
+        "evidence_scope": "oem_system_option"
+      }
+    },
+    {
+      "id": "amd-rx9050-4gb",
+      "category": "gpu",
+      "name": "Radeon RX 9050 4GB",
+      "manufacturer": "AMD",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9050-4gb.html",
+      "parameters": {
+        "vram_gb": 4,
+        "vram_type": "GDDR6",
+        "memory_bus_bits": 64,
+        "compute_units": 16,
+        "stream_processors": 1024,
+        "typical_board_power_w": 92,
+        "evidence_scope": "gpu_model"
+      }
+    },
+    {
+      "id": "amd-rx9050-8gb",
+      "category": "gpu",
+      "name": "Radeon RX 9050",
+      "manufacturer": "AMD",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9050.html",
+      "parameters": {
+        "vram_gb": 8,
+        "vram_type": "GDDR6",
+        "memory_bus_bits": 128,
+        "compute_units": 16,
+        "stream_processors": 1024,
+        "typical_board_power_w": 92,
+        "evidence_scope": "gpu_model"
+      }
+    },
+    {
+      "id": "amd-rx9060xt-lp",
+      "category": "gpu",
+      "name": "Radeon RX 9060 XT LP",
+      "manufacturer": "AMD",
+      "url": "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9060xt-lp.html",
+      "parameters": {
+        "vram_gb": 16,
+        "vram_type": "GDDR6",
+        "memory_bus_bits": 128,
+        "compute_units": 32,
+        "stream_processors": 2048,
+        "board_power_up_to_w": 140,
+        "power_connectors": [
+          "1 × PCIe 8-pin"
+        ],
+        "evidence_scope": "gpu_model"
+      }
+    },
+    {
+      "id": "powercolor-rx9070gre-12g-a",
+      "category": "video-card",
+      "name": "PowerColor Reaper Radeon RX 9070 GRE 12GB",
+      "manufacturer": "PowerColor",
+      "url": "https://www.powercolor.com/product-detail280.htm",
+      "parameters": {
+        "mpn": "RX9070GRE 12G-A",
+        "gpu": "Radeon RX 9070 GRE",
+        "vram_gb": 12,
+        "vram_type": "GDDR6",
+        "memory_bus_bits": 192,
+        "stream_processors": 3072,
+        "slots": 2,
+        "bus": "PCIe 5.0 x16",
+        "power_connectors": [
+          "2 × PCIe 8-pin"
+        ],
+        "outputs": [
+          "3 × DisplayPort 2.1a",
+          "1 × HDMI 2.1b"
+        ]
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 289,
+          "height": 111,
+          "thickness": 41
+        },
+        "dimensions_scope": "card_without_bracket",
+        "dimensions_with_bracket_mm": {
+          "length": 304,
+          "height": 127,
+          "thickness": 42
+        },
+        "gallery_url": "https://www.powercolor.com/product-detail280.htm"
+      }
+    },
+    {
+      "id": "intel-arc-pro-b65",
+      "category": "gpu",
+      "name": "Arc Pro B65",
+      "manufacturer": "Intel",
+      "url": "https://www.intel.com/content/www/us/en/products/sku/245796/intel-arc-pro-b65-graphics/specifications.html",
+      "parameters": {
+        "vram_gb": 32,
+        "vram_type": "GDDR6",
+        "memory_bus_bits": 256,
+        "xe_cores": 20,
+        "xmx_engines": 160,
+        "power_w": 200,
+        "pcie": "PCIe 5.0 x16",
+        "evidence_scope": "gpu_model",
+        "memory_bandwidth_gbps": 608
+      }
+    },
+    {
+      "id": "intel-arc-pro-b70-reference",
+      "category": "video-card",
+      "name": "Intel Arc Pro B70 reference card",
+      "manufacturer": "Intel",
+      "url": "https://www.intel.com/content/www/us/en/products/sku/245797/intel-arc-pro-b70-graphics/specifications.html",
+      "parameters": {
+        "gpu": "Arc Pro B70",
+        "vram_gb": 32,
+        "vram_type": "GDDR6",
+        "memory_bus_bits": 256,
+        "xe_cores": 32,
+        "xmx_engines": 256,
+        "board_power_w": 230,
+        "pcie": "PCIe 5.0 x16",
+        "slots": 2,
+        "weight_g": 1020,
+        "power_connectors": [
+          "1 × ATX 2x4 (8-pin)"
+        ],
+        "field_sources": {
+          "gpu_specs": "https://www.intel.com/content/dam/www/central-libraries/us/en/documents/2026-03/datasheet-b70-gpu.pdf"
+        }
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 266.7,
+          "reported_width": 99.06
+        },
+        "dimensions_scope": "intel_reference_card",
+        "dimensions_original_inches": {
+          "length": 10.5,
+          "width": 3.9
+        }
+      }
+    }
+  ]
+}

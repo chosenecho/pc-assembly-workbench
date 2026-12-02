@@ -1,0 +1,60 @@
+{
+  "assets": [
+    {
+      "id": "service-glove-r",
+      "name": "右手操作薄手套",
+      "file": "parts/service-glove-r.glb",
+      "use": "腕部定位，五指可分节旋转。Godot 中绕每个屈伸节点局部 X 轴负向旋转收拢。",
+      "basis": "通用成人中号手套示意。腕心为原点，Blender +Y 指向中指，+Z 指向手背。"
+    },
+    {
+      "id": "service-glove-l",
+      "name": "左手操作薄手套",
+      "file": "parts/service-glove-l.glb",
+      "use": "腕部定位，五指可分节旋转。Godot 中绕每个屈伸节点局部 X 轴负向旋转收拢。",
+      "basis": "通用成人中号手套示意。腕心为原点，Blender +Y 指向中指，+Z 指向手背。"
+    },
+    {
+      "id": "post-monitor-24",
+      "name": "24 英寸 POST 显示器",
+      "file": "parts/post-monitor-24.glb",
+      "use": "查看 POST 自检示例，替换 Screen_surface 材质即可切换画面；背部可接 HDMI。",
+      "basis": "通用 23.8 英寸 16:9 显示器示意，活跃区 527 × 296.4 mm，功能原点为背部 100 × 100 mm 安装中心；朝 Blender −Y。"
+    },
+    {
+      "id": "post-monitor-stand",
+      "name": "显示器桌面支架",
+      "file": "parts/post-monitor-stand.glb",
+      "use": "底板着桌。显示器安装原点对齐 Stand_display_origin 后，四个安装孔与支架螺钉同轴。",
+      "basis": "通用桌面支架示意，100 mm VESA 孔距；根节点为底板中心，屏幕安装原点在 Blender (0,0,294 mm)。"
+    },
+    {
+      "id": "bench-keyboard-65",
+      "name": "65% ANSI 检查键盘",
+      "file": "parts/bench-keyboard-65.glb",
+      "use": "可辨认的键位、方向簇和双色修饰键用于固件设置与启动菜单操作。",
+      "basis": "桌面紧凑布局示意，19.05 mm 键距，底壳约 316 × 107 mm。"
+    },
+    {
+      "id": "bench-optical-mouse",
+      "name": "光学鼠标",
+      "file": "parts/bench-optical-mouse.glb",
+      "use": "滚轮、左右主键和侧面拇指键用于桌面与安装界面的指针操作。",
+      "basis": "通用右手无线鼠标示意，约 66 × 116 × 39 mm。"
+    },
+    {
+      "id": "hdmi-a-bench-cable",
+      "name": "HDMI Type-A 显示线",
+      "file": "parts/hdmi-a-bench-cable.glb",
+      "use": "连接显卡与 POST 屏幕。两端独立标记插入面，弯线以桌面摆放姿势保存。",
+      "basis": "HDMI Type-A 公头外廓约 13.9 × 4.45 mm；线身直径 5.4 mm，桌面弯曲为固定示意。"
+    },
+    {
+      "id": "usb-install-media",
+      "name": "USB-A 系统安装盘",
+      "file": "parts/usb-install-media.glb",
+      "use": "插入主板或机箱 USB-A 接口，金属端部和独立舌片区分插入方向。",
+      "basis": "通用 USB-A 伸出式启动盘示意；金属插头外廓 12 × 4.5 mm，尾端设挂绳孔。"
+    }
+  ]
+}

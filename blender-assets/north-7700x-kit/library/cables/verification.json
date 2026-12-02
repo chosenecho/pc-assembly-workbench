@@ -1,0 +1,353 @@
+{
+  "scene": "north-cables.blend",
+  "scene_md5": "f8d435bbc1e1f1244b7d6b7a773fa513",
+  "meters_per_BU": 1,
+  "glTF_up": "Y",
+  "round_trip": "Reopened master and imported each GLB in a fresh Blender scene. Grounding, center, bounds, mating nodes, embedded buffers, indexed triangles checked.",
+  "assets": [
+    {
+      "id": "cable-atx-24-modular",
+      "triangles": 21731,
+      "mating_frames": 3,
+      "mesh_nodes": 8,
+      "bounds_mm": [
+        167.19,
+        272.16,
+        10.99
+      ],
+      "bytes": 586184,
+      "md5": "36af885ea532603f68061e9b84920d07"
+    },
+    {
+      "id": "cable-eps-4-plus-4",
+      "triangles": 7897,
+      "mating_frames": 2,
+      "mesh_nodes": 8,
+      "bounds_mm": [
+        100.38,
+        290.19,
+        11.02
+      ],
+      "bytes": 231640,
+      "md5": "8ca1de3fe8c17d579db3a4002686c2b6"
+    },
+    {
+      "id": "cable-pcie-6-plus-2",
+      "triangles": 7729,
+      "mating_frames": 2,
+      "mesh_nodes": 8,
+      "bounds_mm": [
+        100.38,
+        252.19,
+        11.02
+      ],
+      "bytes": 227384,
+      "md5": "922abda5884bb5ae858d01632405249d"
+    },
+    {
+      "id": "cable-gpu-12-plus-4",
+      "triangles": 13992,
+      "mating_frames": 2,
+      "mesh_nodes": 5,
+      "bounds_mm": [
+        102.3,
+        282.56,
+        11.58
+      ],
+      "bytes": 366160,
+      "md5": "42abf03920668645995b041670d1ff3f"
+    },
+    {
+      "id": "cable-sata-power-dual",
+      "triangles": 8320,
+      "mating_frames": 3,
+      "mesh_nodes": 7,
+      "bounds_mm": [
+        141.52,
+        242.9,
+        10.92
+      ],
+      "bytes": 227104,
+      "md5": "bbdc03ba7baecabd1de3a17f0ba00140"
+    },
+    {
+      "id": "cable-sata-data-latched",
+      "triangles": 1728,
+      "mating_frames": 2,
+      "mesh_nodes": 5,
+      "bounds_mm": [
+        95.94,
+        188.02,
+        8.06
+      ],
+      "bytes": 86996,
+      "md5": "6cadad84f99f286fc4bb4c9846df5caa"
+    },
+    {
+      "id": "cable-pwm-extension",
+      "triangles": 3311,
+      "mating_frames": 2,
+      "mesh_nodes": 5,
+      "bounds_mm": [
+        76.92,
+        137.06,
+        5.97
+      ],
+      "bytes": 93472,
+      "md5": "b7d73de9dfc20c0d838f850631f50f8d"
+    },
+    {
+      "id": "cable-pwm-y-splitter",
+      "triangles": 5198,
+      "mating_frames": 3,
+      "mesh_nodes": 8,
+      "bounds_mm": [
+        99.92,
+        99.4,
+        6.58
+      ],
+      "bytes": 143172,
+      "md5": "4fbcb273e7c0bd5c69377ed4fb426edc"
+    },
+    {
+      "id": "cable-front-usb3-dual-a",
+      "triangles": 5655,
+      "mating_frames": 3,
+      "mesh_nodes": 5,
+      "bounds_mm": [
+        108.51,
+        217.55,
+        9.35
+      ],
+      "bytes": 216276,
+      "md5": "d193d11038c9ec6b8dddfe61564c488e"
+    },
+    {
+      "id": "cable-front-type-e-usbc",
+      "triangles": 2999,
+      "mating_frames": 2,
+      "mesh_nodes": 4,
+      "bounds_mm": [
+        88.21,
+        210.53,
+        9.44
+      ],
+      "bytes": 130276,
+      "md5": "a6a58e0287d8628fd738bed45f15f7b9"
+    },
+    {
+      "id": "cable-front-hd-audio",
+      "triangles": 3399,
+      "mating_frames": 2,
+      "mesh_nodes": 4,
+      "bounds_mm": [
+        94.3,
+        185.08,
+        10.18
+      ],
+      "bytes": 137652,
+      "md5": "7537116244794114a87393a9edb8ef0c"
+    },
+    {
+      "id": "cable-front-power-led",
+      "triangles": 3646,
+      "mating_frames": 4,
+      "mesh_nodes": 8,
+      "bounds_mm": [
+        104.64,
+        179.06,
+        10.0
+      ],
+      "bytes": 107396,
+      "md5": "91406dca1939a2875785547b6d8d9491"
+    },
+    {
+      "id": "cable-argb-5v-keyed",
+      "triangles": 2432,
+      "mating_frames": 2,
+      "mesh_nodes": 5,
+      "bounds_mm": [
+        73.92,
+        125.41,
+        5.88
+      ],
+      "bytes": 70376,
+      "md5": "f2964b385a1f8e5120eade4afb5d6279"
+    },
+    {
+      "id": "cable-iec-c13-cn-type-i",
+      "triangles": 2360,
+      "mating_frames": 2,
+      "mesh_nodes": 5,
+      "bounds_mm": [
+        157.67,
+        461.5,
+        26.52
+      ],
+      "bytes": 99428,
+      "md5": "bbcbae1a606f7484d6367c8e765110a1"
+    },
+    {
+      "id": "socket-atx-24",
+      "triangles": 2444,
+      "mating_frames": 1,
+      "mesh_nodes": 1,
+      "bounds_mm": [
+        51.72,
+        16.5,
+        10.51
+      ],
+      "bytes": 110552,
+      "md5": "3220dc7ef8a4a487d0c53bb8ea09618d"
+    },
+    {
+      "id": "socket-eps-8",
+      "triangles": 972,
+      "mating_frames": 1,
+      "mesh_nodes": 1,
+      "bounds_mm": [
+        18.12,
+        16.5,
+        10.51
+      ],
+      "bytes": 46388,
+      "md5": "d2f2a00cab94f6a23faeae05a7945704"
+    },
+    {
+      "id": "socket-pcie-8",
+      "triangles": 972,
+      "mating_frames": 1,
+      "mesh_nodes": 1,
+      "bounds_mm": [
+        18.12,
+        16.5,
+        10.51
+      ],
+      "bytes": 46404,
+      "md5": "0bdb23b24f354111340b7b73d6bf33e9"
+    },
+    {
+      "id": "socket-gpu-12-plus-4",
+      "triangles": 1488,
+      "mating_frames": 1,
+      "mesh_nodes": 1,
+      "bounds_mm": [
+        19.32,
+        14.75,
+        9.24
+      ],
+      "bytes": 69080,
+      "md5": "4e29ee7d1dfa8effd503faea153b0312"
+    },
+    {
+      "id": "socket-sata-combo-22",
+      "triangles": 740,
+      "mating_frames": 1,
+      "mesh_nodes": 1,
+      "bounds_mm": [
+        41.8,
+        9.3,
+        6.4
+      ],
+      "bytes": 37492,
+      "md5": "d21fd007b8dc019148604c218ad088c1"
+    },
+    {
+      "id": "socket-pwm-4",
+      "triangles": 256,
+      "mating_frames": 1,
+      "mesh_nodes": 1,
+      "bounds_mm": [
+        13.06,
+        9.3,
+        5.24
+      ],
+      "bytes": 15556,
+      "md5": "e7a47ad3c1c63ffbd2052dd38b961845"
+    },
+    {
+      "id": "socket-argb-5v",
+      "triangles": 172,
+      "mating_frames": 1,
+      "mesh_nodes": 1,
+      "bounds_mm": [
+        13.06,
+        9.3,
+        5.24
+      ],
+      "bytes": 11600,
+      "md5": "f20d0397a4b63be74fef0f45ada9d0b8"
+    },
+    {
+      "id": "socket-usb3-19",
+      "triangles": 712,
+      "mating_frames": 1,
+      "mesh_nodes": 1,
+      "bounds_mm": [
+        22.9,
+        9.6,
+        6.8
+      ],
+      "bytes": 37576,
+      "md5": "3b002efe442233f7915c4224059f49d3"
+    },
+    {
+      "id": "socket-type-e",
+      "triangles": 740,
+      "mating_frames": 1,
+      "mesh_nodes": 1,
+      "bounds_mm": [
+        15.1,
+        13.2,
+        6.1
+      ],
+      "bytes": 38972,
+      "md5": "32aa45f9c03c4b88307aa7bd3b078de7"
+    },
+    {
+      "id": "socket-hd-audio",
+      "triangles": 340,
+      "mating_frames": 1,
+      "mesh_nodes": 1,
+      "bounds_mm": [
+        15.6,
+        9.3,
+        7.78
+      ],
+      "bytes": 19512,
+      "md5": "b5aacd5a8e62aef0e90d3c3bc40f1c5f"
+    },
+    {
+      "id": "socket-front-panel",
+      "triangles": 340,
+      "mating_frames": 1,
+      "mesh_nodes": 1,
+      "bounds_mm": [
+        15.6,
+        9.3,
+        7.78
+      ],
+      "bytes": 19544,
+      "md5": "39c2b2102f33152d86d5c7bc380b6d84"
+    },
+    {
+      "id": "socket-iec-c14",
+      "triangles": 248,
+      "mating_frames": 1,
+      "mesh_nodes": 1,
+      "bounds_mm": [
+        29.0,
+        18.1,
+        20.0
+      ],
+      "bytes": 14064,
+      "md5": "58018a6c70fd7a36eaf4d091cc545e2b"
+    }
+  ],
+  "khronos_validator": {
+    "version": "2.0.0-dev.3.10",
+    "assets": 26,
+    "errors": 0,
+    "warnings": 0
+  }
+}

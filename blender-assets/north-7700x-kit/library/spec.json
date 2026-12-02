@@ -1,0 +1,31 @@
+{
+  "units": "1 Blender unit = 1 meter; GLB Y up; Blender Z up",
+  "axes": "free objects centered X/Y and grounded Z or deliberate functional pivot documented",
+  "scope": "North 7700X air build and common bench options",
+  "groups": {
+    "cables": {
+      "title": "线缆与插头",
+      "scope": "ATX 24、EPS 4+4、PCIe 6+2、显卡 12+4、SATA 电源/数据、PWM 及分接、前置 USB 3、Type-E、HD_AUDIO、电源/LED 分线、ARGB 三针、IEC 电源线。制作完整带线和两端，考虑防呆及卡扣；有力所能及的插座单件。不要复刻以前那份简单插头样品。"
+    },
+    "mounting": {
+      "title": "主板与散热扣具",
+      "scope": "AM5 背板、原厂塑料轨/螺丝、插槽压框/压杆/保护盖、SecuFirm2 两条桥/隔柱/长钉/弹簧座、M.2 盖/防脱钉/散热垫/撕膜/旋扣、DIMM 与 PCIe 卡扣、塔扇钢丝扣。考虑各次装拆步骤及朝向。"
+    },
+    "caseparts": {
+      "title": "机箱可拆件与扩展硬件",
+      "scope": "复用 Fractal North 源几何或按其接口制作独立正反侧板、前面板、顶盖、底部和前部滤网、扩展挡片、2.5/3.5 驱动器和载架、显卡支撑、理线胶圈；可另加双风扇位一体式水冷（排/泵头/管）作为常见选装。清晰区分示意与来源。"
+    },
+    "toolsbench": {
+      "title": "工具、耗材与工作台",
+      "scope": "PH2 长批、PH1 精密批和六角铜柱套筒、针筒/帽/五点膏、磁吸零件盘、腕带和防静电垫、扎带/魔术贴、斜口钳、清洁布、CPU 保护盒、防静电袋；关键抓握及针嘴/批头几何，外观好分辨。"
+    },
+    "hands": {
+      "title": "双手及外部开机外设",
+      "scope": "一对有拇指和独立手指关节的可编辑操作手/薄手套（Godot 可按节点屈伸，左右正确），用于 POST 检查的显示器及支架、键盘/鼠标、HDMI 或 DP 线、USB 安装 U 盘。生成高辨识度几何。"
+    },
+    "service": {
+      "title": "维护与接线配件",
+      "scope": "纽扣电池与插座、Wi-Fi 天线、POST 蜂鸣器、四口风扇集线器、理线固定座"
+    }
+  }
+}

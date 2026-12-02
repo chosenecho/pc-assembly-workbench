@@ -1,0 +1,46 @@
+{
+  "assets": [
+    {
+      "id": "cr2032_cell",
+      "name": "CR2032 纽扣电池",
+      "use": "辨认正面与电池座压片，作为 CMOS 维护件。",
+      "basis": "CR2032 标称直径 20 mm、厚度 3.2 mm。封边与标记按示意制作。",
+      "file": "parts/cr2032_cell.glb"
+    },
+    {
+      "id": "cr2032_holder",
+      "name": "CR2032 卧式电池座",
+      "use": "展示卡入电池的一侧与弹片释放位置。",
+      "basis": "内腔对应 20 mm 电池，外廓和卡舌是通用训练尺寸。",
+      "file": "parts/cr2032_holder.glb"
+    },
+    {
+      "id": "wifi_rp_sma_whip",
+      "name": "Wi-Fi 双频折叠天线",
+      "use": "手拧接头固定在主板后面板，再调节铰链方向。",
+      "basis": "通用 RP-SMA 外形与可折叠天线，长度和内部接口按示意制作。",
+      "file": "parts/wifi_rp_sma_whip.glb"
+    },
+    {
+      "id": "post_piezo_speaker",
+      "name": "主板 POST 蜂鸣器",
+      "use": "接到前面板蜂鸣器针脚，用于开机自检提示。",
+      "basis": "通用四位 2.54 mm 外壳与两线蜂鸣器，线长为自然弯曲的展示姿态。",
+      "file": "parts/post_piezo_speaker.glb"
+    },
+    {
+      "id": "pwm_distribution_hub",
+      "name": "四路 PWM 风扇集线板",
+      "use": "辨认主输入、转速反馈口与其余三个风扇分支。",
+      "basis": "2.54 mm 针距，通用四路板布局；板长与固定孔按训练需求建模。",
+      "file": "parts/pwm_distribution_hub.glb"
+    },
+    {
+      "id": "cable_tie_anchor",
+      "name": "背胶扎带固定座",
+      "use": "将扎带穿过抬高的桥孔，在机箱背侧固定一束线。",
+      "basis": "常见 20 mm 方形固定座示意，胶层及拱桥可辨。",
+      "file": "parts/cable_tie_anchor.glb"
+    }
+  ]
+}

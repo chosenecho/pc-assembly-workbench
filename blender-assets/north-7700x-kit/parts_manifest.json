@@ -1,0 +1,273 @@
+{
+  "configuration": "north_7700x_air",
+  "units": "mm",
+  "data_source": "catalog/hardware-samples.json",
+  "model_space": "GLB uses meters and +Y up. Components built for this kit are centered in X/Z and grounded in Y. North retains its prior model origin.",
+  "kit_scene": "Disassembled presentation. No assembly or physical fit validation.",
+  "components": [
+    {
+      "id": "fractal_north_open",
+      "part": "Fractal North Charcoal Black TG Dark",
+      "definition_id": "fractal.north.tgd.black",
+      "quantity": 1,
+      "glb": "parts/fractal_north_open.glb",
+      "nominal_blender_xyz_mm": [
+        215,
+        447,
+        469
+      ],
+      "blender_xyz_mm": [
+        215.0,
+        447.0,
+        469.0
+      ],
+      "godot_xyz_mm": [
+        215,
+        469,
+        447
+      ],
+      "triangles": 77916,
+      "objects": 328
+    },
+    {
+      "id": "msi_b650_tomahawk_wifi",
+      "part": "MSI MAG B650 TOMAHAWK WIFI",
+      "definition_id": "msi.mag.b650.tomahawk.wifi",
+      "quantity": 1,
+      "glb": "parts/msi_b650_tomahawk_wifi.glb",
+      "nominal_blender_xyz_mm": [
+        243.84,
+        304.8,
+        null
+      ],
+      "blender_xyz_mm": [
+        243.84,
+        304.8,
+        31.58
+      ],
+      "godot_xyz_mm": [
+        243.84,
+        31.58,
+        304.8
+      ],
+      "triangles": 51483,
+      "objects": 182
+    },
+    {
+      "id": "amd_ryzen_7_7700x",
+      "part": "AMD Ryzen 7 7700X",
+      "definition_id": "amd.ryzen7.7700x",
+      "quantity": 1,
+      "glb": "parts/amd_ryzen_7_7700x.glb",
+      "nominal_blender_xyz_mm": [
+        40,
+        40,
+        null
+      ],
+      "blender_xyz_mm": [
+        40.0,
+        40.0,
+        4.74
+      ],
+      "godot_xyz_mm": [
+        40.0,
+        4.74,
+        40.0
+      ],
+      "triangles": 22916,
+      "objects": 9
+    },
+    {
+      "id": "kingston_fury_beast_ddr5",
+      "part": "Kingston FURY Beast DDR5",
+      "definition_id": "kingston.fury.kf560c36bbek2-32",
+      "quantity": 2,
+      "glb": "parts/kingston_fury_beast_ddr5.glb",
+      "nominal_blender_xyz_mm": [
+        133,
+        34.9,
+        null
+      ],
+      "blender_xyz_mm": [
+        133.0,
+        34.9,
+        7.85
+      ],
+      "godot_xyz_mm": [
+        133.0,
+        7.85,
+        34.9
+      ],
+      "triangles": 5341,
+      "objects": 13
+    },
+    {
+      "id": "samsung_990_pro_2tb",
+      "part": "Samsung 990 PRO 2 TB",
+      "definition_id": "samsung.990pro.2tb.bw",
+      "quantity": 1,
+      "glb": "parts/samsung_990_pro_2tb.glb",
+      "nominal_blender_xyz_mm": [
+        80,
+        22,
+        2.3
+      ],
+      "blender_xyz_mm": [
+        80.0,
+        22.0,
+        2.33
+      ],
+      "godot_xyz_mm": [
+        80.0,
+        2.33,
+        22.0
+      ],
+      "triangles": 13165,
+      "objects": 13
+    },
+    {
+      "id": "msi_rtx_4070_gaming_x_trio",
+      "part": "MSI RTX 4070 GAMING X TRIO",
+      "definition_id": "msi.rtx4070.gaming.x.trio.12g",
+      "quantity": 1,
+      "glb": "parts/msi_rtx_4070_gaming_x_trio.glb",
+      "nominal_blender_xyz_mm": [
+        338,
+        141,
+        52
+      ],
+      "blender_xyz_mm": [
+        338.0,
+        141.0,
+        51.99
+      ],
+      "godot_xyz_mm": [
+        338.0,
+        51.99,
+        141.0
+      ],
+      "triangles": 54953,
+      "objects": 127
+    },
+    {
+      "id": "noctua_nh_d15s",
+      "part": "Noctua NH-D15S",
+      "definition_id": "noctua.nh-d15s",
+      "quantity": 1,
+      "glb": "parts/noctua_nh_d15s.glb",
+      "nominal_blender_xyz_mm": [
+        150,
+        135,
+        160
+      ],
+      "blender_xyz_mm": [
+        150.0,
+        135.0,
+        160.0
+      ],
+      "godot_xyz_mm": [
+        150.0,
+        160.0,
+        135.0
+      ],
+      "triangles": 32770,
+      "objects": 59
+    },
+    {
+      "id": "msi_mpg_a850g_pcie5",
+      "part": "MSI MPG A850G PCIE5",
+      "definition_id": "msi.mpg.a850g.pcie5",
+      "quantity": 1,
+      "glb": "parts/msi_mpg_a850g_pcie5.glb",
+      "nominal_blender_xyz_mm": [
+        150,
+        150,
+        86
+      ],
+      "blender_xyz_mm": [
+        150.09,
+        150.035,
+        86.0
+      ],
+      "godot_xyz_mm": [
+        150.09,
+        86.0,
+        150.035
+      ],
+      "triangles": 20120,
+      "objects": 91
+    },
+    {
+      "id": "arctic_p12_pwm_pst",
+      "part": "ARCTIC P12 PWM PST",
+      "definition_id": "arctic.p12.pwm.pst",
+      "quantity": 1,
+      "glb": "parts/arctic_p12_pwm_pst.glb",
+      "nominal_blender_xyz_mm": [
+        120,
+        120,
+        25
+      ],
+      "blender_xyz_mm": [
+        120.0,
+        120.0,
+        25.0
+      ],
+      "godot_xyz_mm": [
+        120.0,
+        25.0,
+        120.0
+      ],
+      "triangles": 5726,
+      "objects": 29
+    },
+    {
+      "id": "chassis_fasteners",
+      "part": "North screws and standoff samples",
+      "definition_id": "fractal.north.mainboard_screw",
+      "quantity": 1,
+      "glb": "parts/chassis_fasteners.glb",
+      "nominal_blender_xyz_mm": [
+        null,
+        null,
+        null
+      ],
+      "blender_xyz_mm": [
+        30.381,
+        10.85,
+        7.6
+      ],
+      "godot_xyz_mm": [
+        30.381,
+        7.6,
+        10.85
+      ],
+      "triangles": 3740,
+      "objects": 23
+    },
+    {
+      "id": "psu_connector_samples",
+      "part": "ATX / EPS / PCIe connector samples",
+      "definition_id": null,
+      "quantity": 1,
+      "glb": "parts/psu_connector_samples.glb",
+      "nominal_blender_xyz_mm": [
+        null,
+        null,
+        null
+      ],
+      "blender_xyz_mm": [
+        106.4,
+        59.42,
+        5.085
+      ],
+      "godot_xyz_mm": [
+        106.4,
+        5.085,
+        59.42
+      ],
+      "triangles": 28528,
+      "objects": 74
+    }
+  ]
+}

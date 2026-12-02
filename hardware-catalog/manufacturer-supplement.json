@@ -1,0 +1,520 @@
+{
+  "verified_on": "2026-11-30",
+  "records": [
+    {
+      "id": "intel-270k-plus",
+      "category": "cpu",
+      "name": "Intel Core Ultra 7 270K Plus",
+      "manufacturer": "Intel",
+      "socket": "LGA1851",
+      "platform_id": "intel.lga1851.800",
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000099656/processors.html",
+      "parameters": {
+        "performance_cores": 8,
+        "efficient_cores": 16,
+        "threads": 24,
+        "max_turbo_ghz": 5.5,
+        "smart_cache_mb": 36,
+        "processor_base_power_w": 125,
+        "integrated_graphics": true,
+        "memory_type": "DDR5"
+      }
+    },
+    {
+      "id": "intel-250k-plus",
+      "category": "cpu",
+      "name": "Intel Core Ultra 5 250K Plus",
+      "manufacturer": "Intel",
+      "socket": "LGA1851",
+      "platform_id": "intel.lga1851.800",
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000099656/processors.html",
+      "parameters": {
+        "performance_cores": 6,
+        "efficient_cores": 12,
+        "threads": 18,
+        "max_turbo_ghz": 5.3,
+        "smart_cache_mb": 30,
+        "processor_base_power_w": 125,
+        "integrated_graphics": true,
+        "memory_type": "DDR5"
+      }
+    },
+    {
+      "id": "intel-250kf-plus",
+      "category": "cpu",
+      "name": "Intel Core Ultra 5 250KF Plus",
+      "manufacturer": "Intel",
+      "socket": "LGA1851",
+      "platform_id": "intel.lga1851.800",
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000099656/processors.html",
+      "parameters": {
+        "performance_cores": 6,
+        "efficient_cores": 12,
+        "threads": 18,
+        "max_turbo_ghz": 5.3,
+        "smart_cache_mb": 30,
+        "processor_base_power_w": 125,
+        "integrated_graphics": false,
+        "memory_type": "DDR5"
+      }
+    },
+    {
+      "id": "intel-xeon-698x",
+      "category": "cpu",
+      "name": "Intel Xeon 698X",
+      "manufacturer": "Intel",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://cdrdv2-public.intel.com/874103/Intel%20Xeon%20600%20Processors%20for%20Workstation%20-%20Product%20Brief_Rev1.pdf",
+      "parameters": {
+        "cores": 86,
+        "threads": 172,
+        "max_turbo_ghz": 4.8,
+        "base_ghz": 2,
+        "l3_cache_mb": 336,
+        "pcie_lanes": 128,
+        "memory": "DDR5-6400 RDIMM",
+        "memory_channels": 8,
+        "memory_max_tb": 4,
+        "boxed_offering": false,
+        "platform_evidence": "https://www.intel.com/content/www/us/en/products/sku/240124/intel-w890-chipset/compatible.html",
+        "processor_base_power_w": 350
+      }
+    },
+    {
+      "id": "intel-xeon-696x",
+      "category": "cpu",
+      "name": "Intel Xeon 696X",
+      "manufacturer": "Intel",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://cdrdv2-public.intel.com/874103/Intel%20Xeon%20600%20Processors%20for%20Workstation%20-%20Product%20Brief_Rev1.pdf",
+      "parameters": {
+        "cores": 64,
+        "threads": 128,
+        "max_turbo_ghz": 4.8,
+        "base_ghz": 2.4,
+        "l3_cache_mb": 336,
+        "pcie_lanes": 128,
+        "memory": "DDR5-6400 RDIMM",
+        "memory_channels": 8,
+        "memory_max_tb": 4,
+        "boxed_offering": true,
+        "platform_evidence": "https://www.intel.com/content/www/us/en/products/sku/240124/intel-w890-chipset/compatible.html",
+        "processor_base_power_w": 350
+      }
+    },
+    {
+      "id": "intel-xeon-678x",
+      "category": "cpu",
+      "name": "Intel Xeon 678X",
+      "manufacturer": "Intel",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://cdrdv2-public.intel.com/874103/Intel%20Xeon%20600%20Processors%20for%20Workstation%20-%20Product%20Brief_Rev1.pdf",
+      "parameters": {
+        "cores": 48,
+        "threads": 96,
+        "max_turbo_ghz": 4.9,
+        "base_ghz": 2.4,
+        "l3_cache_mb": 192,
+        "pcie_lanes": 128,
+        "memory": "DDR5-6400 RDIMM",
+        "memory_channels": 8,
+        "memory_max_tb": 4,
+        "boxed_offering": true,
+        "platform_evidence": "https://www.intel.com/content/www/us/en/products/sku/240124/intel-w890-chipset/compatible.html",
+        "processor_base_power_w": 300
+      }
+    },
+    {
+      "id": "intel-xeon-676x",
+      "category": "cpu",
+      "name": "Intel Xeon 676X",
+      "manufacturer": "Intel",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://cdrdv2-public.intel.com/874103/Intel%20Xeon%20600%20Processors%20for%20Workstation%20-%20Product%20Brief_Rev1.pdf",
+      "parameters": {
+        "cores": 32,
+        "threads": 64,
+        "max_turbo_ghz": 4.9,
+        "base_ghz": 2.8,
+        "l3_cache_mb": 144,
+        "pcie_lanes": 128,
+        "memory": "DDR5-6400 RDIMM",
+        "memory_channels": 8,
+        "memory_max_tb": 4,
+        "boxed_offering": true,
+        "platform_evidence": "https://www.intel.com/content/www/us/en/products/sku/240124/intel-w890-chipset/compatible.html",
+        "processor_base_power_w": 275
+      }
+    },
+    {
+      "id": "intel-xeon-674x",
+      "category": "cpu",
+      "name": "Intel Xeon 674X",
+      "manufacturer": "Intel",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://cdrdv2-public.intel.com/874103/Intel%20Xeon%20600%20Processors%20for%20Workstation%20-%20Product%20Brief_Rev1.pdf",
+      "parameters": {
+        "cores": 28,
+        "threads": 56,
+        "max_turbo_ghz": 4.9,
+        "base_ghz": 3,
+        "l3_cache_mb": 144,
+        "pcie_lanes": 128,
+        "memory": "DDR5-6400 RDIMM",
+        "memory_channels": 8,
+        "memory_max_tb": 4,
+        "boxed_offering": false,
+        "platform_evidence": "https://www.intel.com/content/www/us/en/products/sku/240124/intel-w890-chipset/compatible.html",
+        "processor_base_power_w": 270
+      }
+    },
+    {
+      "id": "intel-xeon-658x",
+      "category": "cpu",
+      "name": "Intel Xeon 658X",
+      "manufacturer": "Intel",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://cdrdv2-public.intel.com/874103/Intel%20Xeon%20600%20Processors%20for%20Workstation%20-%20Product%20Brief_Rev1.pdf",
+      "parameters": {
+        "cores": 24,
+        "threads": 48,
+        "max_turbo_ghz": 4.9,
+        "base_ghz": 3,
+        "l3_cache_mb": 144,
+        "pcie_lanes": 128,
+        "memory": "DDR5-6400 RDIMM",
+        "memory_channels": 8,
+        "memory_max_tb": 4,
+        "boxed_offering": true,
+        "platform_evidence": "https://www.intel.com/content/www/us/en/products/sku/240124/intel-w890-chipset/compatible.html",
+        "processor_base_power_w": 250
+      }
+    },
+    {
+      "id": "moore-threads-mtt-s80",
+      "category": "gpu",
+      "name": "MTT S80",
+      "manufacturer": "Moore Threads",
+      "gpu_family": "moore-threads.mtt-s",
+      "url": "https://en.mthreads.com/product/S80",
+      "parameters": {
+        "memory_gb": 16,
+        "memory_type": "GDDR6",
+        "interface": "PCIe 5.0 x16"
+      },
+      "appearance": {
+        "gallery_url": "https://en.mthreads.com/product/S80",
+        "preview_url": "https://mt-website-prod.mthreads.com/en/image/product/s80/swiper-1.jpg"
+      }
+    },
+    {
+      "id": "moore-threads-mtt-s70",
+      "category": "gpu",
+      "name": "MTT S70",
+      "manufacturer": "Moore Threads",
+      "gpu_family": "moore-threads.mtt-s",
+      "url": "https://mthreads.com/product/S70",
+      "parameters": {
+        "memory_gb": 7,
+        "memory_type": "GDDR6",
+        "interface": "PCIe 4.0 x16"
+      },
+      "appearance": {
+        "gallery_url": "https://mthreads.com/product/S70",
+        "preview_url": "https://mt-website-prod.mthreads.com/image/product/s70/swiper-1.jpg"
+      }
+    },
+    {
+      "id": "intel-xeon-656",
+      "category": "cpu",
+      "name": "Intel Xeon 656",
+      "manufacturer": "Intel",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://cdrdv2-public.intel.com/874103/Intel%20Xeon%20600%20Processors%20for%20Workstation%20-%20Product%20Brief_Rev1.pdf",
+      "parameters": {
+        "cores": 20,
+        "threads": 40,
+        "max_turbo_ghz": 4.8,
+        "base_ghz": 2.9,
+        "l3_cache_mb": 72,
+        "pcie_lanes": 128,
+        "memory": "DDR5-6400 RDIMM",
+        "memory_channels": 8,
+        "memory_max_tb": 4,
+        "boxed_offering": false,
+        "processor_base_power_w": 210,
+        "platform_evidence": "https://www.intel.com/content/www/us/en/products/sku/240124/intel-w890-chipset/compatible.html"
+      }
+    },
+    {
+      "id": "intel-xeon-654",
+      "category": "cpu",
+      "name": "Intel Xeon 654",
+      "manufacturer": "Intel",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://cdrdv2-public.intel.com/874103/Intel%20Xeon%20600%20Processors%20for%20Workstation%20-%20Product%20Brief_Rev1.pdf",
+      "parameters": {
+        "cores": 18,
+        "threads": 36,
+        "max_turbo_ghz": 4.8,
+        "base_ghz": 3.1,
+        "l3_cache_mb": 72,
+        "pcie_lanes": 128,
+        "memory": "DDR5-6400 RDIMM",
+        "memory_channels": 8,
+        "memory_max_tb": 4,
+        "boxed_offering": true,
+        "processor_base_power_w": 200,
+        "platform_evidence": "https://www.intel.com/content/www/us/en/products/sku/240124/intel-w890-chipset/compatible.html"
+      }
+    },
+    {
+      "id": "intel-xeon-638",
+      "category": "cpu",
+      "name": "Intel Xeon 638",
+      "manufacturer": "Intel",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://cdrdv2-public.intel.com/874103/Intel%20Xeon%20600%20Processors%20for%20Workstation%20-%20Product%20Brief_Rev1.pdf",
+      "parameters": {
+        "cores": 16,
+        "threads": 32,
+        "max_turbo_ghz": 4.8,
+        "base_ghz": 3.2,
+        "l3_cache_mb": 72,
+        "pcie_lanes": 80,
+        "memory": "DDR5-6400 RDIMM",
+        "memory_channels": 4,
+        "memory_max_tb": 2,
+        "boxed_offering": false,
+        "processor_base_power_w": 180,
+        "platform_evidence": "https://www.intel.com/content/www/us/en/products/sku/240124/intel-w890-chipset/compatible.html"
+      }
+    },
+    {
+      "id": "intel-xeon-636",
+      "category": "cpu",
+      "name": "Intel Xeon 636",
+      "manufacturer": "Intel",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://cdrdv2-public.intel.com/874103/Intel%20Xeon%20600%20Processors%20for%20Workstation%20-%20Product%20Brief_Rev1.pdf",
+      "parameters": {
+        "cores": 12,
+        "threads": 24,
+        "max_turbo_ghz": 4.7,
+        "base_ghz": 3.5,
+        "l3_cache_mb": 48,
+        "pcie_lanes": 80,
+        "memory": "DDR5-6400 RDIMM",
+        "memory_channels": 4,
+        "memory_max_tb": 2,
+        "boxed_offering": false,
+        "processor_base_power_w": 170,
+        "platform_evidence": "https://www.intel.com/content/www/us/en/products/sku/240124/intel-w890-chipset/compatible.html"
+      }
+    },
+    {
+      "id": "intel-xeon-634",
+      "category": "cpu",
+      "name": "Intel Xeon 634",
+      "manufacturer": "Intel",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://cdrdv2-public.intel.com/874103/Intel%20Xeon%20600%20Processors%20for%20Workstation%20-%20Product%20Brief_Rev1.pdf",
+      "parameters": {
+        "cores": 12,
+        "threads": 24,
+        "max_turbo_ghz": 4.6,
+        "base_ghz": 2.7,
+        "l3_cache_mb": 48,
+        "pcie_lanes": 80,
+        "memory": "DDR5-6400 RDIMM",
+        "memory_channels": 4,
+        "memory_max_tb": 2,
+        "boxed_offering": false,
+        "processor_base_power_w": 150,
+        "platform_evidence": "https://www.intel.com/content/www/us/en/products/sku/240124/intel-w890-chipset/compatible.html"
+      }
+    },
+    {
+      "id": "asus-pro-ws-w890e-sage-se",
+      "category": "motherboard",
+      "name": "ASUS Pro WS W890E-SAGE SE",
+      "manufacturer": "ASUS",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-w890e-sage-se/techspec/",
+      "parameters": {
+        "chipset": "W890",
+        "memory_slots": 8,
+        "manufacturer_socket_label": "LGA4710-2"
+      },
+      "appearance": {
+        "form_factor": "EEB",
+        "dimensions_mm": {
+          "vendor_axis_1": 305,
+          "vendor_axis_2": 330
+        },
+        "gallery_url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-w890e-sage-se/"
+      }
+    },
+    {
+      "id": "asus-pro-ws-w890-sage",
+      "category": "motherboard",
+      "name": "ASUS Pro WS W890-SAGE",
+      "manufacturer": "ASUS",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-w890-sage/techspec/",
+      "parameters": {
+        "chipset": "W890",
+        "memory_slots": 8,
+        "manufacturer_socket_label": "LGA4710-2"
+      },
+      "appearance": {
+        "form_factor": "CEB",
+        "dimensions_mm": {
+          "vendor_axis_1": 305,
+          "vendor_axis_2": 280
+        },
+        "gallery_url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-w890-sage/"
+      }
+    },
+    {
+      "id": "asus-pro-ws-wrx90e-sage-se",
+      "category": "motherboard",
+      "name": "ASUS Pro WS WRX90E-SAGE SE",
+      "manufacturer": "ASUS",
+      "socket": "STR5",
+      "platform_id": "amd.str5.trx50-wrx90",
+      "url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/techspec/",
+      "parameters": {
+        "chipset": "WRX90",
+        "memory_slots": 8
+      },
+      "appearance": {
+        "form_factor": "EEB",
+        "dimensions_mm": {
+          "vendor_axis_1": 305,
+          "vendor_axis_2": 330
+        },
+        "gallery_url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-wrx90e-sage-se/"
+      }
+    },
+    {
+      "id": "asus-pro-ws-trx50-sage-wifi",
+      "category": "motherboard",
+      "name": "ASUS Pro WS TRX50-SAGE WIFI",
+      "manufacturer": "ASUS",
+      "socket": "STR5",
+      "platform_id": "amd.str5.trx50-wrx90",
+      "url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-trx50-sage-wifi/techspec/",
+      "parameters": {
+        "chipset": "TRX50",
+        "memory_slots": 4
+      },
+      "appearance": {
+        "form_factor": "CEB",
+        "dimensions_mm": {
+          "vendor_axis_1": 305,
+          "vendor_axis_2": 283
+        },
+        "gallery_url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-trx50-sage-wifi/"
+      }
+    },
+    {
+      "id": "asus-pro-ws-wrx80e-sage-se-wifi",
+      "category": "motherboard",
+      "name": "ASUS Pro WS WRX80E-SAGE SE WIFI",
+      "manufacturer": "ASUS",
+      "socket": "SWRX8",
+      "platform_id": "amd.swrx8.wrx80",
+      "url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-wrx80e-sage-se-wifi/techspec/",
+      "parameters": {
+        "chipset": "WRX80"
+      },
+      "appearance": {
+        "form_factor": "EATX (EEB)",
+        "dimensions_mm": {
+          "vendor_axis_1": 309.8,
+          "vendor_axis_2": 330.2
+        },
+        "gallery_url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-wrx80e-sage-se-wifi/"
+      }
+    },
+    {
+      "id": "msi-g1060gx6",
+      "category": "video-card",
+      "name": "MSI GeForce GTX 1060 GAMING X 6G",
+      "manufacturer": "MSI",
+      "url": "https://us.msi.com/Graphics-Card/geforce-gtx-1060-gaming-x-6g/Specification",
+      "parameters": {
+        "mpn": "G1060GX6",
+        "gpu": "GeForce GTX 1060",
+        "vram_gb": 6,
+        "vram_type": "GDDR5",
+        "bus_width_bits": 192,
+        "board_power_w": 120,
+        "power_connectors": [
+          "1 × 8-pin"
+        ],
+        "outputs": [
+          "3 × DisplayPort 1.4",
+          "1 × HDMI",
+          "1 × DL-DVI-D"
+        ],
+        "evidence": "manufacturer_page_search_index"
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 277,
+          "height": 140,
+          "thickness": 39
+        },
+        "gallery_url": "https://www.msi.com/Graphics-Card/GeForce-GTX-1060-GAMING-X-6G"
+      }
+    },
+    {
+      "id": "sapphire-11265-05",
+      "category": "video-card",
+      "name": "SAPPHIRE PULSE Radeon RX 580 8G G5",
+      "manufacturer": "SAPPHIRE",
+      "url": "https://www.sapphiretech.com/en/consumer/pulse-rx-580-8g-g5",
+      "parameters": {
+        "mpn": "11265-05",
+        "gpu": "Radeon RX 580",
+        "vram_gb": 8,
+        "vram_type": "GDDR5",
+        "boost_clock_mhz": 1366,
+        "stream_processors": 2304,
+        "power_connectors": [
+          "1 × 8-pin"
+        ]
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 230,
+          "height": 125,
+          "thickness": 40
+        },
+        "slots_occupied": 2,
+        "gallery_url": "https://www.sapphiretech.com/en/consumer/pulse-rx-580-8g-g5",
+        "image_urls": [
+          "https://cdn.sapphiretech.global/assets/consumer/11265_20G_PULSE_RX_580_8gb/11265_05_RX580_Pulse_8GB_800x500_01.png",
+          "https://cdn.sapphiretech.global/assets/consumer/11265_20G_PULSE_RX_580_8gb/11265_05_RX580_Pulse_8GB_800x500_03.png",
+          "https://cdn.sapphiretech.global/assets/consumer/11265_20G_PULSE_RX_580_8gb/11265_05_RX580_Pulse_8GB_800x500_04.png"
+        ],
+        "preview_url": "https://cdn.sapphiretech.global/assets/consumer/11265_20G_PULSE_RX_580_8gb/11265_05_RX580_Pulse_8GB_800x500_01.png"
+      }
+    }
+  ]
+}

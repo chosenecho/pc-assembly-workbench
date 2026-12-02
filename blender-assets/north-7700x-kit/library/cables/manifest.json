@@ -1,0 +1,186 @@
+{
+  "assets": [
+    {
+      "id": "cable-atx-24-modular",
+      "name": "ATX 24 针主板电源线",
+      "file": "parts/cable-atx-24-modular.glb",
+      "use": "主板 24 针接头连接电源侧 18+10 模组接口，两个模组壳分别留有插合原点。",
+      "basis": "按常见 Mini-Fit Jr. 双排 4.2 mm 节距和 ATX 接头布局建模。线长、键位与电源模组端为装机示意。"
+    },
+    {
+      "id": "cable-eps-4-plus-4",
+      "name": "EPS 4+4 针 CPU 电源线",
+      "file": "parts/cable-eps-4-plus-4.glb",
+      "use": "电源侧八针接至设备侧分体端子，两半外壳分别成形，可辨识分割线与定位导轨。",
+      "basis": "按常见 Mini-Fit Jr. 双排 4.2 mm 节距和 ATX 接头布局建模。线长、键位与电源模组端为装机示意。"
+    },
+    {
+      "id": "cable-pcie-6-plus-2",
+      "name": "PCIe 6+2 针显卡电源线",
+      "file": "parts/cable-pcie-6-plus-2.glb",
+      "use": "电源侧八针接至设备侧分体端子，两半外壳分别成形，可辨识分割线与定位导轨。",
+      "basis": "按常见 Mini-Fit Jr. 双排 4.2 mm 节距和 ATX 接头布局建模。线长、键位与电源模组端为装机示意。"
+    },
+    {
+      "id": "cable-gpu-12-plus-4",
+      "name": "显卡 12+4 针原生电源线",
+      "file": "parts/cable-gpu-12-plus-4.glb",
+      "use": "两个 16 针接头均有 12 个大电流触点与独立的 4 位小信号排。",
+      "basis": "按 12 个 3.0 mm 节距主触点及 4 个侧带触点建模。端壳、锁臂和布线尺寸为示意。"
+    },
+    {
+      "id": "cable-sata-power-dual",
+      "name": "一拖二 SATA 电源线",
+      "file": "parts/cable-sata-power-dual.glb",
+      "use": "六针电源侧模组接头分至两只 15 触点 SATA 电源接头。",
+      "basis": "按 SATA 的 L 形键、1.27 mm 节距及标准触点数绘制。线长和锁扣为通用示意。 电源侧模组端为示意。"
+    },
+    {
+      "id": "cable-sata-data-latched",
+      "name": "SATA 7 针锁扣数据线",
+      "file": "parts/cable-sata-data-latched.glb",
+      "use": "主板和硬盘侧各有七条触片、单侧 L 形键和金属弹片。",
+      "basis": "按 SATA 的 L 形键、1.27 mm 节距及标准触点数绘制。线长和锁扣为通用示意。"
+    },
+    {
+      "id": "cable-pwm-extension",
+      "name": "PWM 四针风扇延长线",
+      "file": "parts/cable-pwm-extension.glb",
+      "use": "四针母头接主板。风扇侧第一路保留测速回传，分接版第二路留空测速针。",
+      "basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。"
+    },
+    {
+      "id": "cable-pwm-y-splitter",
+      "name": "PWM 一分二风扇线",
+      "file": "parts/cable-pwm-y-splitter.glb",
+      "use": "四针母头接主板。风扇侧第一路保留测速回传，分接版第二路留空测速针。",
+      "basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。"
+    },
+    {
+      "id": "cable-front-usb3-dual-a",
+      "name": "前置 USB 3.0 双 A 口线束",
+      "file": "parts/cable-front-usb3-dual-a.glb",
+      "use": "机箱前置 USB 端口带封装、触片和独立对接节点，另一端接主板内部插座。",
+      "basis": "按内部 USB 插头及前置端口的通用外形和触点数量绘制。包胶、布线及固定结构为示意。"
+    },
+    {
+      "id": "cable-front-type-e-usbc",
+      "name": "前置 Type-E 至 USB-C 线束",
+      "file": "parts/cable-front-type-e-usbc.glb",
+      "use": "机箱前置 USB 端口带封装、触片和独立对接节点，另一端接主板内部插座。",
+      "basis": "按内部 USB 插头及前置端口的通用外形和触点数量绘制。包胶、布线及固定结构为示意。"
+    },
+    {
+      "id": "cable-front-hd-audio",
+      "name": "前置 HD AUDIO 双插孔线束",
+      "file": "parts/cable-front-hd-audio.glb",
+      "use": "主板侧 10-1 位音频母头，机箱侧分别提供耳机和麦克风 3.5 mm 插孔。",
+      "basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。"
+    },
+    {
+      "id": "cable-front-power-led",
+      "name": "开机按钮与电源灯分线",
+      "file": "parts/cable-front-power-led.glb",
+      "use": "分开的 POWER SW、PLED+、PLED− 接头通往机箱按钮与 LED 小板。",
+      "basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。"
+    },
+    {
+      "id": "cable-argb-5v-keyed",
+      "name": "5 V ARGB 三针延长线",
+      "file": "parts/cable-argb-5v-keyed.glb",
+      "use": "四位间距中的第三位封堵，公头对应位置缺针，外壳带 5 V 方向标。",
+      "basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。"
+    },
+    {
+      "id": "cable-iec-c13-cn-type-i",
+      "name": "IEC C13 国标三脚电源线",
+      "file": "parts/cable-iec-c13-cn-type-i.glb",
+      "use": "IEC C13 母端接电源 C14 入口，另一端为中式三扁脚接地插头，带分段尾套。",
+      "basis": "按 IEC 60320 C13 和国标三扁脚外观示意。插脚、线长、尾套尺寸为视觉近似。"
+    },
+    {
+      "id": "socket-atx-24",
+      "name": "主板 ATX 24 针插座",
+      "file": "parts/socket-atx-24.glb",
+      "use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+      "basis": "按常见 Mini-Fit Jr. 双排 4.2 mm 节距和 ATX 接头布局建模。线长、键位与电源模组端为装机示意。"
+    },
+    {
+      "id": "socket-eps-8",
+      "name": "CPU EPS 八针插座",
+      "file": "parts/socket-eps-8.glb",
+      "use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+      "basis": "按常见 Mini-Fit Jr. 双排 4.2 mm 节距和 ATX 接头布局建模。线长、键位与电源模组端为装机示意。"
+    },
+    {
+      "id": "socket-pcie-8",
+      "name": "显卡 PCIe 八针插座",
+      "file": "parts/socket-pcie-8.glb",
+      "use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+      "basis": "按常见 Mini-Fit Jr. 双排 4.2 mm 节距和 ATX 接头布局建模。线长、键位与电源模组端为装机示意。"
+    },
+    {
+      "id": "socket-gpu-12-plus-4",
+      "name": "显卡 12+4 针插座",
+      "file": "parts/socket-gpu-12-plus-4.glb",
+      "use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+      "basis": "按 12 个 3.0 mm 节距主触点及 4 个侧带触点建模。端壳、锁臂和布线尺寸为示意。"
+    },
+    {
+      "id": "socket-sata-combo-22",
+      "name": "硬盘 SATA 7+15 针接口",
+      "file": "parts/socket-sata-combo-22.glb",
+      "use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+      "basis": "按 SATA 的 L 形键、1.27 mm 节距及标准触点数绘制。线长和锁扣为通用示意。"
+    },
+    {
+      "id": "socket-pwm-4",
+      "name": "主板 PWM 四针插座",
+      "file": "parts/socket-pwm-4.glb",
+      "use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+      "basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。"
+    },
+    {
+      "id": "socket-argb-5v",
+      "name": "主板 5 V ARGB 三针插座",
+      "file": "parts/socket-argb-5v.glb",
+      "use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+      "basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。"
+    },
+    {
+      "id": "socket-usb3-19",
+      "name": "主板 USB 3.0 19 针插座",
+      "file": "parts/socket-usb3-19.glb",
+      "use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+      "basis": "按内部 USB 插头及前置端口的通用外形和触点数量绘制。包胶、布线及固定结构为示意。"
+    },
+    {
+      "id": "socket-type-e",
+      "name": "主板前置 USB Type-E 插座",
+      "file": "parts/socket-type-e.glb",
+      "use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+      "basis": "按内部 USB 插头及前置端口的通用外形和触点数量绘制。包胶、布线及固定结构为示意。"
+    },
+    {
+      "id": "socket-hd-audio",
+      "name": "主板 HD AUDIO 排针",
+      "file": "parts/socket-hd-audio.glb",
+      "use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+      "basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。"
+    },
+    {
+      "id": "socket-front-panel",
+      "name": "主板前面板开关灯排针",
+      "file": "parts/socket-front-panel.glb",
+      "use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+      "basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。"
+    },
+    {
+      "id": "socket-iec-c14",
+      "name": "电源 IEC C14 器具输入座",
+      "file": "parts/socket-iec-c14.glb",
+      "use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+      "basis": "按 IEC 60320 C14 倒角和三枚金属触片近似建模。"
+    }
+  ]
+}

@@ -1,0 +1,262 @@
+{
+  "verified_on": "2026-11-30",
+  "models": {
+    "asus maximus ix apex": {
+      "chipset": "Z270",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-ix-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus maximus ix code": {
+      "chipset": "Z270",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-ix-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus maximus ix formula": {
+      "chipset": "Z270",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-ix-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus maximus ix hero": {
+      "chipset": "Z270",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-ix-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus maximus viii extreme": {
+      "chipset": "Z170",
+      "url": "https://www.asus.com/ch-en/motherboards-components/motherboards/all-series/maximus-viii-hero/techspec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus maximus viii extreme/assembly": {
+      "chipset": "Z170",
+      "url": "https://www.asus.com/ch-en/motherboards-components/motherboards/all-series/maximus-viii-hero/techspec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus maximus viii formula": {
+      "chipset": "Z170",
+      "url": "https://www.asus.com/ch-en/motherboards-components/motherboards/all-series/maximus-viii-hero/techspec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus maximus viii gene": {
+      "chipset": "Z170",
+      "url": "https://www.asus.com/ch-en/motherboards-components/motherboards/all-series/maximus-viii-hero/techspec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus maximus viii hero": {
+      "chipset": "Z170",
+      "url": "https://www.asus.com/ch-en/motherboards-components/motherboards/all-series/maximus-viii-hero/techspec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus maximus viii impact": {
+      "chipset": "Z170",
+      "url": "https://www.asus.com/ch-en/motherboards-components/motherboards/all-series/maximus-viii-hero/techspec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus maximus viii ranger": {
+      "chipset": "Z170",
+      "url": "https://www.asus.com/ch-en/motherboards-components/motherboards/all-series/maximus-viii-hero/techspec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus ix extreme": {
+      "chipset": "Z270",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-ix-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus viii hero alpha": {
+      "chipset": "Z170",
+      "url": "https://www.asus.com/ch-en/motherboards-components/motherboards/all-series/maximus-viii-hero/techspec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus x apex": {
+      "chipset": "Z370",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-x-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus x code": {
+      "chipset": "Z370",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-x-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus x formula": {
+      "chipset": "Z370",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-x-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus x hero": {
+      "chipset": "Z370",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-x-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus x hero (wi-fi ac)": {
+      "chipset": "Z370",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-x-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus xi apex": {
+      "chipset": "Z390",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-xi-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus xi code": {
+      "chipset": "Z390",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-xi-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus xi extreme": {
+      "chipset": "Z390",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-xi-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus xi formula": {
+      "chipset": "Z390",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-xi-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus xi gene": {
+      "chipset": "Z390",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-xi-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus xi hero": {
+      "chipset": "Z390",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-xi-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus xi hero (wi-fi)": {
+      "chipset": "Z390",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-xi-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "asus rog maximus xi hero (wi-fi) call of duty: black ops 4 edition": {
+      "chipset": "Z390",
+      "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-xi-hero-model/spec/",
+      "evidence": "manufacturer_series_and_representative_model"
+    },
+    "biostar tb250-btc": {
+      "chipset": "B250",
+      "url": "https://www.biostar.com.tw/app/en/mb/introduction.php?S_ID=886&data-type=SPECIFICATIONS",
+      "evidence": "manufacturer_model_specification"
+    },
+    "gigabyte g1.sniper b7": {
+      "chipset": "B150",
+      "url": "https://www.gigabyte.com/hk/Motherboard/G1Sniper-B7-rev-10/sp",
+      "evidence": "manufacturer_model_specification"
+    },
+    "gigabyte ga-gaming b8": {
+      "chipset": "B250",
+      "url": "https://www.gigabyte.com/Motherboard/GA-Gaming-B8-rev-10",
+      "evidence": "manufacturer_model_specification"
+    },
+    "asrock e3c232d4u-v1l": {
+      "chipset": "C232",
+      "url": "https://www.asrockrack.com/general/productdetail.asp?Model=E3C232D4U-V1L",
+      "evidence": "manufacturer_model_specification"
+    },
+    "asrock e3c236d4u": {
+      "chipset": "C236",
+      "url": "https://download.asrock.com/Manual/E3C232D4U.pdf#page=8",
+      "evidence": "manufacturer_model_specification"
+    },
+    "asrock e3c246d4u2-2l2t": {
+      "chipset": "C246",
+      "url": "https://www.asrockrack.com/general/productdetail.asp?Model=E3C246D4U2-2L2T",
+      "evidence": "manufacturer_model_specification"
+    },
+    "asus p10s-m ws": {
+      "chipset": "C236",
+      "url": "https://dlcdnet.asus.com/pub/ASUS/mb/socket1151/P10S-M_WS/Manual/E11180_P10S-M_WS_Series_UM_V2_WEB.pdf#page=9",
+      "evidence": "manufacturer_model_specification"
+    },
+    "asus p10s ws": {
+      "chipset": "C236",
+      "url": "https://www.asus.com/motherboards-components/motherboards/workstation/p10s-ws/techspec/",
+      "evidence": "manufacturer_model_specification"
+    },
+    "gigabyte ga-x150m-pro ecc": {
+      "chipset": "C232",
+      "url": "https://www.gigabyte.com/Motherboard/GA-X150M-PRO-ECC-rev-10/sp",
+      "evidence": "manufacturer_model_specification"
+    },
+    "supermicro mbd-x11ssv-q-o": {
+      "chipset": "Q170",
+      "url": "https://www.supermicro.com/en/products/motherboard/x11ssv-q",
+      "evidence": "manufacturer_model_specification",
+      "minimum_bios_for_7th_gen_core": "2.0"
+    },
+    "asus p11c-i": {
+      "chipset": "C242",
+      "url": "https://dlcdnets.asus.com/pub/ASUS/mb/socket1151/P11C-I/DataSheet/DataSheet_Server_P11C-I_20191018.pdf#page=2",
+      "evidence": "manufacturer_model_specification"
+    },
+    "supermicro mbd-x11scv-q-o": {
+      "chipset": "Q370",
+      "url": "https://www.supermicro.com/en/products/motherboard/x11scv-q",
+      "evidence": "manufacturer_model_specification"
+    },
+    "supermicro x11scl-if": {
+      "chipset": "C242",
+      "url": "https://www.supermicro.com/en/products/motherboard/x11scl-if",
+      "evidence": "manufacturer_model_specification",
+      "minimum_bios_for_xeon_e2200_and_9th_gen_core_i3_pentium_celeron": "1.0b"
+    },
+    "supermicro c7h170-m": {
+      "chipset": "H170",
+      "url": "https://www.supermicro.com/en/products/motherboard/c7h170-m",
+      "evidence": "manufacturer_model_number_and_chipset_series"
+    },
+    "supermicro c7z170-m": {
+      "chipset": "Z170",
+      "url": "https://www.supermicro.com/en/products/motherboard/c7z170-m",
+      "evidence": "manufacturer_model_number_and_chipset_series"
+    },
+    "supermicro c7z170-oce": {
+      "chipset": "Z170",
+      "url": "https://www.supermicro.com/en/products/motherboard/c7z170-oce",
+      "evidence": "manufacturer_model_number_and_chipset_series"
+    },
+    "supermicro c7z170-sq": {
+      "chipset": "Z170",
+      "url": "https://www.supermicro.com/en/products/motherboard/c7z170-sq",
+      "evidence": "manufacturer_model_number_and_chipset_series"
+    },
+    "supermicro c7z270-cg": {
+      "chipset": "Z270",
+      "url": "https://www.supermicro.com/en/products/motherboard/c7z270-cg",
+      "evidence": "manufacturer_model_number_and_chipset_series"
+    },
+    "supermicro c7z270-cg-l": {
+      "chipset": "Z270",
+      "url": "https://www.supermicro.com/en/products/motherboard/c7z270-cg-l",
+      "evidence": "manufacturer_model_number_and_chipset_series"
+    },
+    "supermicro c7z270-pg": {
+      "chipset": "Z270",
+      "url": "https://www.supermicro.com/en/products/motherboard/c7z270-pg",
+      "evidence": "manufacturer_model_number_and_chipset_series"
+    },
+    "supermicro c9z390-cg": {
+      "chipset": "Z390",
+      "url": "https://www.supermicro.com/en/products/motherboard/c9z390-cg",
+      "evidence": "manufacturer_model_number_and_chipset_series"
+    },
+    "supermicro c9z390-cg-iw": {
+      "chipset": "Z390",
+      "url": "https://www.supermicro.com/en/products/motherboard/c9z390-cg-iw",
+      "evidence": "manufacturer_model_number_and_chipset_series"
+    },
+    "supermicro c9z390-cgw": {
+      "chipset": "Z390",
+      "url": "https://www.supermicro.com/en/products/motherboard/c9z390-cgw",
+      "evidence": "manufacturer_model_number_and_chipset_series"
+    },
+    "supermicro c9z390-pgw": {
+      "chipset": "Z390",
+      "url": "https://www.supermicro.com/en/products/motherboard/c9z390-pgw",
+      "evidence": "manufacturer_model_number_and_chipset_series"
+    },
+    "supermicro mbd-c7h170-m-o": {
+      "chipset": "H170",
+      "url": "https://www.supermicro.com/en/products/motherboard/c7h170-m",
+      "evidence": "manufacturer_model_number_and_chipset_series"
+    }
+  }
+}

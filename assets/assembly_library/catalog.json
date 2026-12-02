@@ -1,0 +1,2786 @@
+{
+	"units": "meter",
+	"dimension_axes": "Godot XYZ in mm, +Y up",
+	"assets": [
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/parts_manifest.json",
+			"id": "fractal_north_open",
+			"name": "Fractal North 开放机箱",
+			"category": "主机硬件",
+			"group": "hardware",
+			"use": "侧板拆下后的主机装配基座",
+			"basis": "按项目硬件样本与既有模型制作，包围尺寸见索引。",
+			"scene": "res://assets/assembly_library/hardware/fractal_north_open.scn",
+			"godot_size_mm": [
+				215.0,
+				469.0,
+				447.0
+			],
+			"triangles": 77916,
+			"meshes": 328,
+			"glb": "res://blender-assets/north-7700x-kit/parts/fractal_north_open.glb",
+			"blend": "res://blender-assets/north-7700x-kit/north_7700x_kit.blend",
+			"glb_md5": "8cee11a83f3a4b7d1067a17dc41a183b"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/parts_manifest.json",
+			"id": "msi_b650_tomahawk_wifi",
+			"name": "MSI B650 TOMAHAWK WIFI 主板",
+			"category": "主机硬件",
+			"group": "hardware",
+			"use": "安装处理器、内存、固态硬盘和扩展卡",
+			"basis": "按项目硬件样本与既有模型制作，包围尺寸见索引。",
+			"scene": "res://assets/assembly_library/hardware/msi_b650_tomahawk_wifi.scn",
+			"godot_size_mm": [
+				243.84,
+				31.58,
+				304.8
+			],
+			"triangles": 51483,
+			"meshes": 182,
+			"glb": "res://blender-assets/north-7700x-kit/parts/msi_b650_tomahawk_wifi.glb",
+			"blend": "res://blender-assets/north-7700x-kit/north_7700x_kit.blend",
+			"glb_md5": "2f76d3e157799eefb43dfd8c4f165f9b"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/parts_manifest.json",
+			"id": "amd_ryzen_7_7700x",
+			"name": "AMD Ryzen 7 7700X 处理器",
+			"category": "主机硬件",
+			"group": "hardware",
+			"use": "对准 AM5 插座入槽",
+			"basis": "按项目硬件样本与既有模型制作，包围尺寸见索引。",
+			"scene": "res://assets/assembly_library/hardware/amd_ryzen_7_7700x.scn",
+			"godot_size_mm": [
+				40.0,
+				4.74,
+				40.0
+			],
+			"triangles": 22916,
+			"meshes": 9,
+			"glb": "res://blender-assets/north-7700x-kit/parts/amd_ryzen_7_7700x.glb",
+			"blend": "res://blender-assets/north-7700x-kit/north_7700x_kit.blend",
+			"glb_md5": "0226881f7e430b5348d70a22eab51d26"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/parts_manifest.json",
+			"id": "kingston_fury_beast_ddr5",
+			"name": "Kingston FURY Beast DDR5 内存",
+			"category": "主机硬件",
+			"group": "hardware",
+			"use": "对准 DDR5 槽缺口装入",
+			"basis": "按项目硬件样本与既有模型制作，包围尺寸见索引。",
+			"scene": "res://assets/assembly_library/hardware/kingston_fury_beast_ddr5.scn",
+			"godot_size_mm": [
+				133.0,
+				7.85,
+				34.9
+			],
+			"triangles": 5341,
+			"meshes": 13,
+			"glb": "res://blender-assets/north-7700x-kit/parts/kingston_fury_beast_ddr5.glb",
+			"blend": "res://blender-assets/north-7700x-kit/north_7700x_kit.blend",
+			"glb_md5": "f50d821fa4bd90db62c54e387b9b96da"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/parts_manifest.json",
+			"id": "samsung_990_pro_2tb",
+			"name": "Samsung 990 PRO 2 TB 固态硬盘",
+			"category": "主机硬件",
+			"group": "hardware",
+			"use": "斜插 M.2 插槽并固定尾端",
+			"basis": "按项目硬件样本与既有模型制作，包围尺寸见索引。",
+			"scene": "res://assets/assembly_library/hardware/samsung_990_pro_2tb.scn",
+			"godot_size_mm": [
+				80.0,
+				2.33,
+				22.0
+			],
+			"triangles": 13165,
+			"meshes": 13,
+			"glb": "res://blender-assets/north-7700x-kit/parts/samsung_990_pro_2tb.glb",
+			"blend": "res://blender-assets/north-7700x-kit/north_7700x_kit.blend",
+			"glb_md5": "f297f5282294f5bc6c318a5851fe1668"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/parts_manifest.json",
+			"id": "msi_rtx_4070_gaming_x_trio",
+			"name": "MSI RTX 4070 GAMING X TRIO 显卡",
+			"category": "主机硬件",
+			"group": "hardware",
+			"use": "装入 PCIe x16 槽并固定挡片",
+			"basis": "按项目硬件样本与既有模型制作，包围尺寸见索引。",
+			"scene": "res://assets/assembly_library/hardware/msi_rtx_4070_gaming_x_trio.scn",
+			"godot_size_mm": [
+				338.0,
+				51.99,
+				141.0
+			],
+			"triangles": 54953,
+			"meshes": 127,
+			"glb": "res://blender-assets/north-7700x-kit/parts/msi_rtx_4070_gaming_x_trio.glb",
+			"blend": "res://blender-assets/north-7700x-kit/north_7700x_kit.blend",
+			"glb_md5": "2dea95b36acf35050be5f2ffd7512f70"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/parts_manifest.json",
+			"id": "noctua_nh_d15s",
+			"name": "Noctua NH-D15S 风冷塔",
+			"category": "主机硬件",
+			"group": "hardware",
+			"use": "安装双塔风冷散热器",
+			"basis": "按项目硬件样本与既有模型制作，包围尺寸见索引。",
+			"scene": "res://assets/assembly_library/hardware/noctua_nh_d15s.scn",
+			"godot_size_mm": [
+				150.0,
+				160.0,
+				135.0
+			],
+			"triangles": 32770,
+			"meshes": 59,
+			"glb": "res://blender-assets/north-7700x-kit/parts/noctua_nh_d15s.glb",
+			"blend": "res://blender-assets/north-7700x-kit/north_7700x_kit.blend",
+			"glb_md5": "4873542b46249877339c0c9f723f7b3b"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/parts_manifest.json",
+			"id": "msi_mpg_a850g_pcie5",
+			"name": "MSI MPG A850G PCIE5 电源",
+			"category": "主机硬件",
+			"group": "hardware",
+			"use": "固定电源并连接模组线",
+			"basis": "按项目硬件样本与既有模型制作，包围尺寸见索引。",
+			"scene": "res://assets/assembly_library/hardware/msi_mpg_a850g_pcie5.scn",
+			"godot_size_mm": [
+				150.09,
+				86.0,
+				150.035
+			],
+			"triangles": 20120,
+			"meshes": 91,
+			"glb": "res://blender-assets/north-7700x-kit/parts/msi_mpg_a850g_pcie5.glb",
+			"blend": "res://blender-assets/north-7700x-kit/north_7700x_kit.blend",
+			"glb_md5": "0093022335e8774c5195ff61b734a435"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/parts_manifest.json",
+			"id": "arctic_p12_pwm_pst",
+			"name": "ARCTIC P12 PWM PST 风扇",
+			"category": "主机硬件",
+			"group": "hardware",
+			"use": "安装 120 mm 机箱风扇",
+			"basis": "按项目硬件样本与既有模型制作，包围尺寸见索引。",
+			"scene": "res://assets/assembly_library/hardware/arctic_p12_pwm_pst.scn",
+			"godot_size_mm": [
+				120.0,
+				25.0,
+				120.0
+			],
+			"triangles": 5726,
+			"meshes": 29,
+			"glb": "res://blender-assets/north-7700x-kit/parts/arctic_p12_pwm_pst.glb",
+			"blend": "res://blender-assets/north-7700x-kit/north_7700x_kit.blend",
+			"glb_md5": "c510298444e1a45611883f7e9854b051"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/parts_manifest.json",
+			"id": "chassis_fasteners",
+			"name": "North 螺丝与铜柱组",
+			"category": "主机硬件",
+			"group": "hardware",
+			"use": "核对机箱紧固件外形",
+			"basis": "按项目硬件样本与既有模型制作，包围尺寸见索引。",
+			"scene": "res://assets/assembly_library/hardware/chassis_fasteners.scn",
+			"godot_size_mm": [
+				30.381,
+				7.6,
+				10.85
+			],
+			"triangles": 3740,
+			"meshes": 23,
+			"glb": "res://blender-assets/north-7700x-kit/parts/chassis_fasteners.glb",
+			"blend": "res://blender-assets/north-7700x-kit/north_7700x_kit.blend",
+			"glb_md5": "d2870b655229affb92fee237dd100675"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/parts_manifest.json",
+			"id": "psu_connector_samples",
+			"name": "ATX / EPS / PCIe 插头样件",
+			"category": "主机硬件",
+			"group": "hardware",
+			"use": "辨认电源插头壳体和键位",
+			"basis": "按项目硬件样本与既有模型制作，包围尺寸见索引。",
+			"scene": "res://assets/assembly_library/hardware/psu_connector_samples.scn",
+			"godot_size_mm": [
+				106.4,
+				5.085,
+				59.42
+			],
+			"triangles": 28528,
+			"meshes": 74,
+			"glb": "res://blender-assets/north-7700x-kit/parts/psu_connector_samples.glb",
+			"blend": "res://blender-assets/north-7700x-kit/north_7700x_kit.blend",
+			"glb_md5": "4a97d1cd8b4d832e5de06f05ac7fcb92"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "north_6_32_pan_5",
+			"name": "#6-32 x 5 盘头螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/north_6_32_pan_5.scn",
+			"godot_size_mm": [
+				6.1,
+				6.85,
+				6.1
+			],
+			"triangles": 6984,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/north_6_32_pan_5.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "851cfc28a2754cd8106223ba5803252a"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "unc_6_32_pan_635",
+			"name": "#6-32 x 6.35 盘头螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/unc_6_32_pan_635.scn",
+			"godot_size_mm": [
+				6.35,
+				8.45,
+				6.35
+			],
+			"triangles": 8664,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/unc_6_32_pan_635.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "7303a7319fa16111df0c9fef215f2733"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "unc_6_32_hex_635",
+			"name": "#6-32 x 6.35 六角法兰头螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/unc_6_32_hex_635.scn",
+			"godot_size_mm": [
+				6.832,
+				8.9,
+				6.832
+			],
+			"triangles": 8120,
+			"meshes": 3,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/unc_6_32_hex_635.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "09f4875c3a368dcc8e01b2df3166b7b6"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "unc_6_32_thumb_6",
+			"name": "#6-32 x 6 手拧螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/unc_6_32_thumb_6.scn",
+			"godot_size_mm": [
+				9.6,
+				11.45,
+				9.6
+			],
+			"triangles": 8552,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/unc_6_32_thumb_6.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "8dd316537824cd516f52a303fca14f1f"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "unc_6_32_rad_30",
+			"name": "#6-32 x 30 内六角螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/unc_6_32_rad_30.scn",
+			"godot_size_mm": [
+				5.65,
+				33.5,
+				5.65
+			],
+			"triangles": 36928,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/unc_6_32_rad_30.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "dc185db41be7e0456938e7a5eede5f20"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "m3_pan_4",
+			"name": "M3 x 4 盘头螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/m3_pan_4.scn",
+			"godot_size_mm": [
+				5.6,
+				5.65,
+				5.6
+			],
+			"triangles": 8664,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/m3_pan_4.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "cf40874b0f326cb60692c6b945244c76"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "m3_csk_5",
+			"name": "M3 x 5 沉头螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/m3_csk_5.scn",
+			"godot_size_mm": [
+				5.75,
+				5.0,
+				5.75
+			],
+			"triangles": 7116,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/m3_csk_5.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "b590bb54c728d6769e1756f3bc942d44"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "m3_socket_6",
+			"name": "M3 x 6 内六角螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/m3_socket_6.scn",
+			"godot_size_mm": [
+				5.5,
+				9.0,
+				5.5
+			],
+			"triangles": 12208,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/m3_socket_6.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "acb0d66f27a28118f9798dcf0b78683b"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "m3_rad_30",
+			"name": "M3 x 30 盘头螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/m3_rad_30.scn",
+			"godot_size_mm": [
+				5.75,
+				31.95,
+				5.75
+			],
+			"triangles": 58584,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/m3_rad_30.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "abb396849278cbaf500afa1591d85ebf"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "m4_csk_8",
+			"name": "M4 x 8 沉头螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/m4_csk_8.scn",
+			"godot_size_mm": [
+				8.0,
+				8.0,
+				8.0
+			],
+			"triangles": 8528,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/m4_csk_8.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "4e68ce58322ad8ecd212e003d3b28348"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "m2_pan_3",
+			"name": "M2 x 3 盘头螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/m2_pan_3.scn",
+			"godot_size_mm": [
+				3.7,
+				4.22,
+				3.7
+			],
+			"triangles": 8184,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/m2_pan_3.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "19f7ba9c6c8ef8681629fea972aaf30f"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "m25_pan_5",
+			"name": "M2.5 x 5 盘头螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/m25_pan_5.scn",
+			"godot_size_mm": [
+				4.5,
+				6.44,
+				4.5
+			],
+			"triangles": 11624,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/m25_pan_5.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "de28ddbc3133d7a7f27ae7d8a36c8cb3"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_selftapping_5x10",
+			"name": "5 x 10 自攻风扇螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/fan_selftapping_5x10.scn",
+			"godot_size_mm": [
+				7.15,
+				12.3,
+				7.15
+			],
+			"triangles": 7144,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/fan_selftapping_5x10.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "67760da1014ce108de0b1932147e0212"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_selftapping_5x12",
+			"name": "5 x 12 自攻风扇螺丝",
+			"category": "螺丝",
+			"group": "screws",
+			"use": "按螺纹、长度和头型选择紧固件",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/screws/fan_selftapping_5x12.scn",
+			"godot_size_mm": [
+				7.15,
+				14.3,
+				7.15
+			],
+			"triangles": 8424,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/screws/fan_selftapping_5x12.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "e278b4c7c326c5baf2721f1db99ff27e"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "unc_6_32_standoff_65",
+			"name": "#6-32 铜柱 6.5 mm",
+			"category": "铜柱与减振",
+			"group": "mounts",
+			"use": "在机箱、主板或风扇之间支撑、隔离或减振",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/mounts/unc_6_32_standoff_65.scn",
+			"godot_size_mm": [
+				5.774,
+				9.5,
+				5.0
+			],
+			"triangles": 12568,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/mounts/unc_6_32_standoff_65.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "6e7187afe1b0250e583fd2b5f1582688"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "m3_standoff_65",
+			"name": "M3 铜柱 6.5 mm",
+			"category": "铜柱与减振",
+			"group": "mounts",
+			"use": "在机箱、主板或风扇之间支撑、隔离或减振",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/mounts/m3_standoff_65.scn",
+			"godot_size_mm": [
+				5.774,
+				9.5,
+				5.0
+			],
+			"triangles": 19624,
+			"meshes": 2,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/mounts/m3_standoff_65.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "910ace81ad2036ad7700132068ebbff3"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "washer_m3_nylon",
+			"name": "M3 尼龙垫圈",
+			"category": "铜柱与减振",
+			"group": "mounts",
+			"use": "在机箱、主板或风扇之间支撑、隔离或减振",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/mounts/washer_m3_nylon.scn",
+			"godot_size_mm": [
+				7.0,
+				0.8,
+				7.0
+			],
+			"triangles": 384,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/mounts/washer_m3_nylon.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "ba9a93d6a08fe17b40b997f708f2f91c"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_pull_through_isolator",
+			"name": "风扇橡胶减振钉",
+			"category": "铜柱与减振",
+			"group": "mounts",
+			"use": "在机箱、主板或风扇之间支撑、隔离或减振",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/mounts/fan_pull_through_isolator.scn",
+			"godot_size_mm": [
+				7.6,
+				30.6,
+				7.6
+			],
+			"triangles": 1052,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/mounts/fan_pull_through_isolator.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "921f673c1d3227c5786b8a94dac09cee"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_40x10_standard",
+			"name": "40 x 40 x 10 mm 风扇 · 标准",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_40x10_standard.scn",
+			"godot_size_mm": [
+				40.0,
+				10.0,
+				40.0
+			],
+			"triangles": 5815,
+			"meshes": 22,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_40x10_standard.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "26c9ba64831e7f91b1d0c61c289f9f23"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_40x20_high_pressure",
+			"name": "40 x 40 x 20 mm 风扇 · 高静压",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_40x20_high_pressure.scn",
+			"godot_size_mm": [
+				40.0,
+				20.0,
+				40.0
+			],
+			"triangles": 5815,
+			"meshes": 22,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_40x20_high_pressure.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "a869360a799e7d045daf06b5d60a0c4e"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_60x15_slim",
+			"name": "60 x 60 x 15 mm 风扇 · 薄型",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_60x15_slim.scn",
+			"godot_size_mm": [
+				60.0,
+				15.0,
+				60.0
+			],
+			"triangles": 5831,
+			"meshes": 22,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_60x15_slim.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "e25a77988be05962407bba08c9a926fa"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_60x25_standard",
+			"name": "60 x 60 x 25 mm 风扇 · 标准",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_60x25_standard.scn",
+			"godot_size_mm": [
+				60.0,
+				25.0,
+				60.0
+			],
+			"triangles": 5831,
+			"meshes": 22,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_60x25_standard.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "e6eb2172a5377e10e6fab3bc7873addc"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_80x15_slim",
+			"name": "80 x 80 x 15 mm 风扇 · 薄型",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_80x15_slim.scn",
+			"godot_size_mm": [
+				80.0,
+				15.0,
+				80.0
+			],
+			"triangles": 5850,
+			"meshes": 22,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_80x15_slim.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "82b75f9a5f234c311e644c677136db2e"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_80x25_standard",
+			"name": "80 x 80 x 25 mm 风扇 · 标准",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_80x25_standard.scn",
+			"godot_size_mm": [
+				80.0,
+				25.0,
+				80.0
+			],
+			"triangles": 5850,
+			"meshes": 22,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_80x25_standard.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "cb5e801306bf100db8f159a99e9b6253"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_92x14_slim",
+			"name": "92 x 92 x 14 mm 风扇 · 薄型",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_92x14_slim.scn",
+			"godot_size_mm": [
+				92.0,
+				14.0,
+				92.0
+			],
+			"triangles": 6858,
+			"meshes": 26,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_92x14_slim.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "937d71779d71bb1c22834a6e45b29d12"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_92x25_standard",
+			"name": "92 x 92 x 25 mm 风扇 · 标准",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_92x25_standard.scn",
+			"godot_size_mm": [
+				92.0,
+				25.0,
+				92.0
+			],
+			"triangles": 6858,
+			"meshes": 26,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_92x25_standard.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "d99d332d8f46b9f5a5ee36fd394a951e"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_120x15_slim",
+			"name": "120 x 120 x 15 mm 风扇 · 薄型",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_120x15_slim.scn",
+			"godot_size_mm": [
+				120.0,
+				15.0,
+				120.0
+			],
+			"triangles": 7274,
+			"meshes": 28,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_120x15_slim.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "ad46a65075974d2a0a894a143ba25ce4"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_120x25_standard",
+			"name": "120 x 120 x 25 mm 风扇 · 标准",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_120x25_standard.scn",
+			"godot_size_mm": [
+				120.0,
+				25.0,
+				120.0
+			],
+			"triangles": 6850,
+			"meshes": 26,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_120x25_standard.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "68445b7a91811b79c9b6e5f8919367cf"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_120x25_argb",
+			"name": "120 x 120 x 25 mm 风扇 · ARGB",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_120x25_argb.scn",
+			"godot_size_mm": [
+				120.0,
+				25.0,
+				120.0
+			],
+			"triangles": 7786,
+			"meshes": 29,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_120x25_argb.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "626cfb3befc6c81016652049f88e6724"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_120x30_high_pressure",
+			"name": "120 x 120 x 30 mm 风扇 · 高静压",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_120x30_high_pressure.scn",
+			"godot_size_mm": [
+				120.0,
+				30.0,
+				120.0
+			],
+			"triangles": 6850,
+			"meshes": 26,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_120x30_high_pressure.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "ece333ef5971aaa5eeade8384a172501"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_120x38_high_pressure",
+			"name": "120 x 120 x 38 mm 风扇 · 高静压",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_120x38_high_pressure.scn",
+			"godot_size_mm": [
+				120.0,
+				38.0,
+				120.0
+			],
+			"triangles": 6850,
+			"meshes": 26,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_120x38_high_pressure.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "70bdce069dad7d3b0ac7d6880a17fb51"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_140x15_slim",
+			"name": "140 x 140 x 15 mm 风扇 · 薄型",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_140x15_slim.scn",
+			"godot_size_mm": [
+				140.0,
+				15.0,
+				140.0
+			],
+			"triangles": 7265,
+			"meshes": 28,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_140x15_slim.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "7637bfc2d4052257784572ce33e32589"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_140x25_standard",
+			"name": "140 x 140 x 25 mm 风扇 · 标准",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_140x25_standard.scn",
+			"godot_size_mm": [
+				140.0,
+				25.0,
+				140.0
+			],
+			"triangles": 6841,
+			"meshes": 26,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_140x25_standard.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "89acf6ff22247ee13674cc765087003f"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_140x25_argb",
+			"name": "140 x 140 x 25 mm 风扇 · ARGB",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_140x25_argb.scn",
+			"godot_size_mm": [
+				140.0,
+				25.0,
+				140.0
+			],
+			"triangles": 7777,
+			"meshes": 29,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_140x25_argb.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "e3656e204567b1d4ce26a44c854a77e1"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_180x32_standard",
+			"name": "180 x 180 x 32 mm 风扇 · 标准",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_180x32_standard.scn",
+			"godot_size_mm": [
+				180.0,
+				32.0,
+				180.0
+			],
+			"triangles": 6876,
+			"meshes": 26,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_180x32_standard.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "65a9ea3082d25750f931d114ce97279f"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/accessories/accessories_manifest.json",
+			"id": "fan_200x30_standard",
+			"name": "200 x 200 x 30 mm 风扇 · 标准",
+			"category": "风扇",
+			"group": "fans",
+			"use": "核对风扇框架、扇叶和固定孔布局",
+			"basis": "沿用原配件库的标称规格，具体型号装配公差需核对。",
+			"scene": "res://assets/assembly_library/fans/fan_200x30_standard.scn",
+			"godot_size_mm": [
+				200.0,
+				30.0,
+				200.0
+			],
+			"triangles": 7296,
+			"meshes": 28,
+			"glb": "res://blender-assets/north-7700x-kit/accessories/parts/fans/fan_200x30_standard.glb",
+			"blend": "res://blender-assets/north-7700x-kit/accessories/north_accessories.blend",
+			"glb_md5": "e7242ee03c7b900eab02f6e4f07136d2"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "am5-backplate",
+			"name": "AM5 插槽背板",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "留在主板背面，四个螺套朝向主板；拆原厂塑料轨时保留背板。",
+			"basis": "AM5 散热器四孔按 54 × 90 mm 布置；现有主板示意轨位于 ±37 mm，新轨定位为 ±45 mm。 中央窗口、冲压筋与绝缘层为拆装示意。",
+			"scene": "res://assets/assembly_library/mounting/am5-backplate.scn",
+			"godot_size_mm": [
+				68.0,
+				6.38,
+				102.0
+			],
+			"triangles": 9032,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/am5-backplate.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "58b0431d4eea7889b7e722e382d56b3c"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "am5-stock-rail-upper",
+			"name": "AM5 原厂塑料轨 · 上",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "原点置于两孔中点，突出挂耳朝插槽外侧。卸下本轨两颗螺丝后提起。",
+			"basis": "AM5 散热器四孔按 54 × 90 mm 布置；现有主板示意轨位于 ±37 mm，新轨定位为 ±45 mm。",
+			"scene": "res://assets/assembly_library/mounting/am5-stock-rail-upper.scn",
+			"godot_size_mm": [
+				64.0,
+				9.0,
+				12.9
+			],
+			"triangles": 3296,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/am5-stock-rail-upper.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "3e19de9bf5b5b17879cd324740dc8863"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "am5-stock-rail-lower",
+			"name": "AM5 原厂塑料轨 · 下",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "原点置于两孔中点，突出挂耳朝插槽外侧。卸下本轨两颗螺丝后提起。",
+			"basis": "AM5 散热器四孔按 54 × 90 mm 布置；现有主板示意轨位于 ±37 mm，新轨定位为 ±45 mm。",
+			"scene": "res://assets/assembly_library/mounting/am5-stock-rail-lower.scn",
+			"godot_size_mm": [
+				64.0,
+				9.0,
+				12.9
+			],
+			"triangles": 3296,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/am5-stock-rail-lower.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "480234918139dca5e3b3bf44918ab5dc"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "am5-stock-rail-screw",
+			"name": "原厂轨固定螺丝",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "每轨两颗，共四颗。十字槽朝上，原点在螺纹尖端。",
+			"basis": "AM5 散热器四孔按 54 × 90 mm 布置；现有主板示意轨位于 ±37 mm，新轨定位为 ±45 mm。 螺纹与头型为视觉近似。",
+			"scene": "res://assets/assembly_library/mounting/am5-stock-rail-screw.scn",
+			"godot_size_mm": [
+				6.9,
+				11.52,
+				6.9
+			],
+			"triangles": 3324,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/am5-stock-rail-screw.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "55d37c40d4997358a1c503ea198b1ba5"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "am5-load-frame",
+			"name": "AM5 金属压框",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "原点位于上边铰轴中点，可绕局部 X 轴翻起。压舌对着压杆凸轮。",
+			"basis": "按现有 Ryzen 7 7700X 的 40 mm 封装和主板 51 × 49 mm 压框包络取形，活动面与轴位为项目示意。",
+			"scene": "res://assets/assembly_library/mounting/am5-load-frame.scn",
+			"godot_size_mm": [
+				51.0,
+				3.46,
+				51.5
+			],
+			"triangles": 1836,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/am5-load-frame.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "3b10740ed8557d64951ce32597726940"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "am5-actuation-lever",
+			"name": "AM5 压杆",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "短横杆与压框下边凸舌相接。相对压框铰轴，压杆枢轴取 X +11.3、Y −47.5 mm；长柄沿 +Y 贴右侧，绕 X 开合。",
+			"basis": "按现有 Ryzen 7 7700X 的 40 mm 封装和主板 51 × 49 mm 压框包络取形，活动面与轴位为项目示意。",
+			"scene": "res://assets/assembly_library/mounting/am5-actuation-lever.scn",
+			"godot_size_mm": [
+				35.646,
+				3.99,
+				48.639
+			],
+			"triangles": 1316,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/am5-actuation-lever.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "7b4077024bde144855d41d9b5492a7ec"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "am5-socket-protector",
+			"name": "AM5 插槽保护盖",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "有筋面向上，三角标记与插槽一角对齐；松脱时从边缘凸耳拿起。",
+			"basis": "按现有 Ryzen 7 7700X 的 40 mm 封装和主板 51 × 49 mm 压框包络取形，活动面与轴位为项目示意。 保留与压框对应的定位卡脚。",
+			"scene": "res://assets/assembly_library/mounting/am5-socket-protector.scn",
+			"godot_size_mm": [
+				42.1,
+				3.07,
+				44.1
+			],
+			"triangles": 2856,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/am5-socket-protector.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "6e8a79eacfae19dba56d77c7eb07f652"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "secufirm2-bridge-upper",
+			"name": "SecuFirm2 安装桥 · 上",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "原点在两端通孔连线中心，凸起螺柱朝向 CPU 中心，隔柱托住两端。",
+			"basis": "两端通孔中心相距 54 mm。成对桥安在主板纵向 ±45 mm，靠内的螺柱对齐旧 NH-D15S 资产 72 mm 弹簧螺丝中心距；板形为项目适配。",
+			"scene": "res://assets/assembly_library/mounting/secufirm2-bridge-upper.scn",
+			"godot_size_mm": [
+				64.0,
+				6.88,
+				19.6
+			],
+			"triangles": 3312,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/secufirm2-bridge-upper.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "f3e597960e62ff950e6a6fc1ef87cd17"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "secufirm2-bridge-lower",
+			"name": "SecuFirm2 安装桥 · 下",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "原点在两端通孔连线中心，凸起螺柱朝向 CPU 中心，隔柱托住两端。",
+			"basis": "两端通孔中心相距 54 mm。成对桥安在主板纵向 ±45 mm，靠内的螺柱对齐旧 NH-D15S 资产 72 mm 弹簧螺丝中心距；板形为项目适配。",
+			"scene": "res://assets/assembly_library/mounting/secufirm2-bridge-lower.scn",
+			"godot_size_mm": [
+				64.0,
+				6.88,
+				19.6
+			],
+			"triangles": 3312,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/secufirm2-bridge-lower.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "3120fb01966578d7e31aacd9b16e631c"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "secufirm2-spacer",
+			"name": "SecuFirm2 灰色隔柱",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "四只同件分别套在背板四孔上，平面承托钢桥，长螺丝穿过中孔。",
+			"basis": "灰色 AMD 间隔套按装机模型近似，内孔 4.4 mm，高 11 mm。",
+			"scene": "res://assets/assembly_library/mounting/secufirm2-spacer.scn",
+			"godot_size_mm": [
+				10.4,
+				11.0,
+				10.4
+			],
+			"triangles": 864,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/secufirm2-spacer.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "cfd80d4a80b3e6435a0c99d7588c644f"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "secufirm2-long-screw",
+			"name": "SecuFirm2 长固定螺丝",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "每桥两颗，穿过桥和灰色隔柱拧入原装背板。原点为螺尖。",
+			"basis": "两端通孔中心相距 54 mm。成对桥安在主板纵向 ±45 mm，靠内的螺柱对齐旧 NH-D15S 资产 72 mm 弹簧螺丝中心距；板形为项目适配。 杆长 18 mm，螺纹为视觉近似。",
+			"scene": "res://assets/assembly_library/mounting/secufirm2-long-screw.scn",
+			"godot_size_mm": [
+				7.2,
+				20.0,
+				7.2
+			],
+			"triangles": 3452,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/secufirm2-long-screw.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "dcdd7b446c1ae252b5a1603ba7ed708b"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "secufirm2-spring-seat",
+			"name": "SecuFirm2 弹簧压紧螺丝座",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "冷头横梁两端各一套，螺套朝下与桥柱同轴，交替旋紧。",
+			"basis": "两端通孔中心相距 54 mm。成对桥安在主板纵向 ±45 mm，靠内的螺柱对齐旧 NH-D15S 资产 72 mm 弹簧螺丝中心距；板形为项目适配。 弹簧、螺座和限位盘为同一可取用总成。",
+			"scene": "res://assets/assembly_library/mounting/secufirm2-spring-seat.scn",
+			"godot_size_mm": [
+				8.1,
+				10.72,
+				8.1
+			],
+			"triangles": 3946,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/secufirm2-spring-seat.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "11c617abdba4a86e772cd4ef3ae6c8a8"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "m2-shield-slot-1",
+			"name": "M.2 散热盖 · M2_1",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "用于主板第 1 槽；预松两端防脱钉，连盖一同向上取下，导热面在背面。",
+			"basis": "116 × 23 × 6.7 mm。宽 23 mm；沿用现有 MSI B650 主板对应槽位散热盖包络，盖体细节、防脱结构与孔位为项目示意。",
+			"scene": "res://assets/assembly_library/mounting/m2-shield-slot-1.scn",
+			"godot_size_mm": [
+				116.0,
+				6.75,
+				23.0
+			],
+			"triangles": 2296,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/m2-shield-slot-1.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "2029041eab1c574bd14d30564b974de4"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "m2-shield-slot-2",
+			"name": "M.2 散热盖 · M2_2",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "用于主板第 2 槽；预松两端防脱钉，连盖一同向上取下，导热面在背面。",
+			"basis": "108 × 23 × 6.7 mm。宽 23 mm；沿用现有 MSI B650 主板对应槽位散热盖包络，盖体细节、防脱结构与孔位为项目示意。",
+			"scene": "res://assets/assembly_library/mounting/m2-shield-slot-2.scn",
+			"godot_size_mm": [
+				108.0,
+				6.75,
+				23.0
+			],
+			"triangles": 2296,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/m2-shield-slot-2.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "c42c10138f2d13f1416369ae6269d37a"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "m2-shield-slot-3",
+			"name": "M.2 散热盖 · M2_3",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "用于主板第 3 槽；预松两端防脱钉，连盖一同向上取下，导热面在背面。",
+			"basis": "96 × 23 × 6.7 mm。宽 23 mm；沿用现有 MSI B650 主板对应槽位散热盖包络，盖体细节、防脱结构与孔位为项目示意。",
+			"scene": "res://assets/assembly_library/mounting/m2-shield-slot-3.scn",
+			"godot_size_mm": [
+				96.0,
+				6.75,
+				23.0
+			],
+			"triangles": 2296,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/m2-shield-slot-3.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "881a163e7ea891fdf0d4c88068ecb5a7"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "m2-shield-captive-screw",
+			"name": "M.2 盖防脱螺钉",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "每盖两颗，松开后由细颈和挡圈留在盖上；原点在螺尖，局部 Z 为旋转轴。",
+			"basis": "依现有 23 mm 宽的 M.2 盖设置头部和防脱细颈，外观为示意。",
+			"scene": "res://assets/assembly_library/mounting/m2-shield-captive-screw.scn",
+			"godot_size_mm": [
+				5.0,
+				8.9,
+				5.0
+			],
+			"triangles": 3580,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/m2-shield-captive-screw.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "1cbe25e881c57ccb8339b9bb08c82f31"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "m2-2280-thermal-pad",
+			"name": "M.2 2280 导热垫",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "贴于散热盖底面，覆盖 SSD 发热件。离型膜是独立件。",
+			"basis": "现有 990 PRO 2280 的 80 × 22 mm 外廓；采用 72 × 18.8 × 1 mm 示意垫。",
+			"scene": "res://assets/assembly_library/mounting/m2-2280-thermal-pad.scn",
+			"godot_size_mm": [
+				72.0,
+				1.0,
+				18.8
+			],
+			"triangles": 220,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/m2-2280-thermal-pad.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "d4d59f74ca01c33dfdc6ab014a688435"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "m2-thermal-pad-liner",
+			"name": "M.2 导热垫离型膜",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "覆盖导热垫；蓝色拉耳位于 +X 端，沿长度揭起。原点为平直膜面的中心。",
+			"basis": "与本组 72 × 18.8 mm 导热垫匹配。膜厚与上翘拉耳为 VR 可见性近似。",
+			"scene": "res://assets/assembly_library/mounting/m2-thermal-pad-liner.scn",
+			"godot_size_mm": [
+				79.3,
+				4.59,
+				18.6
+			],
+			"triangles": 92,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/m2-thermal-pad-liner.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "a3b20d8ec03a11b7518a262cbc1d7fb7"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "m2-ez-rotary-latch",
+			"name": "M.2 免工具旋扣",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "短舌转开后放低 SSD，绕局部 Z 轴转回，使舌尖压住半圆缺口。原点在旋轴底面。",
+			"basis": "参照 MSI EZ M.2 Clip 操作与 2280 尾部半圆缺口；高度与指拨造型为示意。",
+			"scene": "res://assets/assembly_library/mounting/m2-ez-rotary-latch.scn",
+			"godot_size_mm": [
+				8.45,
+				5.62,
+				5.0
+			],
+			"triangles": 876,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/m2-ez-rotary-latch.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "4b316d8de9bab64d163f04f3a6bd9400"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "ddr5-dimm-latch",
+			"name": "DDR5 DIMM 弹出卡扣",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "插槽端部件。原点在横向转轴，绕局部 X 向外翻；底部顶脚抬起内存。对面实例绕 Z 转 180°。",
+			"basis": "参照原有 DIMM 槽宽 6.2 mm，卡扣转轴、下顶脚与上锁舌按近距操作示意。",
+			"scene": "res://assets/assembly_library/mounting/ddr5-dimm-latch.scn",
+			"godot_size_mm": [
+				5.82,
+				9.0,
+				8.51
+			],
+			"triangles": 1184,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/ddr5-dimm-latch.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "b3c872e0e2ce519175e1639510ccc793"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "pcie-x16-release-latch",
+			"name": "PCIe x16 显卡释放卡扣",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "卡尾沿 −X 侧落入凹口。按下 +X 侧有纹拨片，卡扣绕局部 Y 轴打开。",
+			"basis": "参照主板 PCI_E1 槽宽 8 mm，鸭尾、枢轴和拇指接触面为操作示意。",
+			"scene": "res://assets/assembly_library/mounting/pcie-x16-release-latch.scn",
+			"godot_size_mm": [
+				17.231,
+				7.394,
+				7.86
+			],
+			"triangles": 1252,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/pcie-x16-release-latch.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "e2c7f7aaf10d8d6c8b9f9b42ccce67bd"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "tower-fan-wire-left",
+			"name": "塔扇钢丝扣 · 左",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "上、下端脚分别挂入同一侧风扇耳孔，中部拉环向散热鳍片侧扣合。原点在上下端脚中点。",
+			"basis": "以旧 NH-D15S 中央风扇两端挂耳相距 92 mm、现有钢丝扣深约 31 mm 为参照。按安装姿态建模，钢丝走向和线径为项目近似。",
+			"scene": "res://assets/assembly_library/mounting/tower-fan-wire-left.scn",
+			"godot_size_mm": [
+				9.32,
+				93.44,
+				32.04
+			],
+			"triangles": 2208,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/tower-fan-wire-left.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "efffced1b1bb16d32b7886ad1b1b69e0"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/mounting/manifest.json",
+			"id": "tower-fan-wire-right",
+			"name": "塔扇钢丝扣 · 右",
+			"category": "主板与散热扣具",
+			"group": "mounting",
+			"use": "上、下端脚分别挂入同一侧风扇耳孔，中部拉环向散热鳍片侧扣合。原点在上下端脚中点。",
+			"basis": "以旧 NH-D15S 中央风扇两端挂耳相距 92 mm、现有钢丝扣深约 31 mm 为参照。按安装姿态建模，钢丝走向和线径为项目近似。",
+			"scene": "res://assets/assembly_library/mounting/tower-fan-wire-right.scn",
+			"godot_size_mm": [
+				9.32,
+				93.44,
+				32.04
+			],
+			"triangles": 2208,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/mounting/parts/tower-fan-wire-right.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/mounting/mounting.blend",
+			"glb_md5": "c76f60fa80b360efeb14180a1be36758"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "north-glass-side-panel",
+			"name": "硬件侧烟灰玻璃侧板",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "朝向主板的一侧。钢制前缘、黑色包边与背面滑扣可辨。",
+			"basis": "参照 North 源场景对侧板 423 × 432 mm 包络及开放侧框架；玻璃分区、扣位与包边为示意。",
+			"scene": "res://assets/assembly_library/caseparts/north-glass-side-panel.scn",
+			"godot_size_mm": [
+				10.3,
+				432.0,
+				422.5
+			],
+			"triangles": 1728,
+			"meshes": 16,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/north-glass-side-panel.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "7cc1fe750dc221d5831cca8f97fb0637"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "north-steel-side-panel",
+			"name": "背线侧钢制侧板",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "遮盖主板背面走线。背面可见折边与导向卡舌。",
+			"basis": "主板背面钢板直接取自项目 North 模型；内侧折边和卡舌按其包络补建。",
+			"scene": "res://assets/assembly_library/caseparts/north-steel-side-panel.scn",
+			"godot_size_mm": [
+				11.45,
+				432.0,
+				423.0
+			],
+			"triangles": 1188,
+			"meshes": 11,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/north-steel-side-panel.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "943ac3d43a9efc21ecbf0daa50a07258"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "north-walnut-front-panel",
+			"name": "胡桃木格栅前面板",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "前方可整体抽离木饰面，露出独立滤网。",
+			"basis": "直接复用项目 North 的成套木饰条、横梁、塑料框与已打包胡桃木纹理；背面定位柱为示意。",
+			"scene": "res://assets/assembly_library/caseparts/north-walnut-front-panel.scn",
+			"godot_size_mm": [
+				208.0,
+				443.0,
+				22.0
+			],
+			"triangles": 6468,
+			"meshes": 35,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/north-walnut-front-panel.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "b4fd69d920f260a41c896e0da0ccd08e"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "north-top-mesh-cover",
+			"name": "顶盖通风网板",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "向后提拉皮革拉手取下顶盖，露出顶排风安装位。",
+			"basis": "直接复用项目 North 顶盖边框与双向网格；拉环按常见 North 外观补建。",
+			"scene": "res://assets/assembly_library/caseparts/north-top-mesh-cover.scn",
+			"godot_size_mm": [
+				206.0,
+				9.305,
+				360.0
+			],
+			"triangles": 16716,
+			"meshes": 8,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/north-top-mesh-cover.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "1d95d99f43b87d2e8383f7e840db2341"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "north-front-dust-filter",
+			"name": "前置防尘滤网",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "取下面板后可单独拿起滤网，滤面两向网丝可透视。",
+			"basis": "复用项目 North 的 64 排横丝和 45 排纵丝；边框、加强筋与上指槽为示意。",
+			"scene": "res://assets/assembly_library/caseparts/north-front-dust-filter.scn",
+			"godot_size_mm": [
+				187.0,
+				415.0,
+				3.35
+			],
+			"triangles": 12948,
+			"meshes": 6,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/north-front-dust-filter.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "a4f0f5c9a9c61382b85010fc116fd220"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "north-psu-bottom-filter",
+			"name": "底部电源进风滤网",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "握后侧开口拉手，将滤网从电源舱底部抽出。",
+			"basis": "按源机箱 199 mm 底盘净宽、后部电源及脚垫包络布置；抽屉长度、网孔和拉手为示意。",
+			"scene": "res://assets/assembly_library/caseparts/north-psu-bottom-filter.scn",
+			"godot_size_mm": [
+				144.0,
+				3.35,
+				202.0
+			],
+			"triangles": 2988,
+			"meshes": 8,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/north-psu-bottom-filter.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "395d1a50206f3e12504463aea03a59d3"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "north-pcie-slot-cover",
+			"name": "后置 PCIe 通风挡片",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "单槽通风挡片可重复实例化。后端保留独立的折弯固定耳。",
+			"basis": "横格、钢板轮廓和节距直接取自源机箱第一槽；折弯固定耳为便于拆装辨认而补建。",
+			"scene": "res://assets/assembly_library/caseparts/north-pcie-slot-cover.scn",
+			"godot_size_mm": [
+				119.0,
+				16.0,
+				10.3
+			],
+			"triangles": 2640,
+			"meshes": 6,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/north-pcie-slot-cover.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "2dc9d8ef13b266a76887898e3ba1e5f7"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "north-cable-grommet",
+			"name": "主板托盘理线胶圈",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "长方胶圈嵌入托盘孔，分瓣胶舌让线束穿过。",
+			"basis": "提取源机箱最低的一组胶圈边唇与八片分瓣胶舌，三个托盘孔均可重复使用。",
+			"scene": "res://assets/assembly_library/caseparts/north-cable-grommet.scn",
+			"godot_size_mm": [
+				4.0,
+				50.5,
+				36.5
+			],
+			"triangles": 1296,
+			"meshes": 12,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/north-cable-grommet.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "f859c130ccf136286809b51f113809cb"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "sata-ssd-25",
+			"name": "2.5 英寸 SATA 固态盘",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "薄型固态盘。插头朝向缺口端，长口接 15 针电源，短口接 7 针数据。",
+			"basis": "通用 2.5 英寸、约 100 × 69.85 × 7 mm 外形，底部孔距 61.72 × 76.6 mm；外壳与印刷自行设计。",
+			"scene": "res://assets/assembly_library/caseparts/sata-ssd-25.scn",
+			"godot_size_mm": [
+				69.85,
+				7.226,
+				100.025
+			],
+			"triangles": 9612,
+			"meshes": 53,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/sata-ssd-25.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "897b61396edc5cc83f5793c71b669782"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "sata-hdd-35",
+			"name": "3.5 英寸 SATA 机械盘",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "台式机械硬盘。带冲压上盖、底面电机和逻辑板，可平放入 3.5 英寸托架。",
+			"basis": "通用 3.5 英寸约 146.99 × 101.6 × 26.1 mm 外形；底部安装孔横向 95.25 mm，使用约 101.6 mm 的纵向跨度。局部结构为示意。",
+			"scene": "res://assets/assembly_library/caseparts/sata-hdd-35.scn",
+			"godot_size_mm": [
+				101.6,
+				25.54,
+				147.02
+			],
+			"triangles": 17712,
+			"meshes": 110,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/sata-hdd-35.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "aeaa433239ceb8d8491af60cc163ac79"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "north-ssd-mounting-tray",
+			"name": "2.5 英寸固态盘托板",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "四枚底部 M3 螺丝固定硬盘。折耳与后侧开口便于插线和抓取。",
+			"basis": "独立通用托板，以所配 2.5 英寸硬盘底面孔距 61.72 × 76.6 mm 对位；机箱扣位为示意。",
+			"scene": "res://assets/assembly_library/caseparts/north-ssd-mounting-tray.scn",
+			"godot_size_mm": [
+				76.0,
+				6.4,
+				122.5
+			],
+			"triangles": 3700,
+			"meshes": 6,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/north-ssd-mounting-tray.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "3106471a8298ffb1d9e5a98cdcdae525"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "north-hdd-drive-sled",
+			"name": "3.5 英寸硬盘抽拉架",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "将硬盘放在缓冲垫上，底部上螺丝后沿导轨插入。手柄端与硬盘插头端相对。",
+			"basis": "按所配 3.5 英寸硬盘、95.25 × 101.6 mm 安装孔布置。源机箱中的硬盘笼为简化占位，此抽拉架为通用示意。",
+			"scene": "res://assets/assembly_library/caseparts/north-hdd-drive-sled.scn",
+			"godot_size_mm": [
+				107.05,
+				12.1,
+				165.5
+			],
+			"triangles": 6888,
+			"meshes": 10,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/north-hdd-drive-sled.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "89a7fca1f297b4bdb3075027f48e101d"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "gpu-adjustable-support",
+			"name": "显卡可调支撑柱",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "磁吸底座置于平整的电源仓顶，转动滚花套筒并用软垫承托显卡外端。",
+			"basis": "通用机箱内支撑柱示意，当前高度约 79 mm。升降行程、承载能力和机箱内部净空未作实物验证。",
+			"scene": "res://assets/assembly_library/caseparts/gpu-adjustable-support.scn",
+			"godot_size_mm": [
+				30.4,
+				78.115,
+				30.4
+			],
+			"triangles": 9528,
+			"meshes": 15,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/gpu-adjustable-support.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "5c11afa6eb841532c4196d53a137f00f"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/caseparts/manifest.json",
+			"id": "aio-240-cooling-loop",
+			"name": "240 mm 一体式水冷总成",
+			"category": "机箱与扩展",
+			"group": "caseparts",
+			"use": "选装件。泵头、铜底、封闭双管和裸冷排成套拿取。两个 120 mm 风扇位留给库中的风扇。",
+			"basis": "通用 120 × 2 风位、105 mm 风扇孔距及 AM5 54 × 90 mm 扣位；冷排主体 120 × 272 × 27 mm，管路为展示姿态。",
+			"scene": "res://assets/assembly_library/caseparts/aio-240-cooling-loop.scn",
+			"godot_size_mm": [
+				239.85,
+				83.581,
+				331.037
+			],
+			"triangles": 29668,
+			"meshes": 61,
+			"glb": "res://blender-assets/north-7700x-kit/library/caseparts/parts/aio-240-cooling-loop.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/caseparts/north-caseparts.blend",
+			"glb_md5": "9132a59ccd4ffae4125d2ae515019417"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-atx-24-modular",
+			"name": "ATX 24 针主板电源线",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "主板 24 针接头连接电源侧 18+10 模组接口，两个模组壳分别留有插合原点。",
+			"basis": "按常见 Mini-Fit Jr. 双排 4.2 mm 节距和 ATX 接头布局建模。线长、键位与电源模组端为装机示意。",
+			"scene": "res://assets/assembly_library/cables/cable-atx-24-modular.scn",
+			"godot_size_mm": [
+				167.19,
+				10.99,
+				272.165
+			],
+			"triangles": 21731,
+			"meshes": 8,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-atx-24-modular.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "36af885ea532603f68061e9b84920d07"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-eps-4-plus-4",
+			"name": "EPS 4+4 针 CPU 电源线",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "电源侧八针接至设备侧分体端子，两半外壳分别成形，可辨识分割线与定位导轨。",
+			"basis": "按常见 Mini-Fit Jr. 双排 4.2 mm 节距和 ATX 接头布局建模。线长、键位与电源模组端为装机示意。",
+			"scene": "res://assets/assembly_library/cables/cable-eps-4-plus-4.scn",
+			"godot_size_mm": [
+				100.38,
+				11.02,
+				290.195
+			],
+			"triangles": 7897,
+			"meshes": 8,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-eps-4-plus-4.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "8ca1de3fe8c17d579db3a4002686c2b6"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-pcie-6-plus-2",
+			"name": "PCIe 6+2 针显卡电源线",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "电源侧八针接至设备侧分体端子，两半外壳分别成形，可辨识分割线与定位导轨。",
+			"basis": "按常见 Mini-Fit Jr. 双排 4.2 mm 节距和 ATX 接头布局建模。线长、键位与电源模组端为装机示意。",
+			"scene": "res://assets/assembly_library/cables/cable-pcie-6-plus-2.scn",
+			"godot_size_mm": [
+				100.38,
+				11.02,
+				252.195
+			],
+			"triangles": 7729,
+			"meshes": 8,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-pcie-6-plus-2.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "922abda5884bb5ae858d01632405249d"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-gpu-12-plus-4",
+			"name": "显卡 12+4 针原生电源线",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "两个 16 针接头均有 12 个大电流触点与独立的 4 位小信号排。",
+			"basis": "按 12 个 3.0 mm 节距主触点及 4 个侧带触点建模。端壳、锁臂和布线尺寸为示意。",
+			"scene": "res://assets/assembly_library/cables/cable-gpu-12-plus-4.scn",
+			"godot_size_mm": [
+				102.3,
+				11.58,
+				282.565
+			],
+			"triangles": 13992,
+			"meshes": 5,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-gpu-12-plus-4.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "42abf03920668645995b041670d1ff3f"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-sata-power-dual",
+			"name": "一拖二 SATA 电源线",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "六针电源侧模组接头分至两只 15 触点 SATA 电源接头。",
+			"basis": "按 SATA 的 L 形键、1.27 mm 节距及标准触点数绘制。线长和锁扣为通用示意。 电源侧模组端为示意。",
+			"scene": "res://assets/assembly_library/cables/cable-sata-power-dual.scn",
+			"godot_size_mm": [
+				141.515,
+				10.925,
+				242.9
+			],
+			"triangles": 8320,
+			"meshes": 7,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-sata-power-dual.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "bbdc03ba7baecabd1de3a17f0ba00140"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-sata-data-latched",
+			"name": "SATA 7 针锁扣数据线",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "主板和硬盘侧各有七条触片、单侧 L 形键和金属弹片。",
+			"basis": "按 SATA 的 L 形键、1.27 mm 节距及标准触点数绘制。线长和锁扣为通用示意。",
+			"scene": "res://assets/assembly_library/cables/cable-sata-data-latched.scn",
+			"godot_size_mm": [
+				95.94,
+				8.06,
+				188.015
+			],
+			"triangles": 1728,
+			"meshes": 5,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-sata-data-latched.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "6cadad84f99f286fc4bb4c9846df5caa"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-pwm-extension",
+			"name": "PWM 四针风扇延长线",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "四针母头接主板。风扇侧第一路保留测速回传，分接版第二路留空测速针。",
+			"basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。",
+			"scene": "res://assets/assembly_library/cables/cable-pwm-extension.scn",
+			"godot_size_mm": [
+				76.915,
+				5.97,
+				137.06
+			],
+			"triangles": 3311,
+			"meshes": 5,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-pwm-extension.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "b7d73de9dfc20c0d838f850631f50f8d"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-pwm-y-splitter",
+			"name": "PWM 一分二风扇线",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "四针母头接主板。风扇侧第一路保留测速回传，分接版第二路留空测速针。",
+			"basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。",
+			"scene": "res://assets/assembly_library/cables/cable-pwm-y-splitter.scn",
+			"godot_size_mm": [
+				99.915,
+				6.575,
+				99.4
+			],
+			"triangles": 5198,
+			"meshes": 8,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-pwm-y-splitter.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "4fbcb273e7c0bd5c69377ed4fb426edc"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-front-usb3-dual-a",
+			"name": "前置 USB 3.0 双 A 口线束",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "机箱前置 USB 端口带封装、触片和独立对接节点，另一端接主板内部插座。",
+			"basis": "按内部 USB 插头及前置端口的通用外形和触点数量绘制。包胶、布线及固定结构为示意。",
+			"scene": "res://assets/assembly_library/cables/cable-front-usb3-dual-a.scn",
+			"godot_size_mm": [
+				108.51,
+				9.349,
+				217.549
+			],
+			"triangles": 5655,
+			"meshes": 5,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-front-usb3-dual-a.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "d193d11038c9ec6b8dddfe61564c488e"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-front-type-e-usbc",
+			"name": "前置 Type-E 至 USB-C 线束",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "机箱前置 USB 端口带封装、触片和独立对接节点，另一端接主板内部插座。",
+			"basis": "按内部 USB 插头及前置端口的通用外形和触点数量绘制。包胶、布线及固定结构为示意。",
+			"scene": "res://assets/assembly_library/cables/cable-front-type-e-usbc.scn",
+			"godot_size_mm": [
+				88.21,
+				9.439,
+				210.529
+			],
+			"triangles": 2999,
+			"meshes": 4,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-front-type-e-usbc.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "a6a58e0287d8628fd738bed45f15f7b9"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-front-hd-audio",
+			"name": "前置 HD AUDIO 双插孔线束",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "主板侧 10-1 位音频母头，机箱侧分别提供耳机和麦克风 3.5 mm 插孔。",
+			"basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。",
+			"scene": "res://assets/assembly_library/cables/cable-front-hd-audio.scn",
+			"godot_size_mm": [
+				94.295,
+				10.184,
+				185.079
+			],
+			"triangles": 3399,
+			"meshes": 4,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-front-hd-audio.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "7537116244794114a87393a9edb8ef0c"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-front-power-led",
+			"name": "开机按钮与电源灯分线",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "分开的 POWER SW、PLED+、PLED− 接头通往机箱按钮与 LED 小板。",
+			"basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。",
+			"scene": "res://assets/assembly_library/cables/cable-front-power-led.scn",
+			"godot_size_mm": [
+				104.64,
+				10.0,
+				179.06
+			],
+			"triangles": 3646,
+			"meshes": 8,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-front-power-led.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "91406dca1939a2875785547b6d8d9491"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-argb-5v-keyed",
+			"name": "5 V ARGB 三针延长线",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "四位间距中的第三位封堵，公头对应位置缺针，外壳带 5 V 方向标。",
+			"basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。",
+			"scene": "res://assets/assembly_library/cables/cable-argb-5v-keyed.scn",
+			"godot_size_mm": [
+				73.915,
+				5.879,
+				125.409
+			],
+			"triangles": 2432,
+			"meshes": 5,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-argb-5v-keyed.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "f2964b385a1f8e5120eade4afb5d6279"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "cable-iec-c13-cn-type-i",
+			"name": "IEC C13 国标三脚电源线",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "IEC C13 母端接电源 C14 入口，另一端为中式三扁脚接地插头，带分段尾套。",
+			"basis": "按 IEC 60320 C13 和国标三扁脚外观示意。插脚、线长、尾套尺寸为视觉近似。",
+			"scene": "res://assets/assembly_library/cables/cable-iec-c13-cn-type-i.scn",
+			"godot_size_mm": [
+				157.67,
+				26.52,
+				461.5
+			],
+			"triangles": 2360,
+			"meshes": 5,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-iec-c13-cn-type-i.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "bbcbae1a606f7484d6367c8e765110a1"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "socket-atx-24",
+			"name": "主板 ATX 24 针插座",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+			"basis": "按常见 Mini-Fit Jr. 双排 4.2 mm 节距和 ATX 接头布局建模。线长、键位与电源模组端为装机示意。",
+			"scene": "res://assets/assembly_library/cables/socket-atx-24.scn",
+			"godot_size_mm": [
+				51.72,
+				10.505,
+				16.5
+			],
+			"triangles": 2444,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/socket-atx-24.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "3220dc7ef8a4a487d0c53bb8ea09618d"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "socket-eps-8",
+			"name": "CPU EPS 八针插座",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+			"basis": "按常见 Mini-Fit Jr. 双排 4.2 mm 节距和 ATX 接头布局建模。线长、键位与电源模组端为装机示意。",
+			"scene": "res://assets/assembly_library/cables/socket-eps-8.scn",
+			"godot_size_mm": [
+				18.12,
+				10.505,
+				16.5
+			],
+			"triangles": 972,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/socket-eps-8.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "d2f2a00cab94f6a23faeae05a7945704"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "socket-pcie-8",
+			"name": "显卡 PCIe 八针插座",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+			"basis": "按常见 Mini-Fit Jr. 双排 4.2 mm 节距和 ATX 接头布局建模。线长、键位与电源模组端为装机示意。",
+			"scene": "res://assets/assembly_library/cables/socket-pcie-8.scn",
+			"godot_size_mm": [
+				18.12,
+				10.505,
+				16.5
+			],
+			"triangles": 972,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/socket-pcie-8.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "0bdb23b24f354111340b7b73d6bf33e9"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "socket-gpu-12-plus-4",
+			"name": "显卡 12+4 针插座",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+			"basis": "按 12 个 3.0 mm 节距主触点及 4 个侧带触点建模。端壳、锁臂和布线尺寸为示意。",
+			"scene": "res://assets/assembly_library/cables/socket-gpu-12-plus-4.scn",
+			"godot_size_mm": [
+				19.32,
+				9.245,
+				14.75
+			],
+			"triangles": 1488,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/socket-gpu-12-plus-4.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "4e29ee7d1dfa8effd503faea153b0312"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "socket-sata-combo-22",
+			"name": "硬盘 SATA 7+15 针接口",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+			"basis": "按 SATA 的 L 形键、1.27 mm 节距及标准触点数绘制。线长和锁扣为通用示意。",
+			"scene": "res://assets/assembly_library/cables/socket-sata-combo-22.scn",
+			"godot_size_mm": [
+				41.8,
+				6.4,
+				9.3
+			],
+			"triangles": 740,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/socket-sata-combo-22.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "d21fd007b8dc019148604c218ad088c1"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "socket-pwm-4",
+			"name": "主板 PWM 四针插座",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+			"basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。",
+			"scene": "res://assets/assembly_library/cables/socket-pwm-4.scn",
+			"godot_size_mm": [
+				13.06,
+				5.24,
+				9.3
+			],
+			"triangles": 256,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/socket-pwm-4.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "e7a47ad3c1c63ffbd2052dd38b961845"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "socket-argb-5v",
+			"name": "主板 5 V ARGB 三针插座",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+			"basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。",
+			"scene": "res://assets/assembly_library/cables/socket-argb-5v.scn",
+			"godot_size_mm": [
+				13.06,
+				5.24,
+				9.3
+			],
+			"triangles": 172,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/socket-argb-5v.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "f20d0397a4b63be74fef0f45ada9d0b8"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "socket-usb3-19",
+			"name": "主板 USB 3.0 19 针插座",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+			"basis": "按内部 USB 插头及前置端口的通用外形和触点数量绘制。包胶、布线及固定结构为示意。",
+			"scene": "res://assets/assembly_library/cables/socket-usb3-19.scn",
+			"godot_size_mm": [
+				22.9,
+				6.8,
+				9.6
+			],
+			"triangles": 712,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/socket-usb3-19.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "3b002efe442233f7915c4224059f49d3"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "socket-type-e",
+			"name": "主板前置 USB Type-E 插座",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+			"basis": "按内部 USB 插头及前置端口的通用外形和触点数量绘制。包胶、布线及固定结构为示意。",
+			"scene": "res://assets/assembly_library/cables/socket-type-e.scn",
+			"godot_size_mm": [
+				15.1,
+				6.1,
+				13.2
+			],
+			"triangles": 740,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/socket-type-e.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "32aa45f9c03c4b88307aa7bd3b078de7"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "socket-hd-audio",
+			"name": "主板 HD AUDIO 排针",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+			"basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。",
+			"scene": "res://assets/assembly_library/cables/socket-hd-audio.scn",
+			"godot_size_mm": [
+				15.6,
+				7.78,
+				9.3
+			],
+			"triangles": 340,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/socket-hd-audio.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "b5aacd5a8e62aef0e90d3c3bc40f1c5f"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "socket-front-panel",
+			"name": "主板前面板开关灯排针",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+			"basis": "按 PC 常见 2.54 mm 排针节距绘制。外壳、机箱端和布线姿态为示意尺寸。",
+			"scene": "res://assets/assembly_library/cables/socket-front-panel.scn",
+			"godot_size_mm": [
+				15.6,
+				7.78,
+				9.3
+			],
+			"triangles": 340,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/socket-front-panel.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "39c2b2102f33152d86d5c7bc380b6d84"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
+			"id": "socket-iec-c14",
+			"name": "电源 IEC C14 器具输入座",
+			"category": "线缆与接口",
+			"group": "cables",
+			"use": "供近距离观察防呆位和触点。MATE 节点位于配合端面中点，可用于模拟器对接。",
+			"basis": "按 IEC 60320 C14 倒角和三枚金属触片近似建模。",
+			"scene": "res://assets/assembly_library/cables/socket-iec-c14.scn",
+			"godot_size_mm": [
+				29.0,
+				20.0,
+				18.1
+			],
+			"triangles": 248,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/socket-iec-c14.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
+			"glb_md5": "58018a6c70fd7a36eaf4d091cc545e2b"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "ph2-long-driver",
+			"name": "PH2 长柄十字螺丝刀",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "使用长杆触及机箱深处、风扇及主板固定螺丝。",
+			"basis": "通用 150 mm 长杆与约 98 mm 双料握柄示意，批尖为四翼轮廓。",
+			"scene": "res://assets/assembly_library/toolsbench/ph2-long-driver.scn",
+			"godot_size_mm": [
+				30.021,
+				32.82,
+				252.02
+			],
+			"triangles": 2816,
+			"meshes": 9,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/ph2-long-driver.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "f8d6bb393a1dc290cb7e40fbd8616b60"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "ph1-precision-driver",
+			"name": "PH1 精密十字螺丝刀",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "握住窄柄并抵住旋转尾帽，拆装适配的十字螺钉。",
+			"basis": "通用 60 mm 杆长及 80 mm 精密握柄的示意比例，批尖为四翼轮廓。",
+			"scene": "res://assets/assembly_library/toolsbench/ph1-precision-driver.scn",
+			"godot_size_mm": [
+				15.058,
+				16.82,
+				145.02
+			],
+			"triangles": 3892,
+			"meshes": 12,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/ph1-precision-driver.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "00540ab089af0d494772dc05c2e9c3d4"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "hex-standoff-socket",
+			"name": "5 mm 铜柱套筒批头",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "前部六角盲孔套在铜柱上，尾部 1/4 英寸六角轴可装入通用批头座。",
+			"basis": "现有 M3 和 #6-32 铜柱对边均为 5 mm；示意内孔对边 5.2 mm、深 7.6 mm。",
+			"scene": "res://assets/assembly_library/toolsbench/hex-standoff-socket.scn",
+			"godot_size_mm": [
+				10.104,
+				10.08,
+				38.0
+			],
+			"triangles": 600,
+			"meshes": 4,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/hex-standoff-socket.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "c4c9012d11c05357c76f2a5f6b2b9a11"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "thermal-paste-syringe",
+			"name": "导热膏针筒",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "握住筒身、推动柱塞，从钝头针嘴向顶盖点涂导热膏。",
+			"basis": "通用 3 g 装塑料注射器示意，钝嘴内径 1.15 mm，配独立针帽。",
+			"scene": "res://assets/assembly_library/toolsbench/thermal-paste-syringe.scn",
+			"godot_size_mm": [
+				24.0,
+				16.0,
+				80.0
+			],
+			"triangles": 3492,
+			"meshes": 10,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/thermal-paste-syringe.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "f491a17e634f61ceae40d6d037b50638"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "thermal-paste-cap",
+			"name": "导热膏针嘴帽",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "取下针帽露出针嘴；装回时将开口沿针嘴轴线推入。",
+			"basis": "与本组针嘴配对；开口内径 7.7 mm，内部逐渐收窄。",
+			"scene": "res://assets/assembly_library/toolsbench/thermal-paste-cap.scn",
+			"godot_size_mm": [
+				9.791,
+				9.791,
+				11.9
+			],
+			"triangles": 1052,
+			"meshes": 1,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/thermal-paste-cap.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "fb0e5e6d14d89aa654bc74abdb1d5bbb"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "thermal-paste-five-dots",
+			"name": "五点导热膏",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "将整组点膏放在 CPU 顶盖中央，显示压合散热器前的状态。",
+			"basis": "示意布局；四角膏点距中心各 10 mm，中心略大，适配约 40 mm 的 AM5 封装。",
+			"scene": "res://assets/assembly_library/toolsbench/thermal-paste-five-dots.scn",
+			"godot_size_mm": [
+				23.229,
+				1.527,
+				23.217
+			],
+			"triangles": 1180,
+			"meshes": 5,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/thermal-paste-five-dots.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "3050a74bbd910ed03111e14a892451c8"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "magnetic-parts-tray",
+			"name": "磁吸零件盘",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "把机箱螺丝放进浅盘，底部磁体和橡胶脚支撑盘体。",
+			"basis": "通用直径约 108 mm 的圆形磁吸螺丝盘示意。",
+			"scene": "res://assets/assembly_library/toolsbench/magnetic-parts-tray.scn",
+			"godot_size_mm": [
+				108.2,
+				17.0,
+				108.2
+			],
+			"triangles": 3960,
+			"meshes": 3,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/magnetic-parts-tray.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "0c056278c0c3aa99a9d4fd89d8d5f3a8"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "esd-wrist-strap",
+			"name": "防静电腕带与接地夹",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "戴上弹性腕带，用螺旋引线末端的夹子连接指定接地点。",
+			"basis": "通用弹性腕带的穿戴状态示意，内孔 58 × 44 mm，引线采用缩短的收纳卷形。",
+			"scene": "res://assets/assembly_library/toolsbench/esd-wrist-strap.scn",
+			"godot_size_mm": [
+				142.385,
+				16.7,
+				75.598
+			],
+			"triangles": 6828,
+			"meshes": 11,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/esd-wrist-strap.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "64f5845d3cd3904b4416d9fe5d43ef05"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "esd-bench-mat",
+			"name": "防静电工作垫",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "将主板置于耗散层作业，角落按扣作为接地接口。",
+			"basis": "常见桌面小垫示意，450 × 300 × 2.4 mm，双层橡胶结构。",
+			"scene": "res://assets/assembly_library/toolsbench/esd-bench-mat.scn",
+			"godot_size_mm": [
+				450.0,
+				6.8,
+				300.0
+			],
+			"triangles": 1356,
+			"meshes": 6,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/esd-bench-mat.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "272e4cab5ce182009d5130f9e0796314"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "nylon-cable-tie",
+			"name": "单向尼龙扎带",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "将锥形尾端穿过锁头，用于束紧电源线。",
+			"basis": "通用 150 × 3.6 mm 扎带示意，锁头保留贯通孔及棘爪。",
+			"scene": "res://assets/assembly_library/toolsbench/nylon-cable-tie.scn",
+			"godot_size_mm": [
+				7.25,
+				4.75,
+				151.8
+			],
+			"triangles": 640,
+			"meshes": 4,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/nylon-cable-tie.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "e7aa9dde2fd9132811784f3de3e892d2"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "hook-loop-cable-strap",
+			"name": "可复用魔术贴理线带",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "尾端穿过椭圆扣眼，回折贴合以整理线束。",
+			"basis": "通用短款 155 × 12 mm 魔术贴，端部扣眼和钩毛接触区可辨。",
+			"scene": "res://assets/assembly_library/toolsbench/hook-loop-cable-strap.scn",
+			"godot_size_mm": [
+				20.0,
+				3.8,
+				153.9
+			],
+			"triangles": 640,
+			"meshes": 5,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/hook-loop-cable-strap.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "eeed9db330d793888551b697850472a3"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "flush-side-cutters",
+			"name": "精密斜口钳",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "握住双色钳柄，使用斜口刃修剪扎带尾端。",
+			"basis": "常见 125 mm 电子斜口钳示意；保留双臂、刃口和铰接轴。",
+			"scene": "res://assets/assembly_library/toolsbench/flush-side-cutters.scn",
+			"godot_size_mm": [
+				63.84,
+				12.8,
+				123.307
+			],
+			"triangles": 2536,
+			"meshes": 11,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/flush-side-cutters.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "bc03b065faa09847d32541bc335b021b"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "microfiber-cleaning-cloth",
+			"name": "超细纤维清洁布",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "以折叠的布边擦拭顶盖上的残留导热膏。",
+			"basis": "示意折叠清洁布，铺开约 200 mm 见方，当前以三层折叠姿态交付。",
+			"scene": "res://assets/assembly_library/toolsbench/microfiber-cleaning-cloth.scn",
+			"godot_size_mm": [
+				98.743,
+				8.304,
+				92.833
+			],
+			"triangles": 7524,
+			"meshes": 4,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/microfiber-cleaning-cloth.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "303da68063af6f4fb89f5f8f9d69c5ac"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "cpu-protective-clamshell",
+			"name": "AM5 CPU 保护盒",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "将处理器放入防触底的中间托槽，再绕铰链合上透明盖。",
+			"basis": "托槽针对现有约 40 mm 方形 CPU；防静电硬塑收纳盒示意，外壳约 61 × 62 mm。",
+			"scene": "res://assets/assembly_library/toolsbench/cpu-protective-clamshell.scn",
+			"godot_size_mm": [
+				61.0,
+				63.35,
+				86.021
+			],
+			"triangles": 2452,
+			"meshes": 18,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/cpu-protective-clamshell.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "0635ff5c64e6af23f322515a6abd5605"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/toolsbench/manifest.json",
+			"id": "antistatic-shielding-bag",
+			"name": "静电屏蔽袋",
+			"category": "工具与耗材",
+			"group": "toolsbench",
+			"use": "将卸下的电路部件放入金属化屏蔽袋，从袋口压合封条。",
+			"basis": "可复用屏蔽袋示意，约 160 × 125 mm；袋面褶皱、压合封条及热封侧边分别建模。",
+			"scene": "res://assets/assembly_library/toolsbench/antistatic-shielding-bag.scn",
+			"godot_size_mm": [
+				159.112,
+				3.808,
+				124.934
+			],
+			"triangles": 6096,
+			"meshes": 11,
+			"glb": "res://blender-assets/north-7700x-kit/library/toolsbench/parts/antistatic-shielding-bag.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/toolsbench/toolsbench.blend",
+			"glb_md5": "2738a945838af275664e8352bbfdda80"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/hands/manifest.json",
+			"id": "service-glove-r",
+			"name": "右手操作薄手套",
+			"category": "双手与开机外设",
+			"group": "hands",
+			"use": "腕部定位，五指可分节旋转。Godot 中绕每个屈伸节点局部 X 轴负向旋转收拢。",
+			"basis": "通用成人中号手套示意。腕心为原点，Blender +Y 指向中指，+Z 指向手背。",
+			"scene": "res://assets/assembly_library/hands/service-glove-r.scn",
+			"godot_size_mm": [
+				121.654,
+				38.472,
+				184.805
+			],
+			"triangles": 12271,
+			"meshes": 28,
+			"glb": "res://blender-assets/north-7700x-kit/library/hands/parts/service-glove-r.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/hands/post-bench.blend",
+			"glb_md5": "2fbc52c45068369efe95d5f73c263b17"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/hands/manifest.json",
+			"id": "service-glove-l",
+			"name": "左手操作薄手套",
+			"category": "双手与开机外设",
+			"group": "hands",
+			"use": "腕部定位，五指可分节旋转。Godot 中绕每个屈伸节点局部 X 轴负向旋转收拢。",
+			"basis": "通用成人中号手套示意。腕心为原点，Blender +Y 指向中指，+Z 指向手背。",
+			"scene": "res://assets/assembly_library/hands/service-glove-l.scn",
+			"godot_size_mm": [
+				121.654,
+				38.472,
+				184.805
+			],
+			"triangles": 12244,
+			"meshes": 28,
+			"glb": "res://blender-assets/north-7700x-kit/library/hands/parts/service-glove-l.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/hands/post-bench.blend",
+			"glb_md5": "87b546e646e4d9c986808e8a2ec4719a"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/hands/manifest.json",
+			"id": "post-monitor-24",
+			"name": "24 英寸 POST 显示器",
+			"category": "双手与开机外设",
+			"group": "hands",
+			"use": "查看 POST 自检示例，替换 Screen_surface 材质即可切换画面；背部可接 HDMI。",
+			"basis": "通用 23.8 英寸 16:9 显示器示意，活跃区 527 × 296.4 mm，功能原点为背部 100 × 100 mm 安装中心；朝 Blender −Y。",
+			"scene": "res://assets/assembly_library/hands/post-monitor-24.scn",
+			"godot_size_mm": [
+				541.0,
+				322.0,
+				34.695
+			],
+			"triangles": 8573,
+			"meshes": 16,
+			"glb": "res://blender-assets/north-7700x-kit/library/hands/parts/post-monitor-24.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/hands/post-bench.blend",
+			"glb_md5": "599de1ca314063d94f655115eb0a4fe7"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/hands/manifest.json",
+			"id": "post-monitor-stand",
+			"name": "显示器桌面支架",
+			"category": "双手与开机外设",
+			"group": "hands",
+			"use": "底板着桌。显示器安装原点对齐 Stand_display_origin 后，四个安装孔与支架螺钉同轴。",
+			"basis": "通用桌面支架示意，100 mm VESA 孔距；根节点为底板中心，屏幕安装原点在 Blender (0,0,294 mm)。",
+			"scene": "res://assets/assembly_library/hands/post-monitor-stand.scn",
+			"godot_size_mm": [
+				241.38,
+				349.0,
+				155.0
+			],
+			"triangles": 2760,
+			"meshes": 11,
+			"glb": "res://blender-assets/north-7700x-kit/library/hands/parts/post-monitor-stand.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/hands/post-bench.blend",
+			"glb_md5": "ab8ef77b1c7d3038a697f79a8da6a8ec"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/hands/manifest.json",
+			"id": "bench-keyboard-65",
+			"name": "65% ANSI 检查键盘",
+			"category": "双手与开机外设",
+			"group": "hands",
+			"use": "可辨认的键位、方向簇和双色修饰键用于固件设置与启动菜单操作。",
+			"basis": "桌面紧凑布局示意，19.05 mm 键距，底壳约 316 × 107 mm。",
+			"scene": "res://assets/assembly_library/hands/bench-keyboard-65.scn",
+			"godot_size_mm": [
+				316.0,
+				20.83,
+				107.74
+			],
+			"triangles": 8204,
+			"meshes": 11,
+			"glb": "res://blender-assets/north-7700x-kit/library/hands/parts/bench-keyboard-65.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/hands/post-bench.blend",
+			"glb_md5": "0e45fc3bac19654d7d3acc997583a37e"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/hands/manifest.json",
+			"id": "bench-optical-mouse",
+			"name": "光学鼠标",
+			"category": "双手与开机外设",
+			"group": "hands",
+			"use": "滚轮、左右主键和侧面拇指键用于桌面与安装界面的指针操作。",
+			"basis": "通用右手无线鼠标示意，约 66 × 116 × 39 mm。",
+			"scene": "res://assets/assembly_library/hands/bench-optical-mouse.scn",
+			"godot_size_mm": [
+				64.4,
+				38.781,
+				115.0
+			],
+			"triangles": 6876,
+			"meshes": 11,
+			"glb": "res://blender-assets/north-7700x-kit/library/hands/parts/bench-optical-mouse.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/hands/post-bench.blend",
+			"glb_md5": "f7c20b8cf5dfbe4634d5409b0d2699de"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/hands/manifest.json",
+			"id": "hdmi-a-bench-cable",
+			"name": "HDMI Type-A 显示线",
+			"category": "双手与开机外设",
+			"group": "hands",
+			"use": "连接显卡与 POST 屏幕。两端独立标记插入面，弯线以桌面摆放姿势保存。",
+			"basis": "HDMI Type-A 公头外廓约 13.9 × 4.45 mm；线身直径 5.4 mm，桌面弯曲为固定示意。",
+			"scene": "res://assets/assembly_library/hands/hdmi-a-bench-cable.scn",
+			"godot_size_mm": [
+				496.2,
+				13.751,
+				178.198
+			],
+			"triangles": 7374,
+			"meshes": 29,
+			"glb": "res://blender-assets/north-7700x-kit/library/hands/parts/hdmi-a-bench-cable.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/hands/post-bench.blend",
+			"glb_md5": "60d222403b4dd77e1497cffbe01274b9"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/hands/manifest.json",
+			"id": "usb-install-media",
+			"name": "USB-A 系统安装盘",
+			"category": "双手与开机外设",
+			"group": "hands",
+			"use": "插入主板或机箱 USB-A 接口，金属端部和独立舌片区分插入方向。",
+			"basis": "通用 USB-A 伸出式启动盘示意；金属插头外廓 12 × 4.5 mm，尾端设挂绳孔。",
+			"scene": "res://assets/assembly_library/hands/usb-install-media.scn",
+			"godot_size_mm": [
+				15.8,
+				10.49,
+				52.8
+			],
+			"triangles": 4049,
+			"meshes": 14,
+			"glb": "res://blender-assets/north-7700x-kit/library/hands/parts/usb-install-media.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/hands/post-bench.blend",
+			"glb_md5": "dcea488b653d03a3631b2b81f5a94f57"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/service/manifest.json",
+			"id": "cr2032_cell",
+			"name": "CR2032 纽扣电池",
+			"category": "维护与接线配件",
+			"group": "service",
+			"use": "辨认正面与电池座压片，作为 CMOS 维护件。",
+			"basis": "CR2032 标称直径 20 mm、厚度 3.2 mm。封边与标记按示意制作。",
+			"scene": "res://assets/assembly_library/service/cr2032_cell.scn",
+			"godot_size_mm": [
+				20.0,
+				3.207,
+				20.0
+			],
+			"triangles": 1713,
+			"meshes": 6,
+			"glb": "res://blender-assets/north-7700x-kit/library/service/parts/cr2032_cell.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/service/service.blend",
+			"glb_md5": "15618abd8f4c1ecddf556e2789d8f821"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/service/manifest.json",
+			"id": "cr2032_holder",
+			"name": "CR2032 卧式电池座",
+			"category": "维护与接线配件",
+			"group": "service",
+			"use": "展示卡入电池的一侧与弹片释放位置。",
+			"basis": "内腔对应 20 mm 电池，外廓和卡舌是通用训练尺寸。",
+			"scene": "res://assets/assembly_library/service/cr2032_holder.scn",
+			"godot_size_mm": [
+				27.5,
+				4.74,
+				23.2
+			],
+			"triangles": 2192,
+			"meshes": 10,
+			"glb": "res://blender-assets/north-7700x-kit/library/service/parts/cr2032_holder.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/service/service.blend",
+			"glb_md5": "7aa9c6e54ef7362f02fae157c0731d6b"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/service/manifest.json",
+			"id": "wifi_rp_sma_whip",
+			"name": "Wi-Fi 双频折叠天线",
+			"category": "维护与接线配件",
+			"group": "service",
+			"use": "手拧接头固定在主板后面板，再调节铰链方向。",
+			"basis": "通用 RP-SMA 外形与可折叠天线，长度和内部接口按示意制作。",
+			"scene": "res://assets/assembly_library/service/wifi_rp_sma_whip.scn",
+			"godot_size_mm": [
+				9.76,
+				98.941,
+				24.035
+			],
+			"triangles": 1600,
+			"meshes": 12,
+			"glb": "res://blender-assets/north-7700x-kit/library/service/parts/wifi_rp_sma_whip.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/service/service.blend",
+			"glb_md5": "464f8cdd1674b3a3cd96fa87a77f9739"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/service/manifest.json",
+			"id": "post_piezo_speaker",
+			"name": "主板 POST 蜂鸣器",
+			"category": "维护与接线配件",
+			"group": "service",
+			"use": "接到前面板蜂鸣器针脚，用于开机自检提示。",
+			"basis": "通用四位 2.54 mm 外壳与两线蜂鸣器，线长为自然弯曲的展示姿态。",
+			"scene": "res://assets/assembly_library/service/post_piezo_speaker.scn",
+			"godot_size_mm": [
+				53.4,
+				11.639,
+				12.5
+			],
+			"triangles": 2562,
+			"meshes": 11,
+			"glb": "res://blender-assets/north-7700x-kit/library/service/parts/post_piezo_speaker.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/service/service.blend",
+			"glb_md5": "47c9335afbeae39a018ea9c114912ab8"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/service/manifest.json",
+			"id": "pwm_distribution_hub",
+			"name": "四路 PWM 风扇集线板",
+			"category": "维护与接线配件",
+			"group": "service",
+			"use": "辨认主输入、转速反馈口与其余三个风扇分支。",
+			"basis": "2.54 mm 针距，通用四路板布局；板长与固定孔按训练需求建模。",
+			"scene": "res://assets/assembly_library/service/pwm_distribution_hub.scn",
+			"godot_size_mm": [
+				50.0,
+				7.85,
+				23.0
+			],
+			"triangles": 6951,
+			"meshes": 40,
+			"glb": "res://blender-assets/north-7700x-kit/library/service/parts/pwm_distribution_hub.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/service/service.blend",
+			"glb_md5": "4c3a7b50849d42c42acf8ee6080e0f86"
+		},
+		{
+			"manifest": "res://blender-assets/north-7700x-kit/library/service/manifest.json",
+			"id": "cable_tie_anchor",
+			"name": "背胶扎带固定座",
+			"category": "维护与接线配件",
+			"group": "service",
+			"use": "将扎带穿过抬高的桥孔，在机箱背侧固定一束线。",
+			"basis": "常见 20 mm 方形固定座示意，胶层及拱桥可辨。",
+			"scene": "res://assets/assembly_library/service/cable_tie_anchor.scn",
+			"godot_size_mm": [
+				20.4,
+				6.1,
+				20.4
+			],
+			"triangles": 1128,
+			"meshes": 6,
+			"glb": "res://blender-assets/north-7700x-kit/library/service/parts/cable_tie_anchor.glb",
+			"blend": "res://blender-assets/north-7700x-kit/library/service/service.blend",
+			"glb_md5": "980e96205984a609698e1efbd843f6ea"
+		}
+	]
+}

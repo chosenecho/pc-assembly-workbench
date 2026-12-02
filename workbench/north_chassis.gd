@@ -1,0 +1,341 @@
+extends RefCounted
+## Open service view of the North on its right side. Local +X faces the front,
+## +Y faces the open glass side, and -Z faces the top of the upright case.
+
+const PartMesh := preload("res://catalog/catalog_part_model.gd").PartMesh
+# Rear opening datum on the laid-down case. The seated intake clears the filter.
+const PSU_BAY_Y := 0.101
+const PSU_FILTER_GAP := 0.002
+const STEEL := Color("30383d")
+const EDGE := Color("465159")
+const TRAY := Color("38444a")
+const DARK := Color("181e23")
+const RUBBER := Color("22292c")
+const METAL := Color("7b8790")
+const BRASS := Color("a98148")
+const WOOD := [Color("805436"), Color("926543"), Color("855739"), Color("976a46"), Color("895f40")]
+const SLAT_COUNT := 15
+const SLAT_MARGIN := 0.016
+# The alpha channel tags the wood cut on the batched, opaque case surface.
+const CHASSIS_SHADER := """
+shader_type spatial;
+uniform vec2 first_slat_mm;
+uniform float pitch_mm;
+varying vec3 timber_mm;
+void vertex() {
+	float board = floor(COLOR.a * 32.0 + 0.5) - 1.0;
+	timber_mm = VERTEX * 1000.0;
+	timber_mm.xy -= first_slat_mm + vec2(0.0, board * pitch_mm);
+}
+float hash2(vec2 p) {
+	vec3 h = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+	h += dot(h, h.yzx + 33.33);
+	return fract((h.x + h.y) * h.z);
+}
+float noise2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 t = fract(p);
+	t = t * t * (3.0 - 2.0 * t);
+	return mix(mix(hash2(i), hash2(i + vec2(1,0)), t.x),
+	           mix(hash2(i + vec2(0,1)), hash2(i + vec2(1,1)), t.x), t.y);
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.72;
+	if (COLOR.a < 0.55) {
+		float seed = floor(COLOR.a * 32.0 + 0.5) * 7.31;
+		vec3 p = timber_mm;
+		float drift = 2.8 * noise2(vec2(p.z * 0.013, seed)) + 0.85 * sin(p.z * 0.043 + seed);
+		// Slice through off-centre growth rings. The same field wraps the sides and end grain.
+		vec2 section = vec2(p.y + 3.1 * sin(seed) + drift, p.x * 0.8 + 8.0 + 3.0 * cos(seed));
+		float radius = length(section) + 0.65 * noise2(vec2(p.y * 0.17, p.z * 0.009 + seed));
+		float phase = radius * 1.64 + seed;
+		float ring = pow(0.5 + 0.5 * cos(phase * 6.28318), 3.0);
+		float ring_detail = 1.0 - smoothstep(0.16, 0.62, fwidth(phase));
+		float across = p.y + drift + p.x * 0.61;
+		float fibres = noise2(vec2(across * 3.0 + seed, p.z * 0.19));
+		float tone = noise2(vec2(across * 0.33 + seed, p.z * 0.027));
+		float pore_detail = 1.0 - smoothstep(0.08, 0.42, fwidth(across));
+		ALBEDO *= 0.80 + 0.42 * tone - 0.30 * (ring - 0.31) * ring_detail
+		        - 0.22 * (0.5 - fibres) * pore_detail;
+		ROUGHNESS = 0.52 + 0.11 * ring * ring_detail;
+		SPECULAR = 0.34;
+	} else if (COLOR.a < 0.85) {
+		METALLIC = 0.70;
+		ROUGHNESS = 0.38;
+	}
+}
+"""
+
+
+static func psu_center(definition: Dictionary, size: Vector3) -> Vector3:
+	var envelope: Dictionary = definition.dimensions_mm
+	var body: Dictionary = definition.geometry.body_excluding_feet_protrusions_and_screws_mm
+	var rear := (float(envelope.length) * 0.5 - float(body.length)) * 0.001
+	var bottom := (float(body.height) - float(envelope.height) * 0.5) * 0.001
+	return Vector3(rear + size.x * 0.5, PSU_BAY_Y, bottom - PSU_FILTER_GAP - size.y * 0.5)
+
+
+static func build(definition: Dictionary, origin: Vector3, board_screws: Array, rear_fan: Vector3, gpu_bracket_x: float, psu_size: Vector3) -> Node3D:
+	var envelope: Dictionary = definition.dimensions_mm
+	var length := float(envelope.length) * 0.001
+	var width := float(envelope.width) * 0.001
+	var upright := float(envelope.height) * 0.001
+	var body: Dictionary = definition.geometry.body_excluding_feet_protrusions_and_screws_mm
+	var rear := length * 0.5 - float(body.length) * 0.001
+	var front := length * 0.5
+	var top := -upright * 0.5
+	var bottom := top + float(body.height) * 0.001
+	var mesh := PartMesh.new(Vector3.ONE)
+	var psu := psu_center(definition, psu_size)
+	_shell(mesh, rear, front, top, bottom, width, upright * 0.5, psu, psu_size)
+	_tray(mesh, board_screws, origin)
+	_rear_panel(mesh, rear, rear_fan - origin, gpu_bracket_x - origin.x, int(definition.mounting.expansion_slots), psu, psu_size)
+	_front_panel(mesh, front, top, bottom, width)
+	_top_panel(mesh, rear, front, top, width)
+	var bounds := AABB(mesh.vertices[0], Vector3.ZERO)
+	for point in mesh.vertices:
+		bounds = bounds.expand(point)
+	mesh.size = bounds.size
+	var chassis := mesh.finish()
+	var shader := Shader.new()
+	shader.code = CHASSIS_SHADER
+	var finish := ShaderMaterial.new()
+	finish.shader = shader
+	var center := bounds.get_center()
+	finish.set_shader_parameter(&"first_slat_mm", Vector2(front - 0.0055 - center.x, SLAT_MARGIN - center.y) * 1000.0)
+	finish.set_shader_parameter(&"pitch_mm", (width - SLAT_MARGIN * 2.0) * 1000.0 / (SLAT_COUNT - 1))
+	var visual := chassis.get_node(^"Geometry") as MeshInstance3D
+	visual.mesh.surface_set_material(0, finish)
+	chassis.name = "FractalNorthChassis"
+	chassis.position = origin + bounds.get_center()
+	return chassis
+
+
+static func _shell(m: PartMesh, rear: float, front: float, top: float, bottom: float, width: float, foot_end: float, psu: Vector3, psu_size: Vector3) -> void:
+	var length := front - rear
+	var midpoint := (rear + front) * 0.5
+	var lip := width - 0.012
+	var panel_z := (top + bottom) * 0.5
+	m.box(Vector3(midpoint, 0.003, panel_z), Vector3(length - 0.014, 0.006, bottom - top), DARK)
+	for z: float in [top + 0.008, bottom - 0.008]:
+		m.box(Vector3(midpoint, 0.011, z), Vector3(length, 0.022, 0.014), STEEL)
+		m.box(Vector3(midpoint, lip, z), Vector3(length, 0.014, 0.014), STEEL)
+		m.box(Vector3(midpoint, lip - 0.011, z), Vector3(length - 0.024, 0.003, 0.016), EDGE)
+		for x: float in [rear + 0.010, front - 0.010]:
+			# The lower rear opening spans the bay. Its perimeter replaces this post.
+			if x > rear + 0.011 or z < 0.0:
+				m.box(Vector3(x, width * 0.5, z), Vector3(0.014, width - 0.015, 0.014), EDGE)
+			m.box(Vector3(x, lip + 0.007, z), Vector3(0.017, 0.010, 0.016), DARK)
+	for z: float in [top + 0.018, bottom - 0.018]:
+		m.ring(0, Vector3(rear - 0.009, lip - 0.005, z), Vector2(0.009, 0.009), 0.009, EDGE, 0.0, 16)
+		m.ring(0, Vector3(rear - 0.004, lip - 0.005, z), Vector2(0.006, 0.006), 0.009, METAL, 0.0, 12)
+	for x: float in [rear + 0.044, front - 0.051]:
+		for y: float in [0.039, width - 0.041]:
+			m.ring(2, Vector3(x, y, bottom + 0.006), Vector2(0.047, 0.042), 0.014, STEEL, 0.0, 18)
+			m.ring(2, Vector3(x, y, (bottom + 0.013 + foot_end) * 0.5), Vector2(0.040, 0.035), foot_end - bottom - 0.013, RUBBER, 0.0, 18)
+	# Upright shroud above the PSU, and runners under its outer intake edges.
+	var shroud_z := psu.z - psu_size.y * 0.5 - 0.003
+	m.box(Vector3(psu.x, psu.y, shroud_z), Vector3(psu_size.x, psu_size.z + 0.010, 0.002), STEEL)
+	for side: float in [-1.0, 1.0]:
+		var runner_y := psu.y + side * (psu_size.z * 0.5 - 0.003)
+		m.box(Vector3(psu.x, runner_y, bottom - PSU_FILTER_GAP * 0.5), Vector3(psu_size.x, 0.005, PSU_FILTER_GAP), RUBBER)
+	for y: float in [0.020, 0.044]:
+		m.box(Vector3(0.073, y, 0.161), Vector3(0.093, 0.005, 0.066), STEEL)
+		for z: float in [0.129, 0.193]:
+			m.box(Vector3(0.073, y + 0.005, z), Vector3(0.094, 0.012, 0.004), EDGE)
+	var filter_center := Vector3(psu.x, psu.y, bottom + 0.0005)
+	_frame(m, 2, filter_center, Vector2(0.147, 0.147), Vector2(0.136, 0.136), 0.001, EDGE)
+	for i in 23:
+		m.box(filter_center + Vector3.RIGHT * (i - 11) * 0.006, Vector3(0.0012, 0.136, 0.001), EDGE)
+
+
+static func _tray(m: PartMesh, board_screws: Array, origin: Vector3) -> void:
+	# The fastener centers come from the playable layout. Cutouts are visual approximations.
+	var y := 0.013
+	var cutout := Vector3(-0.097, y, -0.108)
+	_frame(m, 1, cutout, Vector2(0.166, 0.125), Vector2(0.094, 0.083), 0.004, TRAY)
+	_frame(m, 1, cutout + Vector3.UP * 0.0025, Vector2(0.103, 0.092), Vector2(0.094, 0.083), 0.002, EDGE)
+	m.box(Vector3(-0.077, y, 0.027), Vector3(0.203, 0.004, 0.151), TRAY)
+	m.box(Vector3(-0.070, y, -0.184), Vector3(0.225, 0.004, 0.028), TRAY)
+	m.box(Vector3(0.018, y, -0.114), Vector3(0.064, 0.004, 0.156), TRAY)
+	m.box(Vector3(-0.183, y, -0.070), Vector3(0.022, 0.004, 0.252), TRAY)
+	m.box(Vector3(-0.032, y + 0.003, 0.028), Vector3(0.297, 0.004, 0.010), EDGE)
+	for z: float in [-0.119, -0.039, 0.054]:
+		var grommet := Vector3(0.067, y + 0.001, z)
+		_frame(m, 1, grommet, Vector2(0.043, 0.061), Vector2(0.027, 0.048), 0.005, RUBBER)
+		for i in 4:
+			m.box(grommet + Vector3(0.0, 0.0, -0.018 + i * 0.012), Vector3(0.017, 0.0015, 0.007), DARK)
+	for i in board_screws.size():
+		var screw: Vector2 = board_screws[i]
+		var anchor := Vector3(screw.x - origin.x, 0.016, screw.y - origin.z)
+		m.ring(1, anchor, Vector2(0.012, 0.012), 0.003, EDGE, 0.30, 12)
+		if i < board_screws.size() - 1:
+			m.ring(1, anchor + Vector3.UP * 0.005, Vector2(0.007, 0.007), 0.008, BRASS, 0.40, 6)
+
+
+static func _rear_panel(m: PartMesh, rear: float, fan: Vector3, bracket_x: float, slot_count: int, psu: Vector3, psu_size: Vector3) -> void:
+	var fan_at := Vector3(rear + 0.005, fan.y, fan.z)
+	_frame(m, 0, fan_at, Vector2(0.136, 0.130), Vector2(0.113, 0.113), 0.006, STEEL)
+	_grille(m, 0, fan_at - Vector3.RIGHT * 0.003, 0.106)
+	_frame(m, 0, Vector3(bracket_x, 0.047, -0.118), Vector2(0.151, 0.052), Vector2(0.138, 0.038), 0.004, EDGE)
+	var slot_spacing := 0.02032
+	var rack_at := Vector3(bracket_x, 0.095, 0.057)
+	# Terminate the PCIe rack just above the adjacent PSU bay.
+	var rack_width := float(slot_count) * slot_spacing
+	_frame(m, 0, rack_at + Vector3.FORWARD * 0.004, Vector2(rack_width + 0.004, 0.117), Vector2(rack_width, 0.106), 0.004, EDGE)
+	for slot in slot_count:
+		var z := rack_at.z + (slot - (slot_count - 1) * 0.5) * slot_spacing
+		_frame(m, 0, Vector3(bracket_x, rack_at.y, z), Vector2(0.015, 0.099), Vector2(0.009, 0.081), 0.0018, STEEL)
+		for vent in 8:
+			m.box(Vector3(bracket_x, 0.059 + vent * 0.0102, z), Vector3(0.0018, 0.0042, 0.009), STEEL)
+		m.ring(0, Vector3(bracket_x + 0.002, 0.148, z), Vector2(0.005, 0.005), 0.002, METAL, 0.42, 10)
+	var opening := Vector2(psu_size.y, psu_size.z) + Vector2(0.003, 0.004)
+	_frame(m, 0, Vector3(rear + 0.001, psu.y, psu.z), opening + Vector2(0.006, 0.023), opening, 0.002, EDGE)
+
+
+static func _front_panel(m: PartMesh, front: float, top: float, bottom: float, width: float) -> void:
+	var z_center := (top + bottom) * 0.5
+	var y_center := width * 0.5
+	var trim_at := Vector3(front - 0.012, y_center, z_center)
+	_frame(m, 0, trim_at, Vector2(bottom - top - 0.015, width - 0.008), Vector2(bottom - top - 0.040, width - 0.028), 0.012, DARK)
+	for z: float in [-0.107, 0.033]:
+		var fan_at := Vector3(front - 0.039, y_center, z)
+		_frame(m, 0, fan_at, Vector2(0.138, 0.138), Vector2(0.126, 0.126), 0.022, STEEL)
+		m.ring(0, fan_at, Vector2(0.132, 0.132), 0.017, EDGE, 0.91, 28)
+		m.ring(0, fan_at, Vector2(0.040, 0.040), 0.020, DARK, 0.0, 20)
+		m.impeller(0, fan_at, Vector2(0.120, 0.120), 0.004, Color("576268"), 7)
+		for side: float in [-1.0, 1.0]:
+			for end: float in [-1.0, 1.0]:
+				m.ring(0, fan_at + Vector3(-0.012, side * 0.062, end * 0.062), Vector2(0.005, 0.005), 0.002, METAL, 0.46, 10)
+	var filter_height := bottom - top - 0.041
+	for i in 83:
+		var z := z_center + (float(i) / 82.0 - 0.5) * filter_height
+		m.box(Vector3(front - 0.017, y_center, z), Vector3(0.00046, width - 0.027, 0.00058), STEEL)
+	for i in 39:
+		var y := 0.019 + i * (width - 0.038) / 38.0
+		m.box(Vector3(front - 0.01746, y, z_center), Vector3(0.00046, 0.00055, filter_height), DARK)
+	for i in SLAT_COUNT:
+		var y := SLAT_MARGIN + i * (width - SLAT_MARGIN * 2.0) / (SLAT_COUNT - 1)
+		var wood: Color = WOOD[(i * 3 + floori(i / 4.0)) % WOOD.size()]
+		wood.a = (i + 1) / 32.0
+		_slat(m, Vector3(front - 0.0055, y, z_center), bottom - top - 0.025, wood)
+
+
+static func _slat(m: PartMesh, center: Vector3, length: float, wood: Color) -> void:
+	# A 1.15 mm roundover along each edge and a 0.55 mm bevel across each sawn end.
+	var half := length * 0.5
+	var previous: Array[Vector3] = []
+	for station: float in [-half, -half + 0.00055, half - 0.00055, half]:
+		var at_end := absf(station) == half
+		var radius := 0.00060 if at_end else 0.00115
+		var loop: Array[Vector3] = []
+		for corner in 4:
+			var corner_center := Vector2(0.00405 if corner == 0 or corner == 3 else -0.00405, 0.00225 if corner < 2 else -0.00225)
+			for segment in 4:
+				var angle := (corner + segment / 3.0) * PI * 0.5
+				var xy := corner_center + Vector2.from_angle(angle) * radius
+				loop.append(center + Vector3(xy.x, xy.y, station))
+		if at_end:
+			m._face(loop, Vector3.BACK if station > 0.0 else Vector3.FORWARD, wood)
+		if not previous.is_empty():
+			for i in loop.size():
+				var j := (i + 1) % loop.size()
+				var normal := (previous[j] - previous[i]).cross(loop[i] - previous[i]).normalized()
+				m._face([previous[i], previous[j], loop[j], loop[i]], normal, wood)
+		previous = loop
+
+
+static func _top_panel(m: PartMesh, rear: float, front: float, top: float, width: float) -> void:
+	var y_center := width * 0.5
+	var grille := Vector3((rear + front) * 0.5 - 0.026, y_center, top + 0.005)
+	_frame(m, 2, grille, Vector2(0.307, width - 0.022), Vector2(0.280, width - 0.049), 0.008, STEEL)
+	for i in 34:
+		m.box(grille + Vector3(-0.136 + i * 0.00825, 0.0, 0.002), Vector3(0.002, width - 0.049, 0.003), EDGE)
+	for y: float in [0.044, width - 0.044]:
+		m.box(Vector3(grille.x, y, grille.z + 0.007), Vector3(0.277, 0.008, 0.004), STEEL)
+		for x: float in [-0.119, -0.104, -0.008, 0.008, 0.104, 0.119]:
+			m.ring(2, Vector3(grille.x + x, y, grille.z + 0.009), Vector2(0.005, 0.005), 0.002, METAL, 0.52, 10)
+	var io := Vector3(front - 0.038, y_center, top + 0.0035)
+	var plate_width := width - 0.023
+	var pitch := plate_width / 6.0
+	m.box(io + Vector3.BACK * 0.006, Vector3(0.053, plate_width, 0.003), STEEL)
+	_frame(m, 2, io + Vector3.BACK * 0.0025, Vector2(0.053, plate_width), Vector2(0.051, plate_width - 0.002), 0.005, STEEL)
+	var apertures := [Vector2(0.0050, 0.0130), Vector2(0.0050, 0.0130), Vector2(0.0030, 0.0087), Vector2.ONE * 0.0036, Vector2.ONE * 0.0036, Vector2.ONE * 0.0174]
+	for i in apertures.size():
+		var jack := io + Vector3.UP * (i - 2.5) * pitch
+		var aperture: Vector2 = apertures[i]
+		var radius := 0.00045 if i < 2 else aperture.x * 0.5
+		_io_recess(m, jack, Vector2(0.053, pitch), aperture, radius, 0.00065 if i < 3 else 0.0012, METAL if i < 3 else BRASS)
+		if i < 3:
+			var tongue_x := 0.0012 if i < 2 else 0.0
+			var tongue := jack + Vector3(tongue_x, 0.0, 0.0018)
+			m.box(tongue, Vector3(0.0010, aperture.y - 0.0018, 0.0030), Color("223441") if i < 2 else DARK)
+			for pin in 4 if i < 2 else 8:
+				var offset := (pin - 1.5) * 0.0022 if i < 2 else (pin - 3.5) * 0.00077
+				m.box(tongue + Vector3(-0.00018, offset, -0.00148), Vector3(0.00044, 0.00035, 0.00016), BRASS)
+		elif i == 5:
+			m.ring(2, jack + Vector3.BACK * 0.0013, Vector2.ONE * 0.0161, 0.0028, Color("a47c47bf"), 0.0, 40)
+			var face := jack + Vector3.FORWARD * 0.00018
+			# Etched power mark on the brass button.
+			for k in 20:
+				var a := Vector2.from_angle(deg_to_rad(35.0 + 290.0 * k / 20.0))
+				var b := Vector2.from_angle(deg_to_rad(35.0 + 290.0 * (k + 1) / 20.0))
+				var glyph: Array[Vector3] = []
+				for p: Vector2 in [a * 0.00242, a * 0.00288, b * 0.00288, b * 0.00242]:
+					glyph.append(face + Vector3(p.x, p.y, 0.0))
+				m._face(glyph, Vector3.FORWARD, DARK)
+			m.box(face + Vector3.RIGHT * 0.0024, Vector3(0.0028, 0.00050, 0.00010), DARK)
+
+
+# The four corners of the sheet transition to the mouth of each socket. Its metal
+# lip, dark inside walls and recessed floor all share the original chassis surface.
+static func _io_recess(m: PartMesh, center: Vector3, cell: Vector2, aperture: Vector2, radius: float, lip: float, metal: Color) -> void:
+	var inner: Array[Vector3] = []
+	var outer: Array[Vector3] = []
+	var sheet: Array[Vector3] = []
+	var floor_points: Array[Vector3] = []
+	var depth := Vector3.BACK * 0.0040
+	metal.a = 0.75
+	const SAMPLES := 6
+	for quadrant in 4:
+		var side := Vector2(1.0 if quadrant == 0 or quadrant == 3 else -1.0, 1.0 if quadrant < 2 else -1.0)
+		var pivot := side * (aperture * 0.5 - Vector2.ONE * radius)
+		var corner := side * cell * 0.5
+		for index in SAMPLES:
+			var dir := Vector2.from_angle((quadrant + (index + 0.5) / SAMPLES) * PI * 0.5)
+			var hole := pivot + dir * radius
+			var rim := hole + dir * lip
+			inner.append(center + Vector3(hole.x, hole.y, -0.00032))
+			outer.append(center + Vector3(rim.x, rim.y, 0.0))
+			sheet.append(center + Vector3(corner.x, corner.y, 0.0))
+			floor_points.append(inner.back() + depth)
+	for i in inner.size():
+		var j := (i + 1) % inner.size()
+		if sheet[i] == sheet[j]:
+			m._face([sheet[i], outer[j], outer[i]], Vector3.FORWARD, STEEL)
+		else:
+			m._face([sheet[i], sheet[j], outer[j], outer[i]], Vector3.FORWARD, STEEL)
+		var bevel_normal := (inner[i] - outer[i]).cross(outer[j] - outer[i]).normalized()
+		m._face([outer[i], outer[j], inner[j], inner[i]], bevel_normal, metal)
+		var edge := inner[j] - inner[i]
+		m._face([inner[i], inner[j], floor_points[j], floor_points[i]], Vector3(-edge.y, edge.x, 0), DARK)
+	m._face(floor_points, Vector3.FORWARD, Color("0e1417"))
+
+
+static func _frame(m: PartMesh, axis: int, center: Vector3, outer: Vector2, opening: Vector2, thickness: float, color: Color) -> void:
+	var rim := (outer - opening) * 0.5
+	for side: float in [-1.0, 1.0]:
+		var x := side * (opening.x + rim.x) * 0.5
+		var y := side * (opening.y + rim.y) * 0.5
+		m.box(center + m.orient(axis, x, 0.0, 0.0), m.orient(axis, rim.x, outer.y, thickness), color)
+		m.box(center + m.orient(axis, 0.0, y, 0.0), m.orient(axis, opening.x, rim.y, thickness), color)
+
+
+static func _grille(m: PartMesh, axis: int, center: Vector3, diameter: float) -> void:
+	for fraction: float in [0.24, 0.43, 0.62, 0.81, 1.0]:
+		var size := diameter * fraction
+		m.ring(axis, center, Vector2(size, size), 0.0014, EDGE, 1.0 - 0.0032 / size, 28)
+	for i in 2:
+		var crossbar := Vector2(diameter, 0.002) if i == 0 else Vector2(0.002, diameter)
+		m.box(center, m.orient(axis, crossbar.x, crossbar.y, 0.002), EDGE)

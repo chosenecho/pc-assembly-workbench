@@ -1,0 +1,184 @@
+extends Node3D
+## A two-button reader for the current training step. Its two choice screens
+## use the same source/target lists and validation as the desktop handbook.
+const Handbook := preload("res://workbench/manual/assembly_manual.gd")
+const MINT := Color("a3e4c6")
+const PAPER := Color("edf1e9")
+const MUTED := Color("b3c9c6")
+const AMBER := Color("ffcd86")
+const NAV := "短按菜单键切换  ·  扳机 / 选择键确认  ·  长按菜单键收起"
+
+var _game: Node3D
+var _training: RefCounted
+var _number := 0
+var _index := 0
+var _source := {}
+var _options := {}
+
+@onready var _card: Node3D = $Manual
+@onready var _section := _row(0.243, 33, MINT)
+@onready var _title := _row(0.207, 48, PAPER)
+@onready var _detail := _row(0.144, 34, PAPER)
+@onready var _context := _row(0.034, 32, MUTED)
+@onready var _choice := _row(-0.020, 40, AMBER)
+@onready var _feedback := _row(-0.104, 32, MINT)
+@onready var _controls := _row(-0.209, 34, MUTED)
+
+
+func _row(y: float, pixels: int, color: Color) -> Label3D:
+	var row := Label3D.new()
+	row.position = Vector3(-0.436, y, 0.002)
+	row.no_depth_test = true
+	row.render_priority = 119
+	row.pixel_size = 0.0005
+	row.width = 1744.0
+	row.font = $Alignment/Title.font
+	row.font_size = pixels
+	row.outline_size = 0
+	row.modulate = color
+	row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	row.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_card.add_child(row)
+	return row
+
+
+func manual_open() -> bool:
+	return _card.visible
+
+
+func open_alignment() -> void:
+	_card.hide()
+	$Alignment.show()
+	show()
+
+
+func open_manual(game: Node3D) -> void:
+	_game = game
+	_training = game.get("manual_training")
+	$Alignment.hide()
+	_card.show()
+	show()
+	_load_current()
+
+
+func _load_current() -> void:
+	_number = int(_training.current_step()) if _training != null and _training.active else 0
+	_options = {}
+	_source = {}
+	_index = 0
+	_feedback.text = ""
+	if _number > 0 and _number <= Handbook.STEPS.size() and _training.can_act(_number):
+		_options = _training.options(_number)
+	_render()
+
+
+func _render() -> void:
+	_context.text = ""
+	_controls.text = "扳机 / 选择键确认  ·  长按菜单键收起"
+	if _number == 0:
+		_section.text = "装机手册"
+		_title.text = "跟随手册装机"
+		_detail.text = "从工作台准备开始，依次完成实物安装、接线、开机检查和交付复验。"
+		_choice.text = "开始训练 / 恢复进度" if _training != null else "工作台准备中"
+		return
+	if _number > Handbook.STEPS.size():
+		_section.text = "装机手册  /  %d 步已完成" % Handbook.STEPS.size()
+		_title.text = "整机已交付"
+		_detail.text = "装配、开机检查和交付复验已完成。"
+		_choice.text = "返回工作台"
+		return
+	var step: Dictionary = Handbook.STEPS[_number - 1]
+	_section.text = "装机手册  /  第 %02d 步，共 %d 步" % [_number, Handbook.STEPS.size()]
+	_title.text = step.title
+	_detail.text = step.detail
+	if _number == 53 and not _options.is_empty() and not _options.sources.is_empty() and _options.sources[0].id == &"monitor":
+		_detail.text = _training.firmware_readout()
+	if _source.is_empty() and _index == _choice_count(step):
+		_context.text = "保留装配进度"
+		_choice.text = "暂停训练，返回工作台"
+		_controls.text = NAV
+		return
+	if not _options.is_empty():
+		var selecting_source := _source.is_empty()
+		var choices: Array = _options.get("sources" if selecting_source else "targets", [])
+		_context.text = "选择操作对象" if selecting_source else "已选对象  ·  %s" % _source.label
+		if _index < choices.size():
+			var field := "对象" if selecting_source else "目标"
+			_choice.text = "%s %d/%d   %s" % [field, _index + 1, choices.size(), choices[_index].label]
+		else:
+			_choice.text = "返回重新选择对象"
+		_controls.text = NAV
+		return
+	if not step.objects.is_empty():
+		var object: Dictionary = Handbook.OBJECTS[step.objects[_index]]
+		_context.text = "对象 %d/%d   %s" % [_index + 1, step.objects.size(), object.label]
+		_choice.text = object.location
+	if step.kind == "guide":
+		_controls.text = "短按菜单键看其他对象  ·  扳机前往工作台，指向标记确认"
+	else:
+		_controls.text = "短按菜单键看其他对象  ·  扳机返回工作台操作"
+
+
+func _choice_count(step: Dictionary) -> int:
+	if _options.is_empty():
+		return step.objects.size()
+	return _options.sources.size() if _source.is_empty() else _options.targets.size()
+
+
+func next_choice() -> void:
+	if _number <= 0 or _number > Handbook.STEPS.size():
+		return
+	if _number != int(_training.current_step()):
+		_load_current()
+		return
+	var step: Dictionary = Handbook.STEPS[_number - 1]
+	# After the last object comes Pause; after the last target, choose another object.
+	_index = (_index + 1) % (_choice_count(step) + 1)
+	_feedback.text = ""
+	_render()
+
+
+## Positive values request a world-space inspection. A negative value returns
+## immediately to normal assembly. Zero keeps the current card open.
+func confirm() -> int:
+	if _training == null:
+		return 0
+	if not _training.active:
+		_training.start_training()
+		_load_current()
+		if not _training.active:
+			_feedback.text = _game.status.text
+		return 0
+	if _number != int(_training.current_step()):
+		_load_current()
+		return 0
+	if _number > Handbook.STEPS.size():
+		hide()
+		return -1
+	var step: Dictionary = Handbook.STEPS[_number - 1]
+	if _source.is_empty() and _index == _choice_count(step):
+		_training.pause_training()
+		hide()
+		return -1
+	if not _training.can_act(_number):
+		hide()
+		return _number if step.kind == "guide" else -1
+	if _source.is_empty():
+		if not _options.sources.is_empty():
+			_source = _options.sources[_index]
+			_index = 0
+			_feedback.text = ""
+			_render()
+		return 0
+	if _index == _options.targets.size():
+		_source = {}
+		_index = 0
+		_feedback.text = ""
+		_render()
+		return 0
+	var result := str(_training.perform(_number, _source.id, _options.targets[_index].id))
+	if _number != int(_training.current_step()) or _options != _training.options(_number):
+		_load_current()
+	_feedback.text = result
+	return 0

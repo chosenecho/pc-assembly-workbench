@@ -1,0 +1,1055 @@
+{
+  "schema_version": "1.0.0",
+  "definition_version": "2026-11-30",
+  "scope": "Socketed Intel/AMD desktop, HEDT and workstation platform families. The catalog stores classification candidates, not a board-level compatibility matrix.",
+  "semantics": {
+    "id": "Stable platform classification key.",
+    "socket_id": "Canonical normalized socket identity. One socket can have several platform IDs.",
+    "socket_aliases": "Case-insensitive documented or commonly encountered search spellings; resolve electrical generation separately.",
+    "chipset_groups": "Representative chipset members. A chipset match provides a candidate, not approval for any CPU SKU.",
+    "cpu_families": "Scoped family labels. Use exact CPU specifications to resolve package and segment.",
+    "status": "Catalog era classification; current_documented denotes the newest directly evidenced tier in this snapshot, not a product lifecycle claim.",
+    "source_ids": "Keys in sources. Some legacy rows use manufacturer board examples and do not claim entire chipset-family coverage."
+  },
+  "platform_exclusions": [
+    {
+      "platform_id": "intel.lga1151.100-200",
+      "incompatible_platform_id": "intel.lga1151.300",
+      "applies_to": "Official support in both directions",
+      "source_ids": [
+        "I1"
+      ]
+    },
+    {
+      "platform_id": "intel.lga1700.600-700",
+      "incompatible_platform_id": "intel.lga1851.800",
+      "applies_to": "CPU mounting and electrical support in both directions",
+      "source_ids": [
+        "I3",
+        "I4"
+      ]
+    }
+  ],
+  "platforms": [
+    {
+      "id": "intel.lga1151.100-200",
+      "vendor": "Intel",
+      "segment": "desktop",
+      "status": "legacy",
+      "socket_id": "intel.lga1151",
+      "socket_label": "LGA1151",
+      "socket_aliases": [
+        "LGA 1151",
+        "FCLGA1151",
+        "Socket H4"
+      ],
+      "chipset_groups": [
+        {
+          "series": "100",
+          "members": [
+            "H110",
+            "B150",
+            "H170",
+            "Z170",
+            "Q150",
+            "Q170"
+          ]
+        },
+        {
+          "series": "200",
+          "members": [
+            "B250",
+            "H270",
+            "Z270",
+            "Q250",
+            "Q270"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Core 6th Gen desktop (Skylake)",
+        "Core 7th Gen desktop (Kaby Lake)",
+        "Select socketed Pentium and Celeron"
+      ],
+      "source_ids": [
+        "I1",
+        "I2",
+        "B2"
+      ],
+      "caveats": [
+        "CPU 与同插座的 intel.lga1151.300 在官方支持范围内不互通。",
+        "部分 100 系列主板支持 7 代前需升级 BIOS。按板型记录 DDR4 或 DDR3L 及实际电压要求。"
+      ]
+    },
+    {
+      "id": "intel.lga1151.300",
+      "vendor": "Intel",
+      "segment": "desktop",
+      "status": "legacy",
+      "socket_id": "intel.lga1151",
+      "socket_label": "LGA1151",
+      "socket_aliases": [
+        "LGA 1151",
+        "FCLGA1151",
+        "Socket H4"
+      ],
+      "chipset_groups": [
+        {
+          "series": "300",
+          "members": [
+            "H310",
+            "B360",
+            "B365",
+            "H370",
+            "Z370",
+            "Z390",
+            "Q370"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Core 8th Gen desktop (Coffee Lake)",
+        "Core 9th Gen desktop (Coffee Lake Refresh)",
+        "Select socketed Pentium Gold and Celeron"
+      ],
+      "source_ids": [
+        "I1",
+        "I2"
+      ],
+      "caveats": [
+        "CPU 与同插座的 intel.lga1151.100-200 在官方支持范围内不互通。",
+        "部分 300 系列主板支持 9 代前需升级 BIOS。Intel 在这组桌面 Core 上列 DDR4。"
+      ]
+    },
+    {
+      "id": "intel.lga1200.400-500",
+      "vendor": "Intel",
+      "segment": "desktop",
+      "status": "legacy",
+      "socket_id": "intel.lga1200",
+      "socket_label": "LGA1200",
+      "socket_aliases": [
+        "LGA 1200",
+        "FCLGA1200",
+        "Socket H5"
+      ],
+      "chipset_groups": [
+        {
+          "series": "400",
+          "members": [
+            "H410",
+            "B460",
+            "H470",
+            "Z490",
+            "Q470",
+            "W480"
+          ]
+        },
+        {
+          "series": "500",
+          "members": [
+            "H510",
+            "B560",
+            "H570",
+            "Z590",
+            "Q570",
+            "W580"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Core 10th Gen desktop (Comet Lake-S)",
+        "Core 11th Gen desktop (Rocket Lake-S)",
+        "Select socketed Pentium Gold and Celeron"
+      ],
+      "source_ids": [
+        "I2"
+      ],
+      "caveats": [
+        "11 代桌面不支持 B460 和 H410。其余 400 系列按主板列表及 BIOS 判断。",
+        "Intel 指出 G66xx/G65xx/G64xx Pentium Gold 和 G59x5 Celeron 不支持 W480/W580。OEM 板修订和实际芯片组需独立验证。"
+      ]
+    },
+    {
+      "id": "intel.lga1700.600-700",
+      "vendor": "Intel",
+      "segment": "desktop",
+      "status": "previous",
+      "socket_id": "intel.lga1700",
+      "socket_label": "LGA1700",
+      "socket_aliases": [
+        "LGA 1700",
+        "FCLGA1700",
+        "Socket V"
+      ],
+      "chipset_groups": [
+        {
+          "series": "600",
+          "members": [
+            "H610",
+            "B660",
+            "H670",
+            "Z690",
+            "Q670",
+            "W680"
+          ]
+        },
+        {
+          "series": "700",
+          "members": [
+            "B760",
+            "H770",
+            "Z790"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Core 12th Gen desktop (Alder Lake-S)",
+        "Core 13th Gen desktop (Raptor Lake-S)",
+        "Core 14th Gen desktop (Raptor Lake Refresh)",
+        "Select socketed Pentium Gold, Celeron and Intel Processor"
+      ],
+      "source_ids": [
+        "I3",
+        "I4"
+      ],
+      "caveats": [
+        "代际升级可能要求主板厂指定的 BIOS、固件或 CSME。",
+        "DDR4 与 DDR5 为主板 SKU 属性。同一 PCB 系列的 DDR4 型号经常另有后缀。"
+      ]
+    },
+    {
+      "id": "intel.lga1851.800",
+      "vendor": "Intel",
+      "segment": "desktop",
+      "status": "current_documented",
+      "socket_id": "intel.lga1851",
+      "socket_label": "LGA1851",
+      "socket_aliases": [
+        "LGA 1851",
+        "FCLGA1851",
+        "Socket V1"
+      ],
+      "chipset_groups": [
+        {
+          "series": "800",
+          "members": [
+            "H810",
+            "B860",
+            "Z890",
+            "Q870",
+            "W880"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Core Ultra Desktop (Series 2 / 200S, Arrow Lake-S)",
+        "Core Ultra Desktop (200S Plus)"
+      ],
+      "source_ids": [
+        "I4",
+        "I6",
+        "I10",
+        "I14"
+      ],
+      "caveats": [
+        "200S Plus 逐板核对 BIOS。系列品牌同名移动产品按官方封装排除。",
+        "CPU 与 LGA1700 不通用。散热器孔位的机械相容性和热设计能力各自验证。"
+      ]
+    },
+    {
+      "id": "intel.lga1150.8-9",
+      "vendor": "Intel",
+      "segment": "desktop",
+      "status": "legacy",
+      "socket_id": "intel.lga1150",
+      "socket_label": "LGA1150",
+      "socket_aliases": [
+        "LGA 1150",
+        "FCLGA1150",
+        "Socket H3"
+      ],
+      "chipset_groups": [
+        {
+          "series": "8",
+          "members": [
+            "H81",
+            "B85",
+            "H87",
+            "Z87",
+            "Q85",
+            "Q87"
+          ]
+        },
+        {
+          "series": "9",
+          "members": [
+            "H97",
+            "Z97"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Core 4th Gen desktop (Haswell / Haswell Refresh)",
+        "Select socketed Core 5th Gen desktop (Broadwell)"
+      ],
+      "source_ids": [
+        "B8"
+      ],
+      "caveats": [
+        "旧平台按已验证板型扩充。Broadwell 只导入经 SKU 封装及板厂名单支持的组合，勿套用到全部 8/9 系列。"
+      ]
+    },
+    {
+      "id": "intel.lga1155.6-7",
+      "vendor": "Intel",
+      "segment": "desktop",
+      "status": "legacy",
+      "socket_id": "intel.lga1155",
+      "socket_label": "LGA1155",
+      "socket_aliases": [
+        "LGA 1155",
+        "FCLGA1155",
+        "Socket H2"
+      ],
+      "chipset_groups": [
+        {
+          "series": "6",
+          "members": [
+            "H61",
+            "H67",
+            "P67",
+            "Z68",
+            "Q65",
+            "Q67"
+          ]
+        },
+        {
+          "series": "7",
+          "members": [
+            "B75",
+            "H77",
+            "Q75",
+            "Q77",
+            "Z75",
+            "Z77"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Core 2nd Gen desktop (Sandy Bridge)",
+        "Core 3rd Gen desktop (Ivy Bridge)"
+      ],
+      "source_ids": [
+        "B5"
+      ],
+      "caveats": [
+        "6 系列升级 Ivy Bridge 依赖板厂名单及 BIOS/ME。型号、芯片组例子和家族覆盖均须逐条取证。"
+      ]
+    },
+    {
+      "id": "intel.lga1156.5",
+      "vendor": "Intel",
+      "segment": "desktop",
+      "status": "legacy",
+      "socket_id": "intel.lga1156",
+      "socket_label": "LGA1156",
+      "socket_aliases": [
+        "LGA 1156",
+        "FCLGA1156",
+        "Socket H"
+      ],
+      "chipset_groups": [
+        {
+          "series": "5",
+          "members": [
+            "H55",
+            "H57",
+            "P55",
+            "Q57"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Select socketed first-generation Core (Lynnfield / Clarkdale)"
+      ],
+      "source_ids": [
+        "B6"
+      ],
+      "caveats": [
+        "同代亦有 LGA1366 和 BGA 产品。不要按 Core 的系列名推断封装或主板视频输出。"
+      ]
+    },
+    {
+      "id": "intel.lga2011.x79",
+      "vendor": "Intel",
+      "segment": "hedt",
+      "status": "legacy",
+      "socket_id": "intel.lga2011",
+      "socket_label": "LGA2011",
+      "socket_aliases": [
+        "LGA 2011",
+        "FCLGA2011",
+        "Socket R"
+      ],
+      "chipset_groups": [
+        {
+          "series": "X79",
+          "members": [
+            "X79"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Core i7 Sandy Bridge-E",
+        "Core i7 Ivy Bridge-E"
+      ],
+      "source_ids": [
+        "I11",
+        "B9"
+      ],
+      "caveats": [
+        "与 LGA2011-v3、LGA2011-1 区分。共享插座编号的 Xeon 平台另以精确封装、主板及固件归类。"
+      ]
+    },
+    {
+      "id": "intel.lga2011-v3.x99",
+      "vendor": "Intel",
+      "segment": "hedt",
+      "status": "legacy",
+      "socket_id": "intel.lga2011-v3",
+      "socket_label": "LGA2011-v3",
+      "socket_aliases": [
+        "LGA 2011-v3",
+        "FCLGA2011-v3",
+        "LGA2011-3",
+        "LGA2011V3",
+        "Socket R3"
+      ],
+      "chipset_groups": [
+        {
+          "series": "X99",
+          "members": [
+            "X99"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Core i7 Haswell-E",
+        "Core i7 Broadwell-E"
+      ],
+      "source_ids": [
+        "I11",
+        "B10"
+      ],
+      "caveats": [
+        "Broadwell-E 和 Xeon E5 是否支持须检查具体主板。LGA2011 是不同插座。"
+      ]
+    },
+    {
+      "id": "intel.lga2066.x299",
+      "vendor": "Intel",
+      "segment": "hedt",
+      "status": "legacy",
+      "socket_id": "intel.lga2066",
+      "socket_label": "LGA2066",
+      "socket_aliases": [
+        "LGA 2066",
+        "FCLGA2066",
+        "Socket R4"
+      ],
+      "chipset_groups": [
+        {
+          "series": "X299",
+          "members": [
+            "X299"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Core X 7000 (Skylake-X and Kaby Lake-X)",
+        "Core X 9000 (Skylake-X Refresh)",
+        "Core X 10000 (Cascade Lake-X)"
+      ],
+      "source_ids": [
+        "I7",
+        "I11"
+      ],
+      "caveats": [
+        "部分 X299 主板未支持所有 CPU 子系列。内存通道与 PCIe 通道随 CPU 改变。共享同一插座的 Xeon W/C422 归独立平台。"
+      ]
+    },
+    {
+      "id": "intel.lga2066.c422",
+      "vendor": "Intel",
+      "segment": "workstation",
+      "status": "legacy",
+      "socket_id": "intel.lga2066",
+      "socket_label": "LGA2066",
+      "socket_aliases": [
+        "LGA 2066",
+        "FCLGA2066",
+        "Socket R4"
+      ],
+      "chipset_groups": [
+        {
+          "series": "C422",
+          "members": [
+            "C422"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Xeon W-2100",
+        "Xeon W-2200"
+      ],
+      "source_ids": [
+        "I16"
+      ],
+      "caveats": [
+        "以 C422 的精确 Xeon W SKU 和板厂固件支持范围导入。Core X/X299 是共享同插座的独立组。"
+      ]
+    },
+    {
+      "id": "intel.lga4677.w790",
+      "vendor": "Intel",
+      "segment": "workstation",
+      "status": "previous",
+      "socket_id": "intel.lga4677",
+      "socket_label": "LGA4677",
+      "socket_aliases": [
+        "LGA 4677",
+        "FCLGA4677"
+      ],
+      "chipset_groups": [
+        {
+          "series": "W790",
+          "members": [
+            "W790"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Xeon W-2400",
+        "Xeon W-3400",
+        "Xeon W-2500",
+        "Xeon W-3500"
+      ],
+      "source_ids": [
+        "I5",
+        "I12"
+      ],
+      "caveats": [
+        "同插座 Xeon Scalable 不属于 W790 支持范围。核对主板 CPU 系列、BIOS、DDR5 RDIMM、通道数及功耗。"
+      ]
+    },
+    {
+      "id": "intel.lga4710.w890",
+      "vendor": "Intel",
+      "segment": "workstation",
+      "status": "current_documented",
+      "socket_id": "intel.lga4710",
+      "socket_label": "LGA4710",
+      "socket_aliases": [
+        "LGA 4710",
+        "FCLGA4710"
+      ],
+      "chipset_groups": [
+        {
+          "series": "W890",
+          "members": [
+            "W890"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Xeon 600 for Workstation"
+      ],
+      "source_ids": [
+        "I8",
+        "I9"
+      ],
+      "caveats": [
+        "ARK 的分类页标签可能写 Xeon 6 processors。通过 W890 兼容清单及工作站 SKU 识别，通用 Xeon 6 服务器系列不自动加入。"
+      ]
+    },
+    {
+      "id": "amd.am4",
+      "vendor": "AMD",
+      "segment": "desktop",
+      "status": "previous",
+      "socket_id": "amd.am4",
+      "socket_label": "AM4",
+      "socket_aliases": [
+        "Socket AM4",
+        "PGA1331"
+      ],
+      "chipset_groups": [
+        {
+          "series": "300",
+          "members": [
+            "X370",
+            "B350",
+            "A320",
+            "X300",
+            "A300"
+          ]
+        },
+        {
+          "series": "400",
+          "members": [
+            "X470",
+            "B450"
+          ]
+        },
+        {
+          "series": "500",
+          "members": [
+            "X570",
+            "B550",
+            "A520",
+            "B550A"
+          ]
+        },
+        {
+          "series": "commercial",
+          "members": [
+            "PRO500"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Select socketed Ryzen 1000 / 2000 / 3000 / 4000 / 5000",
+        "Select socketed Athlon desktop",
+        "Select 7th Gen A-Series desktop (Bristol Ridge)"
+      ],
+      "source_ids": [
+        "A1",
+        "B1"
+      ],
+      "caveats": [
+        "AMD 矩阵区分部分 Ryzen 系列的带 Radeon 与常规 CPU。B550/A520 的广义矩阵不覆盖 Ryzen 3000 with Radeon Graphics。",
+        "X370/B350/A320 逐组合核验选择性 Beta BIOS 等条件。更新 BIOS 有可能同时移除早期 A 系列或 Athlon。",
+        "B550A 有独立芯片组标识。X300/A300/PRO500 等小型、商业产品依厂商列表。"
+      ]
+    },
+    {
+      "id": "amd.am5",
+      "vendor": "AMD",
+      "segment": "desktop",
+      "status": "current_documented",
+      "socket_id": "amd.am5",
+      "socket_label": "AM5",
+      "socket_aliases": [
+        "Socket AM5",
+        "LGA1718"
+      ],
+      "chipset_groups": [
+        {
+          "series": "600",
+          "members": [
+            "X670E",
+            "X670",
+            "B650E",
+            "B650",
+            "A620",
+            "A620A"
+          ]
+        },
+        {
+          "series": "800",
+          "members": [
+            "X870E",
+            "X870",
+            "B850",
+            "B840"
+          ]
+        },
+        {
+          "series": "commercial",
+          "members": [
+            "PRO600",
+            "PRO665"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Ryzen 7000 desktop",
+        "Select socketed Ryzen 8000 desktop",
+        "Ryzen 9000 desktop",
+        "Documented socketed Ryzen AI PRO 400 desktop (e.g. 440GE)"
+      ],
+      "source_ids": [
+        "A2",
+        "A7"
+      ],
+      "caveats": [
+        "600 系列配 Ryzen 8000 或 9000 可能需 BIOS 更新。对 2026 新 SKU 使用处理器规格与逐板支持双证据。",
+        "内存为 DDR5。PCIe 代际、通道数量、ECC 与板载视频输出取决于具体 CPU 和主板。PRO 型号核对商用系统制造商。"
+      ]
+    },
+    {
+      "id": "amd.str4.x399",
+      "vendor": "AMD",
+      "segment": "hedt",
+      "status": "legacy",
+      "socket_id": "amd.str4",
+      "socket_label": "sTR4",
+      "socket_aliases": [
+        "TR4",
+        "Socket TR4",
+        "Socket sTR4"
+      ],
+      "chipset_groups": [
+        {
+          "series": "X399",
+          "members": [
+            "X399"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Ryzen Threadripper 1000",
+        "Ryzen Threadripper 2000 including WX"
+      ],
+      "source_ids": [
+        "A4"
+      ],
+      "caveats": [
+        "部分第一代主板支持第二代需 BIOS 更新。外观相近的 sTRX4、sWRX8、SP3 各自独立。"
+      ]
+    },
+    {
+      "id": "amd.strx4.trx40",
+      "vendor": "AMD",
+      "segment": "hedt",
+      "status": "legacy",
+      "socket_id": "amd.strx4",
+      "socket_label": "sTRX4",
+      "socket_aliases": [
+        "Socket sTRX4"
+      ],
+      "chipset_groups": [
+        {
+          "series": "TRX40",
+          "members": [
+            "TRX40"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Ryzen Threadripper 3000 non-PRO"
+      ],
+      "source_ids": [
+        "A5",
+        "A6"
+      ],
+      "caveats": [
+        "3990X 是 TRX40 组的 SKU 锚点。TRX40 是芯片组名，不是套接字别名。"
+      ]
+    },
+    {
+      "id": "amd.swrx8.wrx80",
+      "vendor": "AMD",
+      "segment": "workstation",
+      "status": "legacy",
+      "socket_id": "amd.swrx8",
+      "socket_label": "sWRX8",
+      "socket_aliases": [
+        "Socket sWRX8"
+      ],
+      "chipset_groups": [
+        {
+          "series": "WRX80",
+          "members": [
+            "WRX80"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Ryzen Threadripper PRO 3000 WX",
+        "Ryzen Threadripper PRO 5000 WX"
+      ],
+      "source_ids": [
+        "A3",
+        "A6"
+      ],
+      "caveats": [
+        "早期系统含 OEM 专用固件。具体 CPU 支持和供应商锁定状态以工作站产品文档为准。"
+      ]
+    },
+    {
+      "id": "amd.str5.trx50-wrx90",
+      "vendor": "AMD",
+      "segment": "hedt_workstation",
+      "status": "current_documented",
+      "socket_id": "amd.str5",
+      "socket_label": "sTR5",
+      "socket_aliases": [
+        "Socket sTR5"
+      ],
+      "chipset_groups": [
+        {
+          "series": "TRX50",
+          "members": [
+            "TRX50"
+          ]
+        },
+        {
+          "series": "WRX90",
+          "members": [
+            "WRX90"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Ryzen Threadripper 7000",
+        "Ryzen Threadripper 9000",
+        "Ryzen Threadripper PRO 7000 WX",
+        "Ryzen Threadripper PRO 9000 WX"
+      ],
+      "source_ids": [
+        "A3"
+      ],
+      "caveats": [
+        "AMD 平台表列出 TRX50 支持普通及 PRO 系列，WRX90 仅列 PRO。实机支持需查板厂 CPU 名单与 BIOS。",
+        "TRX50 使用四通道，WRX90 使用八通道。按平台与板型核对 DDR5 RDIMM 规格。"
+      ]
+    },
+    {
+      "id": "amd.am3-plus.9",
+      "vendor": "AMD",
+      "segment": "desktop",
+      "status": "legacy",
+      "socket_id": "amd.am3-plus",
+      "socket_label": "AM3+",
+      "socket_aliases": [
+        "Socket AM3+",
+        "AM3 Plus",
+        "AM3b"
+      ],
+      "chipset_groups": [
+        {
+          "series": "9",
+          "members": [
+            "990FX",
+            "990X",
+            "970"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Select AMD FX (Zambezi / Vishera)",
+        "Select older AM3 CPUs on documented AM3+ boards"
+      ],
+      "source_ids": [
+        "B3"
+      ],
+      "caveats": [
+        "仅将 AM3 处理器的跨代支持记录到具体主板。高功耗 SKU 即使列在表内也可能有专门散热条件。"
+      ]
+    },
+    {
+      "id": "amd.fm2-plus.a-series",
+      "vendor": "AMD",
+      "segment": "desktop",
+      "status": "legacy",
+      "socket_id": "amd.fm2-plus",
+      "socket_label": "FM2+",
+      "socket_aliases": [
+        "Socket FM2+",
+        "FM2 Plus",
+        "FM2b"
+      ],
+      "chipset_groups": [
+        {
+          "series": "A-series",
+          "members": [
+            "A58",
+            "A68H",
+            "A78",
+            "A88X"
+          ]
+        }
+      ],
+      "cpu_families": [
+        "Select A-Series desktop APUs",
+        "Select Athlon X4 desktop",
+        "Select FM2 CPUs on documented FM2+ boards"
+      ],
+      "source_ids": [
+        "B7"
+      ],
+      "caveats": [
+        "FM2 与 FM2+ 不合并。A 系列及 Athlon 品牌跨多代和封装，按 OPN 和主板列表逐条鉴别。"
+      ]
+    }
+  ],
+  "sources": {
+    "I1": {
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000025694/processors/intel-core-processors.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I2": {
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000056574/processors.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I3": {
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000092149/processors.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I4": {
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000099723/processors.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I5": {
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000093600/processors/intel-xeon-processors.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I6": {
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000099656/processors.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I7": {
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000024298/processors.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I8": {
+      "url": "https://www.intel.com/content/www/us/en/newsroom/news/client-computing/intel-launches-new-intel-xeon-600-processors-for-workstation.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I9": {
+      "url": "https://www.intel.com/content/www/us/en/products/sku/240124/intel-w890-chipset/compatible.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I10": {
+      "url": "https://www.intel.com/content/www/us/en/products/sku/241151/intel-w880-chipset/compatible.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I11": {
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000005592/processors/intel-core-processors.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I12": {
+      "url": "https://www.intel.com/content/www/us/en/products/sku/218824/intel-w790-chipset/compatible.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I13": {
+      "url": "https://www.intel.com/content/www/us/en/ark.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I14": {
+      "url": "https://www.intel.com/content/www/us/en/support/articles/000099798/processors.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I15": {
+      "url": "https://www.intel.com/content/www/us/en/products/details/chipsets/desktop-chipsets.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "A1": {
+      "url": "https://www.amd.com/en/products/processors/chipsets/am4.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "A2": {
+      "url": "https://www.amd.com/en/products/processors/chipsets/am5.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "A3": {
+      "url": "https://www.amd.com/en/products/processors/workstations/ryzen-threadripper.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "A4": {
+      "url": "https://www.amd.com/en/products/processors/chipsets/str4.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "A5": {
+      "url": "https://www.amd.com/en/support/downloads/drivers.html/processors/ryzen-threadripper/ryzen-threadripper-3000-series/amd-ryzen-threadripper-3990x.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "A6": {
+      "url": "https://www.amd.com/en/resources/support-articles/release-notes/RN-STOREMI-WIN-2-1-0-218.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "A7": {
+      "url": "https://www.amd.com/en/products/processors/desktops/ryzen-pro/ai-400-series/amd-ryzen-ai-5-pro-440ge.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "A8": {
+      "url": "https://www.amd.com/en/products/specifications/processors.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "B1": {
+      "url": "https://www.asus.com/supportonly/prime%20b350-plus/helpdesk_cpu/",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "B2": {
+      "url": "https://www.dell.com/support/manuals/zh-hk/optiplex-7050-micro/optiplex-7050-desktop-micro-owners-manual/processor-specifications?guid=guid-8ca53ab2-a85d-42d5-9106-5214220306aa&lang=en-us",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "B3": {
+      "url": "https://www.asus.com/us/supportonly/m5a99fx_pro_r20/helpdesk_cpu/",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "B5": {
+      "url": "https://www.asus.com/supportonly/p8z77v/helpdesk_cpu/",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "B6": {
+      "url": "https://www.asus.com/me-en/supportonly/p7p55d/helpdesk_cpu/",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "B7": {
+      "url": "https://www.asus.com/latin/supportonly/a88x-pro/helpdesk_cpu/",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "B8": {
+      "url": "https://www.asus.com/supportonly/z97-a/helpdesk_cpu/",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "B9": {
+      "url": "https://www.asus.com/supportonly/p9x79/helpdesk_cpu/",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "B10": {
+      "url": "https://www.asus.com/supportonly/x99-deluxe/helpdesk_cpu/",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    },
+    "I16": {
+      "url": "https://www.intel.com/content/www/us/en/products/sku/126691/intel-c422-chipset/compatible.html",
+      "verification": "fetched_content",
+      "retrieved_on": "2026-11-30"
+    }
+  }
+}

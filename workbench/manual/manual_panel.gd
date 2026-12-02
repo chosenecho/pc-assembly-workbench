@@ -1,0 +1,508 @@
+extends CanvasLayer
+## In-game reference and ordered training. Scene input and F5 belong to the workbench.
+
+signal visibility_changed_for_game(is_open: bool)
+signal live_step_requested(number: int)
+
+const Manual := preload("res://workbench/manual/assembly_manual.gd")
+const HUD := preload("res://workbench/bench_display.gd")
+const KIND_LABEL := {"action": "手册操作", "live": "工作台实操", "guide": "位置辨认"}
+const ERROR_COLOR := Color("ffbaa8")
+
+var _training: RefCounted
+var _game: Node3D
+var _page := 1
+var _current := 0
+var _active := false
+var _paused_here := false
+var _clock := 0.0
+var _previous_mouse_mode := Input.MOUSE_MODE_VISIBLE
+var _options := {}
+
+var _launcher: Button
+var _overlay: ColorRect
+var _sheet: PanelContainer
+var _close_button: Button
+var _summary: Label
+var _bar: ProgressBar
+var _rail: VBoxContainer
+var _list: ItemList
+var _jump_menu: OptionButton
+var _scroll: ScrollContainer
+var _marker: Label
+var _title: Label
+var _detail: Label
+var _firmware_box: PanelContainer
+var _firmware_values: Label
+var _object_list: VBoxContainer
+var _form: VBoxContainer
+var _fields: BoxContainer
+var _source: OptionButton
+var _target: OptionButton
+var _primary: Button
+var _pause: Button
+var _feedback: Label
+var _previous: Button
+var _next: Button
+var _jump: Button
+
+
+func setup(game: Node3D, training: RefCounted) -> void:
+	_game = game
+	_training = training
+	if _launcher != null:
+		_launcher.disabled = _training == null
+		if opened():
+			_refresh(true)
+
+
+func _ready() -> void:
+	layer = 7
+	_launcher = _button(self, "装机手册 F5", toggle)
+	_launcher.name = "ManualLauncher"
+	_launcher.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_launcher.offset_left = -165
+	_launcher.offset_right = -20
+	# The work order occupies the bottom 120 px. Diagnostics occupy the upper-right corner.
+	_launcher.offset_top = -170
+	_launcher.offset_bottom = -132
+	_launcher.focus_mode = Control.FOCUS_NONE
+	_launcher.tooltip_text = "打开装机手册，查看步骤或开始训练"
+	_launcher.disabled = _training == null
+	_overlay = ColorRect.new()
+	_overlay.name = "ManualOverlay"
+	_overlay.color = Color(0.02, 0.06, 0.08, 0.76)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_overlay)
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_layout()
+	_overlay.hide()
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+	set_process(false)
+
+
+func opened() -> bool:
+	return _overlay != null and _overlay.visible
+
+
+func toggle() -> void:
+	if opened():
+		close()
+	elif _training != null and _overlay != null and visible:
+		_previous_mouse_mode = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_launcher.hide()
+		_overlay.show()
+		_refresh(true)
+		_scroll.scroll_vertical = 0
+		_focus_index()
+		set_process(true)
+		visibility_changed_for_game.emit(true)
+
+
+func close() -> void:
+	if not opened():
+		return
+	for menu in [_jump_menu, _source, _target]:
+		menu.get_popup().hide()
+	get_viewport().gui_release_focus()
+	_overlay.hide()
+	_launcher.show()
+	set_process(false)
+	Input.mouse_mode = _previous_mouse_mode
+	visibility_changed_for_game.emit(false)
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if _clock < 0.3 or _training == null:
+		return
+	_clock = 0.0
+	var active := bool(_training.active)
+	var current := int(_training.current_step()) if active else 0
+	if active != _active or current != _current:
+		_refresh(_page == _current or _current > Manual.STEPS.size() or active != _active)
+	elif _active and _page == _current and Manual.STEPS[_page - 1].kind == "action" and _fields.visible != bool(_training.can_act(_page)):
+		_refresh(false)
+	elif _fields.visible and _options != _training.options(_page):
+		_refresh(false)
+	elif _firmware_box.visible:
+		_firmware_values.text = _training.firmware_readout()
+
+
+func _build_layout() -> void:
+	_sheet = PanelContainer.new()
+	_sheet.name = "ManualSheet"
+	_overlay.add_child(_sheet)
+	_sheet.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_sheet.add_theme_stylebox_override(&"panel", HUD.box(HUD.INK, HUD.LINE, 8, Vector2(16, 12)))
+	var theme := Theme.new()
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", "WenQuanYi Micro Hei"])
+	theme.default_font = font
+	theme.default_font_size = 16
+	_sheet.theme = theme
+	_launcher.theme = theme
+	var column := _column(_sheet, 8)
+	var header := HBoxContainer.new()
+	column.add_child(header)
+	var heading := HUD.label(header, "装机手册", 27)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_summary = HUD.label(header, "", 15, HUD.MINT)
+	_close_button = _button(header, "关闭", close)
+	_close_button.name = "CloseManual"
+	_bar = ProgressBar.new()
+	_bar.show_percentage = false
+	_bar.max_value = Manual.STEPS.size()
+	_bar.custom_minimum_size.y = 3
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_theme_stylebox_override(&"background", HUD.box(HUD.LINE))
+	_bar.add_theme_stylebox_override(&"fill", HUD.box(HUD.MINT))
+	column.add_child(_bar)
+	_jump_menu = _option(column, "StepMenu")
+	_jump_menu.item_selected.connect(_select_index)
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override(&"separation", 16)
+	column.add_child(body)
+	_rail = _column(body, 8)
+	HUD.label(_rail, "步骤目录", 16, HUD.MUTED)
+	_list = ItemList.new()
+	_list.name = "StepIndex"
+	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_list.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_list.add_theme_stylebox_override(&"panel", HUD.box(HUD.INK, HUD.LINE, 4, Vector2(6, 6)))
+	_list.add_theme_stylebox_override(&"selected", HUD.box(HUD.SURFACE, HUD.MINT, 3))
+	_list.add_theme_stylebox_override(&"selected_focus", HUD.box(HUD.SURFACE, HUD.MINT, 3))
+	_list.add_theme_constant_override(&"v_separation", 8)
+	_list.add_theme_font_size_override(&"font_size", 15)
+	_list.item_selected.connect(_select_index)
+	_rail.add_child(_list)
+	for step: Dictionary in Manual.STEPS:
+		_list.add_item(str(step.title))
+		_jump_menu.add_item(str(step.title))
+	_scroll = ScrollContainer.new()
+	_scroll.name = "StepContent"
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	body.add_child(_scroll)
+	var page := _column(_scroll, 10)
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_marker = HUD.label(page, "", 15, HUD.AMBER)
+	_title = _wrapped_label(page, 24, HUD.PAPER)
+	_detail = _wrapped_label(page, 17, HUD.PAPER)
+	_detail.add_theme_constant_override(&"line_spacing", 3)
+	_firmware_box = PanelContainer.new()
+	_firmware_box.name = "FirmwareReadout"
+	_firmware_box.add_theme_stylebox_override(&"panel", HUD.box(HUD.SURFACE, HUD.LINE, 4, Vector2(12, 8)))
+	page.add_child(_firmware_box)
+	var readout := _column(_firmware_box, 4)
+	HUD.label(readout, "UEFI 硬件识别", 16, HUD.MINT)
+	_firmware_values = _wrapped_label(readout, 16, HUD.PAPER)
+	_form = _column(page, 8)
+	_fields = BoxContainer.new()
+	_fields.add_theme_constant_override(&"separation", 10)
+	_form.add_child(_fields)
+	_source = _field(_fields, "操作对象", "Source")
+	_target = _field(_fields, "目标位置", "Target")
+	_source.item_selected.connect(_choice_changed)
+	_target.item_selected.connect(_choice_changed)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override(&"separation", 8)
+	_form.add_child(actions)
+	_primary = _button(actions, "", _activate)
+	_primary.name = "StepAction"
+	_primary.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_primary.add_theme_stylebox_override(&"normal", HUD.box(HUD.MINT, Color.TRANSPARENT, 4, Vector2(16, 6)))
+	_primary.add_theme_stylebox_override(&"hover", HUD.box(Color("c1f4d9"), Color.TRANSPARENT, 4, Vector2(16, 6)))
+	_primary.add_theme_color_override(&"font_color", HUD.INK)
+	_primary.add_theme_color_override(&"font_hover_color", HUD.INK)
+	_pause = _button(actions, "暂停训练", _pause_training)
+	_pause.name = "PauseTraining"
+	_pause.tooltip_text = "保留已完成的操作，返回工作台自由装配"
+	_feedback = _wrapped_label(_form, 15, HUD.MINT)
+	_object_list = _column(page, 0)
+	var navigation := HBoxContainer.new()
+	navigation.add_theme_constant_override(&"separation", 8)
+	column.add_child(navigation)
+	_previous = _button(navigation, "上一步", _move.bind(-1))
+	_next = _button(navigation, "下一步", _move.bind(1))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	navigation.add_child(spacer)
+	_jump = _button(navigation, "回到当前步骤", _go_current)
+
+
+func _fit() -> void:
+	var viewport_size := get_viewport().get_visible_rect().size
+	var inset := 8.0 if viewport_size.x < 780 or viewport_size.y < 480 else 20.0
+	var frame := (viewport_size - Vector2.ONE * inset * 2.0).min(Vector2(1090, 718))
+	_sheet.offset_left = -frame.x * 0.5
+	_sheet.offset_top = -frame.y * 0.5
+	_sheet.offset_right = frame.x * 0.5
+	_sheet.offset_bottom = frame.y * 0.5
+	_rail.visible = frame.x >= 760
+	_rail.custom_minimum_size.x = clampf(frame.x * 0.28, 210, 290)
+	_jump_menu.visible = not _rail.visible
+	_fields.vertical = frame.x < 510
+	if opened():
+		_update_focus_order()
+
+
+func _refresh(follow_current: bool) -> void:
+	_active = bool(_training.active)
+	if _active:
+		_paused_here = false
+	_current = int(_training.current_step()) if _active else 0
+	var completed := 0
+	for index in Manual.STEPS.size():
+		var number := index + 1
+		var done := _active and bool(_training.step_done(number))
+		if done:
+			completed += 1
+		var status := "已完成 · " if done else ("当前 · " if number == _current else "")
+		var text := "%02d  %s%s" % [number, status, Manual.STEPS[index].title]
+		_list.set_item_text(index, text)
+		_list.set_item_tooltip(index, text)
+		_list.set_item_custom_fg_color(index, HUD.MINT if done else (HUD.AMBER if number == _current else HUD.PAPER))
+		_jump_menu.set_item_text(index, text)
+	_summary.text = "训练已暂停" if _paused_here else "浏览手册"
+	if _active:
+		_summary.text = "已完成 %d / %d" % [completed, Manual.STEPS.size()]
+	if _current > Manual.STEPS.size():
+		_summary.text = "训练完成 · %d / %d" % [completed, Manual.STEPS.size()]
+	_bar.value = completed
+	if follow_current and _active:
+		_page = clampi(_current, 1, Manual.STEPS.size())
+	_show_page()
+
+
+func _select_index(index: int) -> void:
+	if _page != index + 1:
+		_page = index + 1
+		_show_page()
+
+
+func _move(direction: int) -> void:
+	_select_index(clampi(_page + direction, 1, Manual.STEPS.size()) - 1)
+
+
+func _go_current() -> void:
+	_select_index(clampi(_current, 1, Manual.STEPS.size()) - 1)
+	_focus_index()
+
+
+func _focus_index() -> void:
+	if _rail.visible:
+		_list.grab_focus()
+	else:
+		_jump_menu.grab_focus()
+
+
+func _show_page() -> void:
+	var index := _page - 1
+	var step: Dictionary = Manual.STEPS[index]
+	var done := _active and bool(_training.step_done(_page))
+	var state := ""
+	if _active:
+		state = "  ·  已完成" if done else ("  ·  当前步骤" if _page == _current else "  ·  待进行")
+	var current := _active and _page == _current and not done
+	var action_ready: bool = current and step.kind == "action" and _training.can_act(_page)
+	var kind_label: String = KIND_LABEL[step.kind]
+	if current and step.kind == "action" and not action_ready:
+		kind_label = KIND_LABEL["live"]
+	_marker.text = "第 %02d 步  /  %02d    ·    %s%s" % [_page, Manual.STEPS.size(), kind_label, state]
+	_title.text = str(step.title)
+	_detail.text = str(step.detail)
+	_firmware_box.visible = _page == 53
+	if _firmware_box.visible:
+		_firmware_values.text = _training.firmware_readout()
+	if _page == 54:
+		_detail.text += "\n\n本步模拟系统安装、驱动部署、接口和负载检测。关机与按下机箱电源键会同步改变工作台主机的电源状态。"
+	_list.select(index)
+	_list.ensure_current_is_visible()
+	_jump_menu.select(index)
+	_previous.disabled = _page == 1
+	_next.disabled = _page == Manual.STEPS.size()
+	_jump.visible = _active and _current <= Manual.STEPS.size() and _page != _current
+	_update_objects(step.objects)
+	_feedback.hide()
+	_fields.visible = action_ready
+	_primary.visible = not _active or current
+	_pause.visible = _active
+	_primary.disabled = false
+	_options = {}
+	if not _active:
+		_primary.text = "继续训练" if _paused_here else "开始训练"
+		_primary.disabled = not _training.can_start()
+		if _primary.disabled:
+			_show_feedback("返回工作台，按机箱电源键关机后即可开始训练。", ERROR_COLOR)
+	elif _fields.visible:
+		_primary.text = "执行操作"
+		_options = _training.options(_page)
+		_fill_choices(_source, _options.sources, "请选择操作对象")
+		_fill_choices(_target, _options.targets, "请选择目标位置")
+		_choice_changed(-1)
+	elif current:
+		_primary.text = "定位并观察" if step.kind == "guide" else "前往工作台"
+	elif _current > Manual.STEPS.size() and _page == Manual.STEPS.size():
+		_show_feedback("全部步骤已完成。返回工作台后，长按 R 可重新装机。", HUD.MINT)
+	_form.visible = _primary.visible or _pause.visible or _feedback.visible
+	_scroll.scroll_vertical = 0
+	_update_focus_order()
+
+
+func _update_objects(ids: Array) -> void:
+	for child in _object_list.get_children():
+		_object_list.remove_child(child)
+		child.queue_free()
+	if ids.is_empty():
+		return
+	HUD.label(_object_list, "对象与位置", 16, HUD.AMBER)
+	for id: StringName in ids:
+		var object: Dictionary = Manual.OBJECTS[id]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 12)
+		_object_list.add_child(HSeparator.new())
+		_object_list.add_child(row)
+		var name_label := _wrapped_label(row, 16, HUD.PAPER)
+		name_label.text = str(object.label)
+		name_label.size_flags_stretch_ratio = 0.4
+		var location := _wrapped_label(row, 15, HUD.MUTED)
+		location.text = str(object.location)
+		location.size_flags_stretch_ratio = 0.6
+
+
+func _fill_choices(menu: OptionButton, values: Array, placeholder: String) -> void:
+	menu.clear()
+	menu.add_item(placeholder)
+	menu.set_item_disabled(0, true)
+	for value: Dictionary in values:
+		var index := menu.item_count
+		menu.add_item(str(value.label))
+		menu.set_item_metadata(index, StringName(value.id))
+	menu.select(0)
+
+
+func _choice_changed(_index: int) -> void:
+	_primary.disabled = not _training.can_act(_page) or _source.selected <= 0 or _target.selected <= 0
+	_update_focus_order()
+
+
+func _pause_training() -> void:
+	if _training.active:
+		_training.pause_training()
+		_paused_here = true
+	close()
+
+
+func _activate() -> void:
+	if not _active:
+		if _primary.disabled:
+			return
+		_training.start_training()
+		# Starting training may move the player from first person to the fixed precision camera.
+		if _training.active and _game != null and _game.get("fixed_view") == true:
+			_previous_mouse_mode = Input.MOUSE_MODE_VISIBLE
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_refresh(true)
+		_focus_index()
+		return
+	if _page != int(_training.current_step()):
+		_refresh(true)
+		return
+	if Manual.STEPS[_page - 1].kind != "action" or not _training.can_act(_page):
+		var number := _page
+		close()
+		live_step_requested.emit(number)
+		return
+	if _primary.disabled:
+		return
+	var source: StringName = _source.get_selected_metadata()
+	var target: StringName = _target.get_selected_metadata()
+	var number := _page
+	var result := str(_training.perform(number, source, target))
+	var advanced := bool(_training.step_done(number)) or int(_training.current_step()) != number
+	var changed: bool = advanced or _options != _training.options(number)
+	if changed:
+		_refresh(true)
+		if _fields.visible:
+			_source.grab_focus()
+		elif _primary.visible:
+			_primary.grab_focus()
+		else:
+			_focus_index()
+		if _page != number:
+			result = "第 %02d 步已完成。%s" % [number, result]
+	_form.show()
+	if _current > Manual.STEPS.size():
+		result += " 返回工作台后，长按 R 可重新装机。"
+	_show_feedback(result, HUD.MINT if changed else ERROR_COLOR)
+
+
+func _show_feedback(text: String, color: Color) -> void:
+	_feedback.text = text
+	_feedback.add_theme_color_override(&"font_color", color)
+	_feedback.visible = not text.is_empty()
+
+
+func _update_focus_order() -> void:
+	if _jump == null:
+		return
+	var controls: Array[Control] = []
+	for control in [_close_button, _list, _jump_menu, _source, _target, _primary, _pause, _previous, _next, _jump]:
+		if control.is_visible_in_tree() and (not control is BaseButton or not control.disabled):
+			controls.append(control)
+	for i in controls.size():
+		var control := controls[i]
+		control.focus_next = control.get_path_to(controls[(i + 1) % controls.size()])
+		control.focus_previous = control.get_path_to(controls[(i - 1 + controls.size()) % controls.size()])
+
+
+func _column(parent: Node, gap: int) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override(&"separation", gap)
+	parent.add_child(column)
+	return column
+
+
+func _wrapped_label(parent: Control, pixels: int, color: Color) -> Label:
+	var label := HUD.label(parent, "", pixels, color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return label
+
+
+func _button(parent: Node, caption: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size.y = 36
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	HUD.style_button(button)
+	button.add_theme_font_size_override(&"font_size", 16)
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _option(parent: Control, node_name: String) -> OptionButton:
+	var menu := OptionButton.new()
+	menu.name = node_name
+	menu.fit_to_longest_item = false
+	menu.clip_text = true
+	menu.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	menu.custom_minimum_size.y = 36
+	menu.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	HUD.style_button(menu)
+	menu.add_theme_font_size_override(&"font_size", 16)
+	parent.add_child(menu)
+	return menu
+
+
+func _field(parent: Control, caption: String, node_name: String) -> OptionButton:
+	var field := _column(parent, 4)
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	HUD.label(field, caption, 15, HUD.MUTED)
+	return _option(field, node_name)

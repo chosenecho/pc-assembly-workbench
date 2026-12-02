@@ -1,0 +1,9 @@
+# Local editor state and task-center workspaces
+.godot/
+/.agents/
+/.worktrees/
+__pycache__/
+*.blend1
+
+# Distribution archives are built from the project and bundled runtime.
+/release/*.zip

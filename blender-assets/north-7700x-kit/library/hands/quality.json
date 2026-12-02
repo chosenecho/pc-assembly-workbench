@@ -1,0 +1,390 @@
+{
+  "blender": "4.5.17 LTS",
+  "scene_unit_metres": 1.0,
+  "blend_md5": "cb6d82f33ae445eb7e88f9fdf9286d6c",
+  "assets": [
+    {
+      "id": "service-glove-r",
+      "blender_xyz_bounds_mm": [
+        [
+          -78.91,
+          42.41
+        ],
+        [
+          -32.0,
+          168.37
+        ],
+        [
+          -22.47,
+          15.13
+        ]
+      ],
+      "editable_objects": 25,
+      "glb_nodes": 41,
+      "triangles": 11900,
+      "embedded_images": 1,
+      "md5": "c9e3062dce43da020ab45f2b86c8a66e",
+      "representative_mesh_audit": {
+        "verdict": "pass",
+        "checked": [
+          "Tailored_shell"
+        ],
+        "totals": {
+          "objects": 1,
+          "tris": 11900,
+          "boundary_edges": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "loose_verts": 0,
+          "self_intersections": 0,
+          "normals_inverted": 0,
+          "out_of_bounds": 0,
+          "empty_objects": 0,
+          "loose_edges": 0,
+          "normals_unknown": 0,
+          "normals_checked": 1,
+          "normals_multi_shell": 0,
+          "analysis_incomplete": 0
+        },
+        "reason": ""
+      },
+      "roundtrip_bounds_max_error_mm": 0.0046
+    },
+    {
+      "id": "service-glove-l",
+      "blender_xyz_bounds_mm": [
+        [
+          -42.39,
+          78.91
+        ],
+        [
+          -31.99,
+          168.37
+        ],
+        [
+          -22.49,
+          15.13
+        ]
+      ],
+      "editable_objects": 25,
+      "glb_nodes": 41,
+      "triangles": 11900,
+      "embedded_images": 1,
+      "md5": "e6d806ad650c4a50fb463819a122fab2",
+      "representative_mesh_audit": {
+        "verdict": "pass",
+        "checked": [
+          "Tailored_shell"
+        ],
+        "totals": {
+          "objects": 1,
+          "tris": 11900,
+          "boundary_edges": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "loose_verts": 0,
+          "self_intersections": 0,
+          "normals_inverted": 0,
+          "out_of_bounds": 0,
+          "empty_objects": 0,
+          "loose_edges": 0,
+          "normals_unknown": 0,
+          "normals_checked": 1,
+          "normals_multi_shell": 0,
+          "analysis_incomplete": 0
+        },
+        "reason": ""
+      },
+      "roundtrip_bounds_max_error_mm": 0.0047
+    },
+    {
+      "id": "post-monitor-24",
+      "blender_xyz_bounds_mm": [
+        [
+          -270.5,
+          270.5
+        ],
+        [
+          -30.75,
+          3.95
+        ],
+        [
+          -150.0,
+          172.0
+        ]
+      ],
+      "editable_objects": 59,
+      "glb_nodes": 19,
+      "triangles": 8573,
+      "embedded_images": 1,
+      "md5": "599de1ca314063d94f655115eb0a4fe7",
+      "representative_mesh_audit": {
+        "verdict": "pass",
+        "checked": [
+          "Rear_shell",
+          "HDMI_bezel"
+        ],
+        "totals": {
+          "objects": 2,
+          "tris": 60,
+          "boundary_edges": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "loose_verts": 0,
+          "self_intersections": 0,
+          "normals_inverted": 0,
+          "out_of_bounds": 0,
+          "empty_objects": 0,
+          "loose_edges": 0,
+          "normals_unknown": 0,
+          "normals_checked": 2,
+          "normals_multi_shell": 0,
+          "analysis_incomplete": 0
+        },
+        "reason": ""
+      },
+      "roundtrip_bounds_max_error_mm": 0.005
+    },
+    {
+      "id": "post-monitor-stand",
+      "blender_xyz_bounds_mm": [
+        [
+          -120.69,
+          120.69
+        ],
+        [
+          -82.0,
+          73.0
+        ],
+        [
+          0.0,
+          349.0
+        ]
+      ],
+      "editable_objects": 16,
+      "glb_nodes": 13,
+      "triangles": 2760,
+      "embedded_images": 0,
+      "md5": "ab8ef77b1c7d3038a697f79a8da6a8ec",
+      "representative_mesh_audit": {
+        "verdict": "pass",
+        "checked": [
+          "Tapered_pedestal",
+          "VESA_head"
+        ],
+        "totals": {
+          "objects": 2,
+          "tris": 32,
+          "boundary_edges": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "loose_verts": 0,
+          "self_intersections": 0,
+          "normals_inverted": 0,
+          "out_of_bounds": 0,
+          "empty_objects": 0,
+          "loose_edges": 0,
+          "normals_unknown": 0,
+          "normals_checked": 2,
+          "normals_multi_shell": 0,
+          "analysis_incomplete": 0
+        },
+        "reason": ""
+      },
+      "roundtrip_bounds_max_error_mm": 0.0002
+    },
+    {
+      "id": "bench-keyboard-65",
+      "blender_xyz_bounds_mm": [
+        [
+          -158.0,
+          158.0
+        ],
+        [
+          -53.87,
+          53.87
+        ],
+        [
+          0.0,
+          20.83
+        ]
+      ],
+      "editable_objects": 15,
+      "glb_nodes": 12,
+      "triangles": 8204,
+      "embedded_images": 1,
+      "md5": "0e45fc3bac19654d7d3acc997583a37e",
+      "representative_mesh_audit": {
+        "verdict": "pass",
+        "checked": [
+          "Keycap_row_1",
+          "Keycap_row_3"
+        ],
+        "totals": {
+          "objects": 2,
+          "tris": 2668,
+          "boundary_edges": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "loose_verts": 0,
+          "self_intersections": 0,
+          "normals_inverted": 0,
+          "out_of_bounds": 0,
+          "empty_objects": 0,
+          "loose_edges": 0,
+          "normals_unknown": 0,
+          "normals_checked": 2,
+          "normals_multi_shell": 2,
+          "analysis_incomplete": 0
+        },
+        "reason": ""
+      },
+      "roundtrip_bounds_max_error_mm": 0.0
+    },
+    {
+      "id": "bench-optical-mouse",
+      "blender_xyz_bounds_mm": [
+        [
+          -32.2,
+          32.2
+        ],
+        [
+          -57.5,
+          57.5
+        ],
+        [
+          0.0,
+          38.78
+        ]
+      ],
+      "editable_objects": 32,
+      "glb_nodes": 13,
+      "triangles": 6876,
+      "embedded_images": 0,
+      "md5": "f7c20b8cf5dfbe4634d5409b0d2699de",
+      "representative_mesh_audit": {
+        "verdict": "pass",
+        "checked": [
+          "Ergonomic_upper",
+          "Lower_chassis"
+        ],
+        "totals": {
+          "objects": 2,
+          "tris": 1144,
+          "boundary_edges": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "loose_verts": 0,
+          "self_intersections": 0,
+          "normals_inverted": 0,
+          "out_of_bounds": 0,
+          "empty_objects": 0,
+          "loose_edges": 0,
+          "normals_unknown": 0,
+          "normals_checked": 2,
+          "normals_multi_shell": 0,
+          "analysis_incomplete": 0
+        },
+        "reason": ""
+      },
+      "roundtrip_bounds_max_error_mm": 0.0005
+    },
+    {
+      "id": "hdmi-a-bench-cable",
+      "blender_xyz_bounds_mm": [
+        [
+          -248.1,
+          248.1
+        ],
+        [
+          -89.1,
+          89.1
+        ],
+        [
+          0.0,
+          13.75
+        ]
+      ],
+      "editable_objects": 70,
+      "glb_nodes": 34,
+      "triangles": 7374,
+      "embedded_images": 0,
+      "md5": "60d222403b4dd77e1497cffbe01274b9",
+      "representative_mesh_audit": {
+        "verdict": "pass",
+        "checked": [
+          "Cable_jacket",
+          "Source_keyed_shield",
+          "Display_keyed_shield"
+        ],
+        "totals": {
+          "objects": 3,
+          "tris": 3576,
+          "boundary_edges": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "loose_verts": 0,
+          "self_intersections": 0,
+          "normals_inverted": 0,
+          "out_of_bounds": 0,
+          "empty_objects": 0,
+          "loose_edges": 0,
+          "normals_unknown": 0,
+          "normals_checked": 3,
+          "normals_multi_shell": 0,
+          "analysis_incomplete": 0
+        },
+        "reason": ""
+      },
+      "roundtrip_bounds_max_error_mm": 0.0012
+    },
+    {
+      "id": "usb-install-media",
+      "blender_xyz_bounds_mm": [
+        [
+          -7.9,
+          7.9
+        ],
+        [
+          -26.4,
+          26.4
+        ],
+        [
+          0.0,
+          10.49
+        ]
+      ],
+      "editable_objects": 27,
+      "glb_nodes": 17,
+      "triangles": 4049,
+      "embedded_images": 0,
+      "md5": "dcea488b653d03a3631b2b81f5a94f57",
+      "representative_mesh_audit": {
+        "verdict": "pass",
+        "checked": [
+          "Type_A_shield",
+          "Lanyard_eye"
+        ],
+        "totals": {
+          "objects": 2,
+          "tris": 332,
+          "boundary_edges": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "loose_verts": 0,
+          "self_intersections": 0,
+          "normals_inverted": 0,
+          "out_of_bounds": 0,
+          "empty_objects": 0,
+          "loose_edges": 0,
+          "normals_unknown": 0,
+          "normals_checked": 2,
+          "normals_multi_shell": 0,
+          "analysis_incomplete": 0
+        },
+        "reason": ""
+      },
+      "roundtrip_bounds_max_error_mm": 0.0
+    }
+  ]
+}

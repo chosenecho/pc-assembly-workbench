@@ -1,0 +1,165 @@
+{
+  "assets": [
+    {
+      "id": "am5-backplate",
+      "name": "AM5 插槽背板",
+      "file": "parts/am5-backplate.glb",
+      "use": "留在主板背面，四个螺套朝向主板；拆原厂塑料轨时保留背板。",
+      "basis": "AM5 散热器四孔按 54 × 90 mm 布置；现有主板示意轨位于 ±37 mm，新轨定位为 ±45 mm。 中央窗口、冲压筋与绝缘层为拆装示意。"
+    },
+    {
+      "id": "am5-stock-rail-upper",
+      "name": "AM5 原厂塑料轨 · 上",
+      "file": "parts/am5-stock-rail-upper.glb",
+      "use": "原点置于两孔中点，突出挂耳朝插槽外侧。卸下本轨两颗螺丝后提起。",
+      "basis": "AM5 散热器四孔按 54 × 90 mm 布置；现有主板示意轨位于 ±37 mm，新轨定位为 ±45 mm。"
+    },
+    {
+      "id": "am5-stock-rail-lower",
+      "name": "AM5 原厂塑料轨 · 下",
+      "file": "parts/am5-stock-rail-lower.glb",
+      "use": "原点置于两孔中点，突出挂耳朝插槽外侧。卸下本轨两颗螺丝后提起。",
+      "basis": "AM5 散热器四孔按 54 × 90 mm 布置；现有主板示意轨位于 ±37 mm，新轨定位为 ±45 mm。"
+    },
+    {
+      "id": "am5-stock-rail-screw",
+      "name": "原厂轨固定螺丝",
+      "file": "parts/am5-stock-rail-screw.glb",
+      "use": "每轨两颗，共四颗。十字槽朝上，原点在螺纹尖端。",
+      "basis": "AM5 散热器四孔按 54 × 90 mm 布置；现有主板示意轨位于 ±37 mm，新轨定位为 ±45 mm。 螺纹与头型为视觉近似。"
+    },
+    {
+      "id": "am5-load-frame",
+      "name": "AM5 金属压框",
+      "file": "parts/am5-load-frame.glb",
+      "use": "原点位于上边铰轴中点，可绕局部 X 轴翻起。压舌对着压杆凸轮。",
+      "basis": "按现有 Ryzen 7 7700X 的 40 mm 封装和主板 51 × 49 mm 压框包络取形，活动面与轴位为项目示意。"
+    },
+    {
+      "id": "am5-actuation-lever",
+      "name": "AM5 压杆",
+      "file": "parts/am5-actuation-lever.glb",
+      "use": "短横杆与压框下边凸舌相接。相对压框铰轴，压杆枢轴取 X +11.3、Y −47.5 mm；长柄沿 +Y 贴右侧，绕 X 开合。",
+      "basis": "按现有 Ryzen 7 7700X 的 40 mm 封装和主板 51 × 49 mm 压框包络取形，活动面与轴位为项目示意。"
+    },
+    {
+      "id": "am5-socket-protector",
+      "name": "AM5 插槽保护盖",
+      "file": "parts/am5-socket-protector.glb",
+      "use": "有筋面向上，三角标记与插槽一角对齐；松脱时从边缘凸耳拿起。",
+      "basis": "按现有 Ryzen 7 7700X 的 40 mm 封装和主板 51 × 49 mm 压框包络取形，活动面与轴位为项目示意。 保留与压框对应的定位卡脚。"
+    },
+    {
+      "id": "secufirm2-bridge-upper",
+      "name": "SecuFirm2 安装桥 · 上",
+      "file": "parts/secufirm2-bridge-upper.glb",
+      "use": "原点在两端通孔连线中心，凸起螺柱朝向 CPU 中心，隔柱托住两端。",
+      "basis": "两端通孔中心相距 54 mm。成对桥安在主板纵向 ±45 mm，靠内的螺柱对齐旧 NH-D15S 资产 72 mm 弹簧螺丝中心距；板形为项目适配。"
+    },
+    {
+      "id": "secufirm2-bridge-lower",
+      "name": "SecuFirm2 安装桥 · 下",
+      "file": "parts/secufirm2-bridge-lower.glb",
+      "use": "原点在两端通孔连线中心，凸起螺柱朝向 CPU 中心，隔柱托住两端。",
+      "basis": "两端通孔中心相距 54 mm。成对桥安在主板纵向 ±45 mm，靠内的螺柱对齐旧 NH-D15S 资产 72 mm 弹簧螺丝中心距；板形为项目适配。"
+    },
+    {
+      "id": "secufirm2-spacer",
+      "name": "SecuFirm2 灰色隔柱",
+      "file": "parts/secufirm2-spacer.glb",
+      "use": "四只同件分别套在背板四孔上，平面承托钢桥，长螺丝穿过中孔。",
+      "basis": "灰色 AMD 间隔套按装机模型近似，内孔 4.4 mm，高 11 mm。"
+    },
+    {
+      "id": "secufirm2-long-screw",
+      "name": "SecuFirm2 长固定螺丝",
+      "file": "parts/secufirm2-long-screw.glb",
+      "use": "每桥两颗，穿过桥和灰色隔柱拧入原装背板。原点为螺尖。",
+      "basis": "两端通孔中心相距 54 mm。成对桥安在主板纵向 ±45 mm，靠内的螺柱对齐旧 NH-D15S 资产 72 mm 弹簧螺丝中心距；板形为项目适配。 杆长 18 mm，螺纹为视觉近似。"
+    },
+    {
+      "id": "secufirm2-spring-seat",
+      "name": "SecuFirm2 弹簧压紧螺丝座",
+      "file": "parts/secufirm2-spring-seat.glb",
+      "use": "冷头横梁两端各一套，螺套朝下与桥柱同轴，交替旋紧。",
+      "basis": "两端通孔中心相距 54 mm。成对桥安在主板纵向 ±45 mm，靠内的螺柱对齐旧 NH-D15S 资产 72 mm 弹簧螺丝中心距；板形为项目适配。 弹簧、螺座和限位盘为同一可取用总成。"
+    },
+    {
+      "id": "m2-shield-slot-1",
+      "name": "M.2 散热盖 · M2_1",
+      "file": "parts/m2-shield-slot-1.glb",
+      "use": "用于主板第 1 槽；预松两端防脱钉，连盖一同向上取下，导热面在背面。",
+      "basis": "116 × 23 × 6.7 mm。宽 23 mm；沿用现有 MSI B650 主板对应槽位散热盖包络，盖体细节、防脱结构与孔位为项目示意。"
+    },
+    {
+      "id": "m2-shield-slot-2",
+      "name": "M.2 散热盖 · M2_2",
+      "file": "parts/m2-shield-slot-2.glb",
+      "use": "用于主板第 2 槽；预松两端防脱钉，连盖一同向上取下，导热面在背面。",
+      "basis": "108 × 23 × 6.7 mm。宽 23 mm；沿用现有 MSI B650 主板对应槽位散热盖包络，盖体细节、防脱结构与孔位为项目示意。"
+    },
+    {
+      "id": "m2-shield-slot-3",
+      "name": "M.2 散热盖 · M2_3",
+      "file": "parts/m2-shield-slot-3.glb",
+      "use": "用于主板第 3 槽；预松两端防脱钉，连盖一同向上取下，导热面在背面。",
+      "basis": "96 × 23 × 6.7 mm。宽 23 mm；沿用现有 MSI B650 主板对应槽位散热盖包络，盖体细节、防脱结构与孔位为项目示意。"
+    },
+    {
+      "id": "m2-shield-captive-screw",
+      "name": "M.2 盖防脱螺钉",
+      "file": "parts/m2-shield-captive-screw.glb",
+      "use": "每盖两颗，松开后由细颈和挡圈留在盖上；原点在螺尖，局部 Z 为旋转轴。",
+      "basis": "依现有 23 mm 宽的 M.2 盖设置头部和防脱细颈，外观为示意。"
+    },
+    {
+      "id": "m2-2280-thermal-pad",
+      "name": "M.2 2280 导热垫",
+      "file": "parts/m2-2280-thermal-pad.glb",
+      "use": "贴于散热盖底面，覆盖 SSD 发热件。离型膜是独立件。",
+      "basis": "现有 990 PRO 2280 的 80 × 22 mm 外廓；采用 72 × 18.8 × 1 mm 示意垫。"
+    },
+    {
+      "id": "m2-thermal-pad-liner",
+      "name": "M.2 导热垫离型膜",
+      "file": "parts/m2-thermal-pad-liner.glb",
+      "use": "覆盖导热垫；蓝色拉耳位于 +X 端，沿长度揭起。原点为平直膜面的中心。",
+      "basis": "与本组 72 × 18.8 mm 导热垫匹配。膜厚与上翘拉耳为 VR 可见性近似。"
+    },
+    {
+      "id": "m2-ez-rotary-latch",
+      "name": "M.2 免工具旋扣",
+      "file": "parts/m2-ez-rotary-latch.glb",
+      "use": "短舌转开后放低 SSD，绕局部 Z 轴转回，使舌尖压住半圆缺口。原点在旋轴底面。",
+      "basis": "参照 MSI EZ M.2 Clip 操作与 2280 尾部半圆缺口；高度与指拨造型为示意。"
+    },
+    {
+      "id": "ddr5-dimm-latch",
+      "name": "DDR5 DIMM 弹出卡扣",
+      "file": "parts/ddr5-dimm-latch.glb",
+      "use": "插槽端部件。原点在横向转轴，绕局部 X 向外翻；底部顶脚抬起内存。对面实例绕 Z 转 180°。",
+      "basis": "参照原有 DIMM 槽宽 6.2 mm，卡扣转轴、下顶脚与上锁舌按近距操作示意。"
+    },
+    {
+      "id": "pcie-x16-release-latch",
+      "name": "PCIe x16 显卡释放卡扣",
+      "file": "parts/pcie-x16-release-latch.glb",
+      "use": "卡尾沿 −X 侧落入凹口。按下 +X 侧有纹拨片，卡扣绕局部 Y 轴打开。",
+      "basis": "参照主板 PCI_E1 槽宽 8 mm，鸭尾、枢轴和拇指接触面为操作示意。"
+    },
+    {
+      "id": "tower-fan-wire-left",
+      "name": "塔扇钢丝扣 · 左",
+      "file": "parts/tower-fan-wire-left.glb",
+      "use": "上、下端脚分别挂入同一侧风扇耳孔，中部拉环向散热鳍片侧扣合。原点在上下端脚中点。",
+      "basis": "以旧 NH-D15S 中央风扇两端挂耳相距 92 mm、现有钢丝扣深约 31 mm 为参照。按安装姿态建模，钢丝走向和线径为项目近似。"
+    },
+    {
+      "id": "tower-fan-wire-right",
+      "name": "塔扇钢丝扣 · 右",
+      "file": "parts/tower-fan-wire-right.glb",
+      "use": "上、下端脚分别挂入同一侧风扇耳孔，中部拉环向散热鳍片侧扣合。原点在上下端脚中点。",
+      "basis": "以旧 NH-D15S 中央风扇两端挂耳相距 92 mm、现有钢丝扣深约 31 mm 为参照。按安装姿态建模，钢丝走向和线径为项目近似。"
+    }
+  ]
+}

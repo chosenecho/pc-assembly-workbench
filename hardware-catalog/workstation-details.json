@@ -1,0 +1,312 @@
+{
+  "verified_on": "2026-11-30",
+  "records": [
+    {
+      "id": "asrock-rack-w890-ws",
+      "category": "motherboard",
+      "name": "ASRock Rack W890 WS",
+      "manufacturer": "ASRock Rack",
+      "url": "https://download.asrock.com/Manual/W890%20WS.pdf",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "parameters": {
+        "chipset": "W890",
+        "form_factor": "CEB-like",
+        "memory_slots": 8,
+        "memory_channel_conditions": [
+          {
+            "cpu_family": "Xeon 630",
+            "channels": 4
+          }
+        ],
+        "manufacturer_socket_label": "Socket E2 / LGA4710",
+        "network": [
+          "2 × 10GbE",
+          "2 × 1GbE"
+        ],
+        "memory_type": "DDR5 RDIMM / 3DS RDIMM / MRDIMM",
+        "memory_type_conditions": [
+          {
+            "memory_type": "MRDIMM",
+            "cpu_families": [
+              "Xeon 670",
+              "Xeon 690"
+            ]
+          }
+        ]
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "vendor_axis_1": 304.8,
+          "vendor_axis_2": 276.9
+        },
+        "dimensions_scope": "motherboard_pcb",
+        "manual_url": "https://download.asrock.com/Manual/W890%20WS.pdf"
+      }
+    },
+    {
+      "id": "supermicro-x14sra-f",
+      "category": "motherboard",
+      "name": "Supermicro X14SRA-F",
+      "manufacturer": "Supermicro",
+      "url": "https://www.supermicro.com/en/products/motherboard/x14sra-f",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "parameters": {
+        "chipset": "W890",
+        "form_factor": "ATX",
+        "memory_slots": 8,
+        "memory_channels": 4,
+        "network": [
+          "2 × 1GbE"
+        ],
+        "manufacturer_socket_label": "Socket E2 / LGA4710-2"
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "vendor_axis_1": 304.8,
+          "vendor_axis_2": 243.84
+        },
+        "dimensions_scope": "motherboard_pcb",
+        "gallery_url": "https://www.supermicro.com/en/products/motherboard/x14sra-f"
+      }
+    },
+    {
+      "id": "supermicro-x14sra-t",
+      "category": "motherboard",
+      "name": "Supermicro X14SRA-T",
+      "manufacturer": "Supermicro",
+      "url": "https://www.supermicro.com/en/products/motherboard/x14sra-t",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "parameters": {
+        "chipset": "W890",
+        "form_factor": "ATX",
+        "memory_slots": 8,
+        "memory_channels": 4,
+        "network": [
+          "1 × 1GbE",
+          "1 × 10GbE"
+        ],
+        "manufacturer_socket_label": "Socket E2 / LGA4710-2"
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "vendor_axis_1": 304.8,
+          "vendor_axis_2": 243.84
+        },
+        "dimensions_scope": "motherboard_pcb",
+        "gallery_url": "https://www.supermicro.com/en/products/motherboard/x14sra-t"
+      }
+    },
+    {
+      "id": "gigabyte-mw94-rp0-rev-1x",
+      "category": "motherboard",
+      "name": "GIGABYTE MW94-RP0 rev. 1.x",
+      "manufacturer": "GIGABYTE",
+      "url": "https://www.gigabyte.com/dk/Enterprise/Server-Motherboard/MW94-RP0-rev-1x",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "parameters": {
+        "chipset": "W890",
+        "form_factor": "E-ATX",
+        "memory_slots": 8,
+        "memory_channels": 8,
+        "network": [
+          "2 × 10GbE"
+        ],
+        "evidence": "manufacturer_page_search_index",
+        "memory_channel_conditions": [
+          {
+            "cpu_family": "Xeon 630",
+            "channels": 4,
+            "max_dimms": 4
+          }
+        ]
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "vendor_axis_1": 304.8,
+          "vendor_axis_2": 330.2
+        },
+        "dimensions_scope": "motherboard_pcb",
+        "gallery_url": "https://www.gigabyte.com/dk/Enterprise/Server-Motherboard/MW94-RP0-rev-1x"
+      }
+    },
+    {
+      "id": "gigabyte-mw54-hp0-rev-1x",
+      "category": "motherboard",
+      "name": "GIGABYTE MW54-HP0 rev. 1.x",
+      "manufacturer": "GIGABYTE",
+      "url": "https://www.gigabyte.com/au/Enterprise/Server-Motherboard/MW54-HP0-rev-1x",
+      "socket": "LGA4710",
+      "platform_id": "intel.lga4710.w890",
+      "parameters": {
+        "chipset": "W890",
+        "form_factor": "ATX",
+        "memory_slots": 8,
+        "memory_channels": 4,
+        "network": [
+          "2 × 2.5GbE"
+        ],
+        "evidence": "manufacturer_page_search_index"
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "vendor_axis_1": 304.8,
+          "vendor_axis_2": 244
+        },
+        "dimensions_scope": "motherboard_pcb",
+        "gallery_url": "https://www.gigabyte.com/au/Enterprise/Server-Motherboard/MW54-HP0-rev-1x"
+      }
+    },
+    {
+      "id": "asus-pro-ws-trx50-sage-wifi-a",
+      "category": "motherboard",
+      "name": "ASUS Pro WS TRX50-SAGE WIFI A",
+      "manufacturer": "ASUS",
+      "url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-trx50-sage-wifi-a/techspec/",
+      "socket": "STR5",
+      "platform_id": "amd.str5.trx50-wrx90",
+      "parameters": {
+        "chipset": "TRX50",
+        "form_factor": "CEB",
+        "memory_slots": 4,
+        "memory_type": "DDR5 ECC RDIMM",
+        "wifi": "Wi-Fi 7"
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "vendor_axis_1": 305,
+          "vendor_axis_2": 280
+        },
+        "dimensions_scope": "motherboard_pcb",
+        "gallery_url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-trx50-sage-wifi-a/techspec/"
+      }
+    },
+    {
+      "id": "asrock-trx50-ws",
+      "category": "motherboard",
+      "name": "ASRock TRX50 WS",
+      "manufacturer": "ASRock",
+      "url": "https://download.asrock.com/Manual/TRX50%20WS.pdf",
+      "socket": "STR5",
+      "platform_id": "amd.str5.trx50-wrx90",
+      "parameters": {
+        "chipset": "TRX50",
+        "form_factor": "E-ATX",
+        "memory_slots": 4,
+        "memory_channels": 4,
+        "memory_type": "DDR5 ECC RDIMM / RDIMM-3DS",
+        "memory_capacity_max_tb": 1
+      },
+      "appearance": {
+        "manual_url": "https://download.asrock.com/Manual/TRX50%20WS.pdf"
+      }
+    },
+    {
+      "id": "asus-pro-ws-w790e-sage-se",
+      "category": "motherboard",
+      "name": "ASUS Pro WS W790E-SAGE SE",
+      "manufacturer": "ASUS",
+      "url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-w790e-sage-se/techspec/",
+      "socket": "LGA4677",
+      "platform_id": "intel.lga4677.w790",
+      "parameters": {
+        "chipset": "W790",
+        "form_factor": "EEB",
+        "memory_slots": 8,
+        "memory_type": "DDR5 ECC RDIMM",
+        "memory_capacity_max_gb": 2048
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "vendor_axis_1": 305,
+          "vendor_axis_2": 330
+        },
+        "dimensions_scope": "motherboard_pcb",
+        "gallery_url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-w790e-sage-se/techspec/"
+      }
+    },
+    {
+      "id": "asus-pro-ws-w880-ace-se",
+      "category": "motherboard",
+      "name": "ASUS Pro WS W880-ACE SE",
+      "manufacturer": "ASUS",
+      "url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-w880-ace-se/techspec/",
+      "socket": "LGA1851",
+      "platform_id": "intel.lga1851.800",
+      "parameters": {
+        "chipset": "W880",
+        "form_factor": "ATX",
+        "memory_slots": 4,
+        "memory_capacity_max_gb": 256,
+        "network": [
+          "2 × 2.5GbE",
+          "1 × 1GbE management"
+        ]
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "vendor_axis_1": 305,
+          "vendor_axis_2": 244
+        },
+        "dimensions_scope": "motherboard_pcb",
+        "gallery_url": "https://www.asus.com/motherboards-components/motherboards/workstation/pro-ws-w880-ace-se/techspec/"
+      }
+    },
+    {
+      "id": "supermicro-x14sae",
+      "category": "motherboard",
+      "name": "Supermicro X14SAE",
+      "manufacturer": "Supermicro",
+      "url": "https://www.supermicro.com/en/products/motherboard/x14sae",
+      "socket": "LGA1851",
+      "platform_id": "intel.lga1851.800",
+      "parameters": {
+        "chipset": "W880",
+        "form_factor": "ATX",
+        "memory_slots": 4,
+        "memory_capacity_max_gb": 256,
+        "memory_type": "DDR5 ECC or non-ECC UDIMM / CUDIMM",
+        "network": [
+          "1 × 2.5GbE",
+          "1 × 1GbE"
+        ]
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "vendor_axis_1": 305,
+          "vendor_axis_2": 244
+        },
+        "dimensions_scope": "motherboard_pcb",
+        "gallery_url": "https://www.supermicro.com/en/products/motherboard/x14sae"
+      }
+    },
+    {
+      "id": "asrock-wrx90-ws-evo",
+      "category": "motherboard",
+      "name": "ASRock WRX90 WS EVO",
+      "manufacturer": "ASRock",
+      "url": "https://download.asrock.com/Manual/WRX90%20WS%20EVO.pdf#page=6",
+      "socket": "STR5",
+      "platform_id": "amd.str5.trx50-wrx90",
+      "parameters": {
+        "chipset": "WRX90",
+        "form_factor": "EEB",
+        "memory_slots": 8,
+        "memory_channels": 8,
+        "memory_type": "DDR5 ECC RDIMM / 3DS RDIMM",
+        "memory_capacity_max_tb": 2,
+        "physical_pcie_5_x16_slots": 7,
+        "network": [
+          "2 × 10GbE",
+          "dedicated IPMI"
+        ]
+      },
+      "appearance": {
+        "manual_url": "https://download.asrock.com/Manual/WRX90%20WS%20EVO.pdf#page=6"
+      }
+    }
+  ]
+}

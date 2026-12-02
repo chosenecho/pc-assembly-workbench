@@ -1,0 +1,13 @@
+# 厂商硬件规格与图源
+
+2026-11-30 核验。目录含 14 款产品，十类必选硬件及有线网卡、声卡、外置光驱、有线鼠标各一款。每条记录的 `sources` 标出厂商页面或数据表、对应章节和支持的字段。此批次按类别抽样，产品与 SKU 的区域范围以各来源为准。
+
+- **内存**　Kingston FURY Beast DDR4 与 DDR5 均采用单条带散热片模组的尺寸。DDR5 样本 `KF560C36BBEK2-32` 在 Kingston 零件查询中列为停产。 [DDR4 数据表](https://www.kingston.com/datasheets/KF432C16BBK2_16.pdf) · [DDR5 数据表](https://www.kingston.com/datasheets/KF560C36BBEK2-32.pdf) · [DDR5 零件查询](https://www.kingston.com/en/memory/search/discontinuedmodels?partid=KF560C36BBEK2-32)
+- **存储**　Samsung 870 EVO SATA 1 TB、990 PRO NVMe 1 TB（无散热器）和 Seagate BarraCuda 3.5 英寸 2 TB。Samsung 的 W × H × D 按部件外形映射为 `length`、`width`、`thickness`，HDD 保留 Seagate 所列最大外廓。 [870 EVO](https://www.samsung.com/sec/support/model/MZ-77E1T0BW/) · [990 PRO](https://www.samsung.com/sec/support/model/MZ-V9P1T0BW/) · [BarraCuda 数据表](https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/barracuda-3-5/3-5-barracudaDS2131-3-US2501-en_US.pdf)
+- **散热**　Noctua NH-D15 chromax.black 的尺寸按标准风扇位置记录，另列仅散热塔尺寸。ARCTIC Liquid Freezer III 240 黑色版分列裸冷排 38 mm 与含风扇、计入图纸外廓的 66 mm 厚度。Noctua NF-A12x25 PWM chromax.black.swap 采用方框风扇本体尺寸。 [NH-D15 数据表](https://cdn.noctua.at/media/noctua_nh-d15_chromax.black_infosheet_en_web.pdf) · [Liquid Freezer III 240 图纸](https://support.arctic.de/products/liquid-freezer-iii-240/techdocs/Liquid%20Freezer%20III%20240%20-%202D%20Drawing.pdf) · [NF-A12x25 数据表](https://cdn.noctua.at/media/noctua_nf-a12x25_pwm_chromax.black.swap_infosheet_en_web.pdf)
+- **机箱与电源**　Fractal North Charcoal Black 为网孔侧板 SKU `FD-C-NOR1C-01`，Corsair RM850x 为 2024 年北美 SKU `CP-9020270-NA`。 [Fractal North](https://www.fractal-design.com/products/cases/north-series/north/north-charcoal-black/) · [Corsair RM850x](https://www.corsair.com/us/en/p/psu/cp-9020270-na/rmx-series-rm850x-fully-modular-power-supply-cp-9020270-na) · [Corsair 尺寸指南](https://www.corsair.com/us/en/explorer/diy-builder/power-supply-units/corsair-rmx-series/)
+- **可选配件**　TP-Link TX401、ASUS Xonar SE、ASUS ZenDrive U9M 和 Logitech G502 HERO。Xonar SE 的厂商规格页未列外形尺寸。Logitech 同一页面给出两个最低 DPI 值，目录仅录入一致的最高值。 [TX401](https://www.tp-link.com/us/home-networking/pci-adapter/tx401/) · [Xonar SE 规格](https://www.asus.com/us/motherboards-components/sound-cards/all-series/xonar-se/techspec/) · [ZenDrive U9M 规格](https://www.asus.com/us/motherboards-components/optical-drives/all-series/zendrive-u9m-sdrw-08u9m-u/techspec/) · [G502 HERO](https://www.logitechg.com/en-us/shop/p/g502-hero-gaming-mouse.910-005469)
+
+`dimensions_mm` 的键是毫米轴名，测量部位见 `dimensions_scope`。分体尺寸见 `component_dimensions_mm`。`null` 表示所查厂商资料未确认该字段。厂商只给型号而未列单独零件号时，保留型号并将 `mpn` 留空，已核验的 GTIN 另列。
+
+9 个官方图片直链通过 HTTP 状态与图片类型核验。HDD 系列图未确认对应 2 TB SKU。Kingston 和 Noctua 的型号数据表保留了厂商产品照，独立图源字段留空。部分 Kingston 和 Noctua 产品页对直接请求返回 403 或 429，已用厂商索引和对应数据表交叉核对。

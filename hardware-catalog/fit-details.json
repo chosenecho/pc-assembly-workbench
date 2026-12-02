@@ -1,0 +1,785 @@
+{
+  "verified_on": "2026-11-30",
+  "records": [
+    {
+      "id": "lian-li-lancool-216x",
+      "category": "case",
+      "name": "LANCOOL 216 Black",
+      "manufacturer": "LIAN LI",
+      "url": "https://lian-li.com/product/lancool-216/",
+      "parameters": {
+        "mpn": "LANCOOL 216X",
+        "gpu_max_length_mm": 392,
+        "gpu_height_limit_conditions": [
+          {
+            "mode": "air_cooling",
+            "max_mm": 180
+          }
+        ],
+        "cooler_max_height_mm": 180.5,
+        "psu_length_lt_mm": 220,
+        "psu_form_factor": "ATX",
+        "radiator_classes_mm": {
+          "top": [
+            240,
+            280,
+            360
+          ],
+          "front": [
+            240,
+            280,
+            360
+          ],
+          "bottom": [
+            240
+          ]
+        },
+        "expansion_slots": 7,
+        "front_io": [
+          "2 × USB-A",
+          "1 × USB-C",
+          "audio"
+        ]
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 480.9,
+          "width": 235,
+          "height": 491.7
+        },
+        "dimensions_scope": "complete_chassis",
+        "gallery_url": "https://lian-li.com/product/lancool-216/"
+      }
+    },
+    {
+      "id": "lian-li-lan217x",
+      "category": "case",
+      "name": "LANCOOL 217 Black",
+      "manufacturer": "LIAN LI",
+      "url": "https://lian-li.com/product/lancool-217/",
+      "parameters": {
+        "mpn": "LAN217X",
+        "gpu_max_length_mm": 380,
+        "cooler_max_height_mm": 180,
+        "psu_form_factor": "ATX",
+        "psu_length_conditions": [
+          {
+            "mount": "standard",
+            "lt_mm": 220
+          },
+          {
+            "mount": "rotated",
+            "lt_mm": 180
+          }
+        ],
+        "motherboard_width_limits_mm": {
+          "SSI-EEB": 330,
+          "E-ATX": 280
+        },
+        "radiator_classes_mm": {
+          "top": [
+            240,
+            280,
+            360
+          ]
+        },
+        "front_io": [
+          "2 × USB-A",
+          "1 × USB-C",
+          "audio"
+        ]
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 482,
+          "width": 238,
+          "height": 503
+        },
+        "dimensions_scope": "complete_chassis",
+        "gallery_url": "https://lian-li.com/product/lancool-217/",
+        "materials": [
+          "steel",
+          "4 mm tempered glass",
+          "wood"
+        ],
+        "preview_url": "https://lian-li.com/wp-content/uploads/2025/04/217_g001.jpg",
+        "image_urls": [
+          "https://lian-li.com/wp-content/uploads/2025/04/217_g001.jpg",
+          "https://lian-li.com/wp-content/uploads/2025/04/217_g001-100x100.jpg"
+        ],
+        "image_scope": "manufacturer_gallery_may_include_other_colorways"
+      }
+    },
+    {
+      "id": "lian-li-lancool-3-x",
+      "category": "case",
+      "name": "LANCOOL III Black",
+      "manufacturer": "LIAN LI",
+      "url": "https://lian-li.com/product/lancool-iii/",
+      "parameters": {
+        "mpn": "LANCOOL 3-X",
+        "gpu_max_length_mm": 435,
+        "cooler_max_height_mm": 187,
+        "psu_length_lt_mm": 220,
+        "psu_form_factor": "ATX",
+        "radiator_classes_mm": {
+          "front": [
+            360,
+            420
+          ],
+          "top": [
+            360,
+            420
+          ],
+          "above_psu": [
+            360
+          ]
+        },
+        "expansion_slots": 8
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 526,
+          "width": 238,
+          "height": 523
+        },
+        "dimensions_scope": "complete_chassis",
+        "gallery_url": "https://lian-li.com/product/lancool-iii/",
+        "materials": [
+          "aluminum handles",
+          "0.8 mm SGCC",
+          "4 mm tempered glass"
+        ]
+      }
+    },
+    {
+      "id": "lian-li-o11dergbx",
+      "category": "case",
+      "name": "O11 Dynamic EVO RGB Black",
+      "manufacturer": "LIAN LI",
+      "url": "https://lian-li.com/product/o11d-evo-rgb/",
+      "parameters": {
+        "mpn": "O11DERGBX",
+        "gpu_max_length_mm": 455.7,
+        "cooler_max_height_mm": 167,
+        "psu_length_lt_mm": 220,
+        "psu_form_factor": "ATX",
+        "radiator_classes_mm": {
+          "top": [
+            240,
+            360,
+            420
+          ],
+          "side": [
+            240,
+            280,
+            360
+          ],
+          "bottom": [
+            240,
+            280,
+            360
+          ]
+        },
+        "expansion_slots": 7
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 478,
+          "width": 290,
+          "height": 471
+        },
+        "dimensions_scope": "complete_chassis",
+        "gallery_url": "https://lian-li.com/product/o11d-evo-rgb/",
+        "materials": [
+          "4 mm tempered glass",
+          "aluminum",
+          "steel"
+        ]
+      }
+    },
+    {
+      "id": "lian-li-a3-matx-black",
+      "category": "case",
+      "name": "DAN Cases A3-mATX Black",
+      "manufacturer": "LIAN LI",
+      "url": "https://lian-li.com/product/a3-matx/",
+      "parameters": {
+        "mpn": "A3-mATX BLACK",
+        "case_height_without_feet_mm": 306,
+        "gpu_max_length_mm": 415,
+        "cooler_max_height_mm": 165,
+        "psu_max_length_mm": 220,
+        "psu_form_factors": [
+          "ATX",
+          "SFX",
+          "SFX-L"
+        ],
+        "gpu_clearance_conditions": [
+          {
+            "bottom_fan_thickness_mm": 25,
+            "max_thickness_mm": 61,
+            "max_slots": 3
+          },
+          {
+            "bottom_radiator_and_fan": true,
+            "gpu_supported": false
+          }
+        ],
+        "radiator_classes_mm": {
+          "top": [
+            240,
+            360
+          ],
+          "side": [
+            240,
+            280,
+            360
+          ],
+          "bottom": [
+            240
+          ]
+        },
+        "expansion_slots": 4,
+        "configuration_table_url": "https://lian-li.com/product/a3-matx/",
+        "vendor_bottom_radiator_note": "Bottom: 1 x 240mm (360mm with fan at the bottom)",
+        "gpu_length_is_configuration_dependent": true
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 443,
+          "width": 194,
+          "height": 321.5
+        },
+        "dimensions_scope": "complete_chassis",
+        "gallery_url": "https://lian-li.com/product/a3-matx/"
+      }
+    },
+    {
+      "id": "fractal-fd-c-nor1x-01",
+      "category": "case",
+      "name": "North XL Charcoal Black Mesh",
+      "manufacturer": "Fractal Design",
+      "url": "https://www.fractal-design.com/products/cases/north-series/north-xl/north-xl-charcoal-black-mesh/",
+      "parameters": {
+        "mpn": "FD-C-NOR1X-01",
+        "cooler_height_conditions": [
+          {
+            "fan_bracket_installed": true,
+            "max_mm": 155
+          },
+          {
+            "fan_bracket_installed": false,
+            "max_mm": 185
+          }
+        ],
+        "psu_max_length_mm": 290,
+        "radiator_classes_mm": {
+          "top": [
+            120,
+            140,
+            240,
+            280,
+            360
+          ],
+          "front": [
+            120,
+            240,
+            280,
+            360,
+            420
+          ]
+        },
+        "field_sources": {
+          "cooler_height_conditions": "https://www.fractal-design.com/products/cases/north/north-xl/chalk-white/"
+        },
+        "gpu_length_conditions": [
+          {
+            "front_radiator_installed": false,
+            "max_mm": 413
+          },
+          {
+            "front_radiator_installed": true,
+            "max_mm": 380
+          }
+        ]
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 503,
+          "width": 240,
+          "height": 509
+        },
+        "dimensions_scope": "complete_chassis",
+        "gallery_url": "https://www.fractal-design.com/products/cases/north-series/north-xl/north-xl-charcoal-black-mesh/",
+        "side_panel": "ventilated mesh"
+      }
+    },
+    {
+      "id": "fractal-fd-c-rid1n-11",
+      "category": "case",
+      "name": "Ridge PCIe 4.0 Black",
+      "manufacturer": "Fractal Design",
+      "url": "https://www.fractal-design.com/products/cases/ridge-series/ridge/ridge-pcie-4-0-black/",
+      "parameters": {
+        "mpn": "FD-C-RID1N-11",
+        "cooler_max_height_mm": 70,
+        "psu_max_length_mm": 130,
+        "psu_form_factors": [
+          "SFX",
+          "SFX-L"
+        ],
+        "expansion_slots": 3,
+        "riser": "PCIe 4.0",
+        "gpu_length_conditions": [
+          {
+            "gpu_side_ssd_installed": true,
+            "max_mm": 325
+          },
+          {
+            "gpu_side_ssd_installed": false,
+            "max_mm": 335
+          }
+        ],
+        "gpu_height_conditions": [
+          {
+            "top_fan_installed": true,
+            "max_mm": 125
+          },
+          {
+            "top_fan_installed": false,
+            "max_mm": 137
+          }
+        ],
+        "gpu_thickness_conditions": [
+          {
+            "side_fans": "2 × 140 mm",
+            "max_mm": 57
+          },
+          {
+            "side_fans": "none",
+            "max_mm": 82
+          }
+        ],
+        "side_radiator_conditions": [
+          {
+            "gpu_length_max_mm": 175,
+            "radiator_class_mm": 120
+          },
+          {
+            "gpu_installed": false,
+            "radiator_class_mm": 280
+          }
+        ]
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 374,
+          "width": 110,
+          "height": 395.4
+        },
+        "dimensions_scope": "complete_chassis",
+        "gallery_url": "https://www.fractal-design.com/products/cases/ridge-series/ridge/ridge-pcie-4-0-black/"
+      }
+    },
+    {
+      "id": "fractal-fd-c-mod1n-02",
+      "category": "case",
+      "name": "Mood Black",
+      "manufacturer": "Fractal Design",
+      "url": "https://www.fractal-design.com/products/cases/mood-series/mood/mood-black/",
+      "parameters": {
+        "mpn": "FD-C-MOD1N-02",
+        "gpu_max_length_mm": 325,
+        "gpu_max_thickness_mm": 56,
+        "cooler_max_height_mm": 114,
+        "psu_max_length_mm": 130,
+        "psu_form_factors": [
+          "SFX",
+          "SFX-L"
+        ],
+        "radiator_classes_mm": {
+          "front": [
+            120,
+            140,
+            240,
+            280
+          ]
+        },
+        "riser": "PCIe 4.0"
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 212,
+          "width": 212,
+          "height": 453
+        },
+        "dimensions_scope": "complete_chassis",
+        "gallery_url": "https://www.fractal-design.com/products/cases/mood-series/mood/mood-black/",
+        "side_panel": "fabric-covered ventilated mesh"
+      }
+    },
+    {
+      "id": "fractal-fd-c-mes3a-03",
+      "category": "case",
+      "name": "Meshify 3 Black TG Dark Tint",
+      "manufacturer": "Fractal Design",
+      "url": "https://www.fractal-design.com/products/cases/meshify-series/meshify-3/meshify-3-ambience-pro-rgb-black-tg-light-tint/",
+      "parameters": {
+        "mpn": "FD-C-MES3A-03",
+        "gpu_max_length_mm": 349,
+        "gpu_reported_max_width_mm": 176,
+        "cooler_max_height_mm": 173,
+        "psu_max_length_mm": 180,
+        "psu_form_factor": "ATX"
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 433,
+          "width": 229,
+          "height": 507
+        },
+        "dimensions_scope": "complete_chassis",
+        "gallery_url": "https://www.fractal-design.com/products/cases/meshify-series/meshify-3/meshify-3-ambience-pro-rgb-black-tg-light-tint/"
+      }
+    },
+    {
+      "id": "fractal-fd-c-ter1n-03",
+      "category": "case",
+      "name": "Terra Jade",
+      "manufacturer": "Fractal Design",
+      "url": "https://www.fractal-design.com/products/cases/terra-series/terra/terra-jade/",
+      "parameters": {
+        "mpn": "FD-C-TER1N-03",
+        "psu_max_length_mm": 130,
+        "psu_form_factors": [
+          "SFX",
+          "SFX-L"
+        ],
+        "gpu_length_conditions": [
+          {
+            "side_radiator": "none",
+            "max_mm": 322
+          },
+          {
+            "side_radiator_class_mm": 120,
+            "max_mm": 200
+          }
+        ],
+        "spine_settings": [
+          {
+            "position": 1,
+            "cooler_max_height_mm": 77,
+            "gpu_thickness_by_height": [
+              {
+                "gpu_height_max_mm": 131,
+                "thickness_max_mm": 43
+              },
+              {
+                "gpu_height_max_mm": 145,
+                "thickness_max_mm": 33,
+                "gpu_height_above_mm": 131
+              }
+            ]
+          },
+          {
+            "position": 2,
+            "cooler_max_height_mm": 72,
+            "gpu_thickness_by_height": [
+              {
+                "gpu_height_max_mm": 131,
+                "thickness_max_mm": 48
+              },
+              {
+                "gpu_height_max_mm": 145,
+                "thickness_max_mm": 38,
+                "gpu_height_above_mm": 131
+              }
+            ]
+          },
+          {
+            "position": 3,
+            "cooler_max_height_mm": 67,
+            "gpu_thickness_by_height": [
+              {
+                "gpu_height_max_mm": 131,
+                "thickness_max_mm": 53
+              },
+              {
+                "gpu_height_max_mm": 145,
+                "thickness_max_mm": 43,
+                "gpu_height_above_mm": 131
+              }
+            ]
+          },
+          {
+            "position": 4,
+            "cooler_max_height_mm": 62,
+            "gpu_thickness_by_height": [
+              {
+                "gpu_height_max_mm": 131,
+                "thickness_max_mm": 58
+              },
+              {
+                "gpu_height_max_mm": 145,
+                "thickness_max_mm": 48,
+                "gpu_height_above_mm": 131
+              }
+            ]
+          },
+          {
+            "position": 5,
+            "cooler_max_height_mm": 57,
+            "gpu_thickness_by_height": [
+              {
+                "gpu_height_max_mm": 131,
+                "thickness_max_mm": 63
+              },
+              {
+                "gpu_height_max_mm": 145,
+                "thickness_max_mm": 53,
+                "gpu_height_above_mm": 131
+              }
+            ]
+          },
+          {
+            "position": 6,
+            "cooler_max_height_mm": 53,
+            "gpu_thickness_by_height": [
+              {
+                "gpu_height_max_mm": 131,
+                "thickness_max_mm": 67
+              },
+              {
+                "gpu_height_max_mm": 145,
+                "thickness_max_mm": 57,
+                "gpu_height_above_mm": 131
+              }
+            ]
+          },
+          {
+            "position": 7,
+            "cooler_max_height_mm": 48,
+            "gpu_thickness_by_height": [
+              {
+                "gpu_height_max_mm": 131,
+                "thickness_max_mm": 72
+              },
+              {
+                "gpu_height_max_mm": 145,
+                "thickness_max_mm": 62,
+                "gpu_height_above_mm": 131
+              }
+            ]
+          }
+        ],
+        "field_sources": {
+          "spine_settings": "https://support.fractal-design.com/support/solutions/articles/4000194849-terra-cpu-cooler-gpu-support",
+          "gpu_length_conditions": "https://support.fractal-design.com/support/solutions/articles/4000194849-terra-cpu-cooler-gpu-support"
+        }
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 343,
+          "width": 153,
+          "height": 218
+        },
+        "dimensions_scope": "complete_chassis",
+        "gallery_url": "https://www.fractal-design.com/products/cases/terra-series/terra/terra-jade/",
+        "materials": [
+          "anodized aluminum",
+          "walnut"
+        ],
+        "preview_url": "https://assets.fractal-design.com/images/uxzbxy2o/production/fd0c75de13fed920595c342ca70ce655dd67e05d-2560x3200.png?rect=0,320,2560,2560&w=2560&h=2560&q=75&fit=crop&auto=format"
+      }
+    },
+    {
+      "id": "corsair-cp-9020257",
+      "category": "psu",
+      "name": "SF1000 Platinum ATX 3.1",
+      "manufacturer": "CORSAIR",
+      "url": "https://www.corsair.com/us/en/explorer/diy-builder/power-supply-units/sf1000-platinum-atx-31-vs-sf1000l-what-are-the-differences/",
+      "parameters": {
+        "mpn": "CP-9020257",
+        "watts": 1000,
+        "form_factor": "SFX",
+        "fan_mm": 92
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 100,
+          "width": 125,
+          "height": 63.5
+        },
+        "dimensions_scope": "psu_housing",
+        "gallery_url": "https://www.corsair.com/us/en/explorer/diy-builder/power-supply-units/sf1000-platinum-atx-31-vs-sf1000l-what-are-the-differences/"
+      }
+    },
+    {
+      "id": "corsair-cp-9020246",
+      "category": "psu",
+      "name": "SF1000L",
+      "manufacturer": "CORSAIR",
+      "url": "https://www.corsair.com/us/en/explorer/diy-builder/power-supply-units/sf1000-platinum-atx-31-vs-sf1000l-what-are-the-differences/",
+      "parameters": {
+        "mpn": "CP-9020246",
+        "watts": 1000,
+        "form_factor": "SFX-L",
+        "fan_mm": 120
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 130,
+          "width": 125,
+          "height": 63.5
+        },
+        "dimensions_scope": "psu_housing",
+        "gallery_url": "https://www.corsair.com/us/en/explorer/diy-builder/power-supply-units/sf1000-platinum-atx-31-vs-sf1000l-what-are-the-differences/"
+      }
+    },
+    {
+      "id": "seasonic-prime-tx-1600",
+      "category": "psu",
+      "name": "PRIME TX-1600",
+      "manufacturer": "Seasonic",
+      "url": "https://seasonic.com/prime-tx/",
+      "parameters": {
+        "watts": 1600,
+        "fan_mm": 135,
+        "form_factor": "ATX/EPS"
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 210,
+          "width": 150,
+          "height": 86
+        },
+        "dimensions_scope": "psu_housing",
+        "gallery_url": "https://seasonic.com/prime-tx/"
+      }
+    },
+    {
+      "id": "arctic-liquid-freezer-iii-360-black",
+      "category": "cpu_cooler_liquid",
+      "name": "Liquid Freezer III 360 Black",
+      "manufacturer": "ARCTIC",
+      "url": "https://www.arctic.de/media/57/22/d6/1708429821/Spec_Sheet_Liquid_Freezer_III_360_Black_DE.pdf",
+      "parameters": {
+        "radiator_class_mm": 360,
+        "tube_length_mm": 450,
+        "base_socket_support": [
+          "AM4",
+          "AM5",
+          "LGA1700",
+          "LGA1851"
+        ],
+        "mpn": "ACFRE00136A"
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 398,
+          "width": 120,
+          "height": 38
+        },
+        "dimensions_scope": "radiator_without_fans",
+        "gallery_url": "https://support.arctic.de/en/liquid-freezer-iii-360"
+      }
+    },
+    {
+      "id": "samsung-990-pro-heatsink-2tb",
+      "category": "ssd_nvme",
+      "name": "Samsung 990 PRO with Heatsink 2TB",
+      "manufacturer": "Samsung",
+      "url": "https://www.samsung.com/nz/memory-storage/nvme-ssd/nvme-pcie-gen-4-2tb-mz-v9p2t0cw/",
+      "parameters": {
+        "mpn": "MZ-V9P2T0CW",
+        "storage_type": "NVMe SSD",
+        "capacity_tb": 2,
+        "form_factor": "M.2 2280",
+        "interface": "PCIe 4.0 x4"
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "length": 80,
+          "width": 24.3,
+          "thickness": 8.2
+        },
+        "dimensions_scope": "ssd_with_factory_heatsink",
+        "gallery_url": "https://www.samsung.com/nz/memory-storage/nvme-ssd/nvme-pcie-gen-4-2tb-mz-v9p2t0cw/"
+      }
+    },
+    {
+      "id": "kingston-kf560c30bbek2-32",
+      "category": "memory_ddr5",
+      "name": "Kingston FURY Beast DDR5 32GB Kit 6000 CL30",
+      "manufacturer": "Kingston",
+      "url": "https://www.kingston.com/datasheets/KF560C30BBEK2-32.pdf",
+      "parameters": {
+        "mpn": "KF560C30BBEK2-32",
+        "memory_type": "DDR5 UDIMM",
+        "module_count": 2,
+        "module_capacity_gb": 16,
+        "profile_speed_mtps": 6000,
+        "profile_voltage_v": 1.4,
+        "profiles": [
+          "AMD EXPO",
+          "Intel XMP 3.0"
+        ],
+        "jedec_default": {
+          "speed_mtps": 4800,
+          "voltage_v": 1.1
+        }
+      },
+      "appearance": {
+        "color": "black",
+        "dimensions_mm": {
+          "length": 133.35,
+          "height": 34.9,
+          "thickness": 6.62
+        },
+        "dimensions_scope": "one_module_with_heat_spreader"
+      }
+    },
+    {
+      "id": "noctua-nh-d15-g2",
+      "category": "cpu_cooler_air",
+      "name": "Noctua NH-D15 G2",
+      "manufacturer": "Noctua",
+      "url": "https://www.noctua.at/en/products/nh-d15-g2/specifications",
+      "parameters": {
+        "heatsink_height_mm": 168,
+        "fan_count": 2,
+        "ram_height_conditions": [
+          {
+            "fan_setup": "dual_fan_default",
+            "ram_max_height_mm": 32,
+            "cooler_height_mm": 168
+          },
+          {
+            "fan_setup": "single_center_fan",
+            "ram_clearance_at_least_mm": 59
+          },
+          {
+            "fan_setup": "dual_fan_front_raised",
+            "cooler_height_increases_with_front_fan": true
+          }
+        ],
+        "field_sources": {
+          "ram_height_conditions": "https://www.noctua.at/cn/support/faqs/how-can-i-ensure-both-case-and-ram-compatibility-with-my-nh-d15"
+        }
+      },
+      "appearance": {
+        "dimensions_mm": {
+          "depth": 152,
+          "width": 150,
+          "height": 168
+        },
+        "dimensions_scope": "heatsink_with_both_stock_fans_at_default_height",
+        "gallery_url": "https://www.noctua.at/en/products/nh-d15-g2/specifications",
+        "field_sources": {
+          "dimensions_mm": "https://noctua.at/pub/media/blfa_files/infosheet/NH-D15_G2_.pdf"
+        }
+      }
+    }
+  ]
+}

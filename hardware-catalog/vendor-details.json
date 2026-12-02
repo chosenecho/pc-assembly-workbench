@@ -1,0 +1,731 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-11-30",
+  "records": [
+    {
+      "category": "memory_ddr4",
+      "manufacturer": "Kingston",
+      "model": "FURY Beast DDR4 16 GB kit (2 × 8 GB)",
+      "mpn": "KF432C16BBK2/16",
+      "dimensions_mm": {
+        "length": 133.35,
+        "height": 34,
+        "thickness": 7.2
+      },
+      "dimensions_scope": "One DIMM including heat spreader",
+      "color": [
+        "Black"
+      ],
+      "materials": null,
+      "exterior": [
+        "Low-profile heat spreader"
+      ],
+      "interfaces": [
+        "DDR4-3200 CL16",
+        "288-pin DIMM"
+      ],
+      "official_product_url": "https://www.kingston.com/en/memory/gaming/kingston-fury-beast-ddr4-memory",
+      "official_image_url": null,
+      "official_gallery_url": null,
+      "sources": [
+        {
+          "url": "https://www.kingston.com/datasheets/KF432C16BBK2_16.pdf",
+          "section": "Memory Module Specifications and Module with Heat Spreader drawing, pp. 1–2",
+          "fields": [
+            "mpn",
+            "dimensions_mm",
+            "color",
+            "exterior",
+            "interfaces"
+          ]
+        },
+        {
+          "url": "https://www.kingston.com/en/memory/gaming/kingston-fury-beast-ddr4-memory",
+          "section": "FURY Beast DDR4 product family",
+          "fields": [
+            "official_product_url"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "memory_ddr5",
+      "manufacturer": "Kingston",
+      "model": "FURY Beast DDR5 32 GB kit (2 × 16 GB)",
+      "mpn": "KF560C36BBEK2-32",
+      "dimensions_mm": {
+        "length": 133.35,
+        "height": 34.9,
+        "thickness": 6.62
+      },
+      "dimensions_scope": "One DIMM including heat spreader",
+      "color": [
+        "Black"
+      ],
+      "materials": null,
+      "exterior": [
+        "Low-profile heat spreader"
+      ],
+      "interfaces": [
+        "DDR5-6000 CL36",
+        "288-pin DIMM"
+      ],
+      "official_product_url": "https://www.kingston.com/en/memory/search/discontinuedmodels?partid=KF560C36BBEK2-32",
+      "official_image_url": null,
+      "official_gallery_url": null,
+      "manufacturer_listing_status": "Discontinued",
+      "sources": [
+        {
+          "url": "https://www.kingston.com/datasheets/KF560C36BBEK2-32.pdf",
+          "section": "Memory Module Specifications, product photograph and module drawing, pp. 1–2",
+          "fields": [
+            "mpn",
+            "dimensions_mm",
+            "exterior",
+            "interfaces",
+            "color"
+          ]
+        },
+        {
+          "url": "https://www.kingston.com/en/memory/gaming/kingston-fury-beast-ddr5-memory",
+          "section": "Specifications and low-profile heat spreader description",
+          "fields": [
+            "dimensions_mm",
+            "exterior"
+          ]
+        },
+        {
+          "url": "https://www.kingston.com/en/memory/search/discontinuedmodels?partid=KF560C36BBEK2-32",
+          "section": "Kingston Parts Search, discontinued models",
+          "fields": [
+            "official_product_url",
+            "color",
+            "manufacturer_listing_status"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ssd_sata",
+      "manufacturer": "Samsung",
+      "model": "870 EVO 1 TB",
+      "mpn": "MZ-77E1T0BW",
+      "dimensions_mm": {
+        "length": 100,
+        "width": 69.85,
+        "thickness": 6.8
+      },
+      "dimensions_scope": "Drive enclosure",
+      "color": [
+        "Black"
+      ],
+      "materials": null,
+      "exterior": [
+        "2.5-inch enclosure"
+      ],
+      "interfaces": [
+        "SATA 6 Gb/s",
+        "Compatible with SATA 3 Gb/s and SATA 1.5 Gb/s"
+      ],
+      "official_product_url": "https://www.samsung.com/sec/support/model/MZ-77E1T0BW/",
+      "official_image_url": "https://images.samsung.com/kdp/goods/2026/03/31/eb13fec3-1f11-42bc-b566-742ddf419269.png?$450_N_PNG$",
+      "official_gallery_url": null,
+      "source_dimensions_order": "Samsung labels the front-face measurements W × H and the thickness D.",
+      "sources": [
+        {
+          "url": "https://www.samsung.com/sec/support/model/MZ-77E1T0BW/",
+          "section": "Exact-model General Feature specifications and labeled product photograph",
+          "fields": [
+            "mpn",
+            "dimensions_mm",
+            "exterior",
+            "interfaces",
+            "official_image_url"
+          ]
+        },
+        {
+          "url": "https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1_230509_10129500053000.pdf",
+          "section": "Technical Specifications and Product Lineup",
+          "fields": [
+            "mpn",
+            "dimensions_mm",
+            "interfaces"
+          ]
+        },
+        {
+          "url": "https://www.samsung.com/uk/business/memory-storage/sata-ssd/870-evo-sata-3-2-5-ssd-mz-77e1t0b-eu/",
+          "section": "Same 1 TB hardware model MZ-77E1T0, EU retail code, color selector",
+          "fields": [
+            "color"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ssd_nvme",
+      "manufacturer": "Samsung",
+      "model": "990 PRO 1 TB without heatsink",
+      "mpn": "MZ-V9P1T0BW",
+      "dimensions_mm": {
+        "length": 80,
+        "width": 22,
+        "thickness": 2.3
+      },
+      "dimensions_scope": "M.2 module without heatsink",
+      "color": null,
+      "materials": null,
+      "exterior": [
+        "M.2 2280",
+        "Without heatsink"
+      ],
+      "interfaces": [
+        "PCIe 4.0 ×4",
+        "NVMe 2.0"
+      ],
+      "official_product_url": "https://www.samsung.com/uk/memory-storage/nvme-ssd/990-pro-1tb-nvme-pcie-gen-4-mz-v9p1t0bw/",
+      "official_image_url": "https://images.samsung.com/kdp/goods/2022/09/21/a9c89e66-9237-44f6-ae56-33b6efa24b84.png?$450_N_PNG$",
+      "official_gallery_url": null,
+      "source_dimensions_order": "Samsung labels the board face W × H and the thickness D.",
+      "sources": [
+        {
+          "url": "https://www.samsung.com/uk/memory-storage/nvme-ssd/990-pro-1tb-nvme-pcie-gen-4-mz-v9p1t0bw/",
+          "section": "UK product page for the exact 1 TB SKU",
+          "fields": [
+            "official_product_url",
+            "mpn"
+          ]
+        },
+        {
+          "url": "https://www.samsung.com/sec/support/model/MZ-V9P1T0BW/",
+          "section": "Exact-model General Feature specifications and labeled product photograph",
+          "fields": [
+            "mpn",
+            "dimensions_mm",
+            "interfaces",
+            "official_image_url"
+          ]
+        },
+        {
+          "url": "https://download.semiconductor.samsung.com/resources/brochure/990_PRO_Series_Brouchure_Web_Version_1.0_230509.pdf",
+          "section": "Technical Specifications table, MZ-V9P1T0BW column",
+          "fields": [
+            "dimensions_mm",
+            "exterior",
+            "interfaces"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "hdd",
+      "manufacturer": "Seagate",
+      "model": "BarraCuda 3.5-inch 2 TB",
+      "mpn": "ST2000DM008",
+      "dimensions_mm": {
+        "depth": 146.99,
+        "width": 101.85,
+        "height": 20.2
+      },
+      "dimensions_scope": "Drive enclosure, maximum dimensions",
+      "color": null,
+      "materials": null,
+      "exterior": [
+        "3.5-inch internal drive"
+      ],
+      "interfaces": [
+        "SATA 6 Gb/s"
+      ],
+      "official_product_url": "https://www.seagate.com/products/hard-drives/barracuda-hard-drive/",
+      "official_image_url": null,
+      "official_gallery_url": null,
+      "capacity_tb": 2,
+      "sources": [
+        {
+          "url": "https://www.seagate.com/support/internal-hard-drives/desktop-hard-drives/barracuda-3-5/",
+          "section": "Support model list, ST2000DM008",
+          "fields": [
+            "mpn",
+            "exterior"
+          ]
+        },
+        {
+          "url": "https://www.seagate.com/content/dam/seagate/en/content-fragments/products/datasheets/barracuda-3-5/3-5-barracudaDS2131-3-US2501-en_US.pdf",
+          "section": "3.5 HDD Data Sheet, ST2000DM008 column, Physical and Interface",
+          "fields": [
+            "dimensions_mm",
+            "interfaces",
+            "mpn"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "cpu_cooler_air",
+      "manufacturer": "Noctua",
+      "model": "NH-D15 chromax.black",
+      "mpn": null,
+      "dimensions_mm": {
+        "height": 165,
+        "width": 150,
+        "depth": 161
+      },
+      "dimensions_scope": "Cooler with supplied fans in standard position",
+      "color": [
+        "Black"
+      ],
+      "materials": [
+        "Copper base and heat pipes",
+        "Aluminium fins",
+        "Nickel plating"
+      ],
+      "exterior": [
+        "Black-coated dual-tower heatsink",
+        "Two black NF-A15 HS-PWM fans",
+        "Black clips, mounting parts and anti-vibration pads"
+      ],
+      "interfaces": [
+        "Fan connectors: 4-pin PWM",
+        "AMD AM4, AM5",
+        "Intel LGA1851, LGA1700, LGA1200, LGA115x"
+      ],
+      "official_product_url": "https://www.noctua.at/en/products/nh-d15-chromax-black",
+      "official_image_url": null,
+      "official_gallery_url": null,
+      "gtin": "9010018000184",
+      "component_dimensions_mm": {
+        "heatsink_without_fans": {
+          "height": 165,
+          "width": 150,
+          "depth": 135
+        }
+      },
+      "sources": [
+        {
+          "url": "https://www.noctua.at/en/products/nh-d15-chromax-black/specifications",
+          "section": "Official specifications",
+          "fields": [
+            "dimensions_mm",
+            "color",
+            "interfaces",
+            "materials"
+          ]
+        },
+        {
+          "url": "https://cdn.noctua.at/media/noctua_nh-d15_chromax.black_infosheet_en_web.pdf",
+          "section": "Heatsink specifications, dimension drawing, product photographs, and logistic data",
+          "fields": [
+            "dimensions_mm",
+            "color",
+            "exterior",
+            "materials",
+            "interfaces",
+            "gtin"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "cpu_cooler_liquid",
+      "manufacturer": "ARCTIC",
+      "model": "Liquid Freezer III 240 Black",
+      "mpn": "ACFRE00134A",
+      "dimensions_mm": null,
+      "dimensions_scope": "Separate radiator dimensions below",
+      "color": [
+        "Black"
+      ],
+      "materials": [
+        "Aluminium radiator",
+        "Copper cold plate"
+      ],
+      "exterior": [
+        "All-in-one cooler with two P12 PWM fans",
+        "Pump assembly with VRM fan"
+      ],
+      "interfaces": [
+        "One 4-pin PWM all-in-one connector or three independent 4-pin PWM connectors",
+        "AMD AM4, AM5",
+        "Intel LGA1700, LGA1851"
+      ],
+      "official_product_url": "https://www.arctic.de/en/Liquid-Freezer-III-240/ACFRE00134A",
+      "official_image_url": "https://www.arctic.de/media/3a/a7/11/1707298458/Liquid_Freezer_III_240_Black_G02_2.jpg",
+      "official_gallery_url": null,
+      "component_dimensions_mm": {
+        "radiator_only": {
+          "length": 277,
+          "width": 120,
+          "thickness": 38
+        },
+        "radiator_with_fans": {
+          "length": 277,
+          "width": 120,
+          "thickness": 66
+        }
+      },
+      "sources": [
+        {
+          "url": "https://www.arctic.de/en/Liquid-Freezer-III-240/ACFRE00134A",
+          "section": "Technical specifications and product gallery",
+          "fields": [
+            "mpn",
+            "exterior",
+            "materials",
+            "interfaces",
+            "official_image_url",
+            "component_dimensions_mm"
+          ]
+        },
+        {
+          "url": "https://support.arctic.de/products/liquid-freezer-iii-240/techdocs/Liquid%20Freezer%20III%20240%20-%202D%20Drawing.pdf",
+          "section": "Radiator and Fans drawing, ACFRE00134A",
+          "fields": [
+            "component_dimensions_mm"
+          ]
+        },
+        {
+          "url": "https://support.arctic.de/liquid-freezer-iii-240/docs",
+          "section": "Compliance documents for ACFRE00134A Black",
+          "fields": [
+            "color",
+            "mpn"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "psu",
+      "manufacturer": "Corsair",
+      "model": "RM850x (2024), North America",
+      "mpn": "CP-9020270-NA",
+      "dimensions_mm": {
+        "length": 160,
+        "width": 150,
+        "height": 86
+      },
+      "dimensions_scope": "PSU enclosure",
+      "color": [
+        "Black"
+      ],
+      "materials": null,
+      "exterior": [
+        "Fully modular enclosure",
+        "Fan-speed control knob"
+      ],
+      "interfaces": [
+        "ATX 3.1",
+        "Type 4 modular cables",
+        "24-pin ATX",
+        "EPS 4+4-pin",
+        "PCIe 12V-2x6",
+        "PCIe 6+2-pin",
+        "SATA power",
+        "PATA power"
+      ],
+      "official_product_url": "https://www.corsair.com/us/en/p/psu/cp-9020270-na/rmx-series-rm850x-fully-modular-power-supply-cp-9020270-na",
+      "official_image_url": "https://assets.corsair.com/image/upload/c_scale%2Cq_auto%2Cw_96/products/Power-Supply-Units/base-rmx-2024-config/gallery/black/850/RM850x_2024_01.png",
+      "official_gallery_url": null,
+      "continuous_power_w": 850,
+      "sources": [
+        {
+          "url": "https://www.corsair.com/us/en/p/psu/cp-9020270-na/rmx-series-rm850x-fully-modular-power-supply-cp-9020270-na",
+          "section": "SKU, Tech Specs, Cable and Connector Specifications, and black 850 W gallery asset",
+          "fields": [
+            "mpn",
+            "dimensions_mm",
+            "color",
+            "exterior",
+            "interfaces",
+            "official_image_url"
+          ]
+        },
+        {
+          "url": "https://www.corsair.com/us/en/explorer/diy-builder/power-supply-units/corsair-rmx-series/",
+          "section": "RM850x Specifications, model RPS0197",
+          "fields": [
+            "dimensions_mm"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "case",
+      "manufacturer": "Fractal Design",
+      "model": "North Charcoal Black, mesh side panel",
+      "mpn": "FD-C-NOR1C-01",
+      "dimensions_mm": {
+        "length": 447,
+        "width": 215,
+        "height": 469
+      },
+      "dimensions_scope": "Exterior of assembled case",
+      "color": [
+        "Charcoal black"
+      ],
+      "materials": [
+        "Walnut front slats",
+        "Brass details",
+        "Steel right side panel"
+      ],
+      "exterior": [
+        "Open slatted front",
+        "Ventilated mesh left side panel"
+      ],
+      "interfaces": [
+        "ATX, Micro ATX and Mini ITX motherboards",
+        "ATX power supply",
+        "Front: two USB Type-A 5 Gb/s, one USB Type-C 20 Gb/s, separate audio and microphone jacks"
+      ],
+      "official_product_url": "https://www.fractal-design.com/products/cases/north-series/north/north-charcoal-black/",
+      "official_image_url": "https://assets.fractal-design.com/images/uxzbxy2o/production/1d30913173340ec3066800938816cc20e6a6e227-2460x1845.jpg?w=1200&h=630&fit=crop&auto=format&q=80",
+      "official_gallery_url": "https://www.fractal-design.com/products/cases/north-series/north/north-charcoal-black/",
+      "sources": [
+        {
+          "url": "https://www.fractal-design.com/products/cases/north-series/north/north-charcoal-black/",
+          "section": "Natural design, Gallery and variant specifications including Logistics",
+          "fields": [
+            "mpn",
+            "dimensions_mm",
+            "color",
+            "materials",
+            "exterior",
+            "interfaces",
+            "official_image_url",
+            "official_gallery_url"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "case_fan",
+      "manufacturer": "Noctua",
+      "model": "NF-A12x25 PWM chromax.black.swap",
+      "mpn": null,
+      "dimensions_mm": {
+        "width": 120,
+        "height": 120,
+        "thickness": 25
+      },
+      "dimensions_scope": "Fan without optional mounting pads or radiator gasket",
+      "color": [
+        "Black"
+      ],
+      "materials": [
+        "Sterrox liquid-crystal polymer impeller",
+        "PBT ABS GF30 frame"
+      ],
+      "exterior": [
+        "Square frame",
+        "Interchangeable anti-vibration pads"
+      ],
+      "interfaces": [
+        "4-pin PWM",
+        "12 V"
+      ],
+      "official_product_url": "https://www.noctua.at/en/products/nf-a12x25-pwm-chromax-black-swap",
+      "official_image_url": null,
+      "official_gallery_url": null,
+      "gtin": "9010018100549",
+      "sources": [
+        {
+          "url": "https://www.noctua.at/en/products/nf-a12x25-pwm-chromax-black-swap/specifications",
+          "section": "Key and Extended Specifications",
+          "fields": [
+            "dimensions_mm",
+            "color",
+            "materials",
+            "exterior",
+            "interfaces"
+          ]
+        },
+        {
+          "url": "https://cdn.noctua.at/media/noctua_nf-a12x25_pwm_chromax.black.swap_infosheet_en_web.pdf",
+          "section": "Fan specifications, product photographs, scope of delivery and logistic data",
+          "fields": [
+            "dimensions_mm",
+            "color",
+            "exterior",
+            "interfaces",
+            "gtin"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "network_adapter",
+      "manufacturer": "TP-Link",
+      "model": "TX401",
+      "mpn": null,
+      "dimensions_mm": {
+        "width": 120.8,
+        "depth": 98.2,
+        "height": 21.5
+      },
+      "dimensions_scope": "Network adapter dimensions as listed by TP-Link",
+      "color": null,
+      "materials": null,
+      "exterior": [
+        "Full-height and low-profile brackets included"
+      ],
+      "interfaces": [
+        "PCI Express 3.0 ×4",
+        "RJ45: 10GBASE-T, 5GBASE-T, 2.5GBASE-T, 1000BASE-T, 100BASE-TX"
+      ],
+      "official_product_url": "https://www.tp-link.com/us/home-networking/pci-adapter/tx401/",
+      "official_image_url": "https://static.tp-link.com/TX401-01_large_1595297429781c.jpg",
+      "official_gallery_url": "https://www.tp-link.com/us/home-networking/pci-adapter/tx401/",
+      "maximum_link_rate_gbps": 10,
+      "sources": [
+        {
+          "url": "https://www.tp-link.com/us/home-networking/pci-adapter/tx401/",
+          "section": "Product image gallery and Specifications / Hardware Features",
+          "fields": [
+            "dimensions_mm",
+            "exterior",
+            "interfaces",
+            "official_image_url",
+            "official_gallery_url"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "sound_card",
+      "manufacturer": "ASUS",
+      "model": "Xonar SE",
+      "mpn": null,
+      "dimensions_mm": null,
+      "dimensions_scope": null,
+      "color": null,
+      "materials": null,
+      "exterior": [
+        "Low-profile bracket included"
+      ],
+      "interfaces": [
+        "PCIe",
+        "Three 3.5 mm analog outputs",
+        "3.5 mm line-in/microphone jack",
+        "Optical S/PDIF via Toslink",
+        "Front audio header"
+      ],
+      "official_product_url": "https://www.asus.com/uk/motherboards-components/sound-cards/all-series/xonar-se/",
+      "official_image_url": "https://www.asus.com/media/global/gallery/TqGx4VjQpQ5N9nKt_setting_xxx_0_90_end_2000.png",
+      "official_gallery_url": null,
+      "audio_output": "5.1 channels, up to 192 kHz / 24-bit",
+      "snr_db": 116,
+      "sources": [
+        {
+          "url": "https://www.asus.com/uk/motherboards-components/sound-cards/all-series/xonar-se/",
+          "section": "Product Overview and product hero image",
+          "fields": [
+            "official_image_url",
+            "audio_output"
+          ]
+        },
+        {
+          "url": "https://www.asus.com/us/motherboards-components/sound-cards/all-series/xonar-se/techspec/",
+          "section": "Tech Specs / Interface, Accessories, I/O, SNR",
+          "fields": [
+            "exterior",
+            "interfaces",
+            "snr_db"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "optical_drive",
+      "manufacturer": "ASUS",
+      "model": "ZenDrive U9M",
+      "mpn": "SDRW-08U9M-U",
+      "dimensions_mm": {
+        "length": 142.5,
+        "width": 135.5,
+        "height": 13.9
+      },
+      "dimensions_scope": "Drive enclosure",
+      "color": [
+        "Black",
+        "Silver"
+      ],
+      "materials": null,
+      "exterior": [
+        "External slim DVD writer",
+        "Concentric-circle hairline finish"
+      ],
+      "interfaces": [
+        "USB 2.0 (Type-C and Type-A)",
+        "DVD and CD formats"
+      ],
+      "official_product_url": "https://www.asus.com/motherboards-components/optical-drives/external-dvd-drive/zendrive-u9m-sdrw-08u9m-u/",
+      "official_image_url": "https://www.asus.com/media/global/gallery/nexAQduRHw5uS5m6_setting_xxx_0_90_end_800.png",
+      "official_gallery_url": "https://www.asus.com/motherboards-components/optical-drives/external-dvd-drive/zendrive-u9m-sdrw-08u9m-u/",
+      "maximum_dvd_r_write_speed_x": 8,
+      "sources": [
+        {
+          "url": "https://www.asus.com/motherboards-components/optical-drives/external-dvd-drive/zendrive-u9m-sdrw-08u9m-u/",
+          "section": "Product overview and labeled product gallery",
+          "fields": [
+            "mpn",
+            "exterior",
+            "official_image_url",
+            "official_gallery_url"
+          ]
+        },
+        {
+          "url": "https://www.asus.com/us/motherboards-components/optical-drives/all-series/zendrive-u9m-sdrw-08u9m-u/techspec/",
+          "section": "Tech Specs / Color, Interface, Dimensions and Write Speed",
+          "fields": [
+            "dimensions_mm",
+            "color",
+            "interfaces",
+            "maximum_dvd_r_write_speed_x"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "accessory_mouse",
+      "manufacturer": "Logitech G",
+      "model": "G502 HERO Black",
+      "mpn": "910-005469",
+      "dimensions_mm": {
+        "depth": 131.2,
+        "width": 75,
+        "height": 40
+      },
+      "dimensions_scope": "Mouse body",
+      "color": [
+        "Black"
+      ],
+      "materials": null,
+      "exterior": [
+        "Eleven programmable buttons",
+        "Adjustable weights",
+        "LIGHTSYNC RGB"
+      ],
+      "interfaces": [
+        "Wired USB"
+      ],
+      "official_product_url": "https://www.logitechg.com/en-us/shop/p/g502-hero-gaming-mouse.910-005469",
+      "official_image_url": "https://resource.logitechg.com/c_fill,q_auto,f_auto,dpr_1.0/d_transparent.gif/content/dam/gaming/en/non-braid/hyjal-g502-hero/2025/g502-hero-mouse-top-angle-gallery-1.png",
+      "official_gallery_url": "https://www.logitechg.com/en-us/shop/p/g502-hero-gaming-mouse.910-005469",
+      "maximum_sensor_dpi": 25600,
+      "sources": [
+        {
+          "url": "https://www.logitechg.com/en-us/shop/p/g502-hero-gaming-mouse.910-005469",
+          "section": "Exact US SKU, product gallery, Specs and Compatibility, and HERO 25K section",
+          "fields": [
+            "mpn",
+            "dimensions_mm",
+            "color",
+            "exterior",
+            "interfaces",
+            "official_image_url",
+            "official_gallery_url",
+            "maximum_sensor_dpi"
+          ]
+        }
+      ]
+    }
+  ]
+}

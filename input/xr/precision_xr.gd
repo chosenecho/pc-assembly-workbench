@@ -1,0 +1,428 @@
+extends Node3D
+
+const HAND_TRACKERS: Array[StringName] = [&"left_hand", &"right_hand"]
+const ACTION_SET := "precision_input"
+const GRIP_POSE := &"grip_pose"
+const AIM_POSE := &"aim_pose"
+const TRIGGER := &"trigger"
+const SQUEEZE := &"squeeze"
+const SIMPLE_SELECT := &"simple_select"
+const HAPTIC := "haptic"
+const WORKBENCH_MENU := &"workbench_menu"
+const MenuScene := preload("res://input/xr/precision_xr_menu.tscn")
+const PINCH_THRESHOLDS := Vector2(0.48, 0.32)
+const GRIP_THRESHOLDS := Vector2(0.56, 0.38)
+const PRESS_THRESHOLDS := Vector2(0.72, 0.52)
+
+const LOSS_GRACE_MS := 250
+const RECOVERY_MS := 34
+const MENU_HOLD_MS := 650
+
+enum Tracking { ABSENT, FROZEN, LIVE }
+
+class HandInput:
+	var tracking := Tracking.ABSENT
+	var lost_since := -1
+	var reliable_since := -1
+	var palm := Transform3D.IDENTITY
+	var trigger := 0.0
+	var squeeze := 0.0
+	var pinch := false
+	var grip := false
+	var press := false
+	var wait_for_release := true
+	var menu_down := false
+	var menu_armed := false
+	var confirm_armed := false
+
+	func clear_buttons() -> void:
+		pinch = false
+		grip = false
+		press = false
+		wait_for_release = true
+
+# From the center of the controller grip, expressed in the index-finger aim frame.
+@export var contact_offset := Vector3(0.0, -0.012, -0.075)
+
+var _session: Node3D
+var _interface: OpenXRInterface
+var _viewport: Viewport
+var _origin: XROrigin3D
+var _menu: Node3D
+var _menu_hand := -1
+var _menu_since := 0
+var _pressed_in_manual := false
+var _long_press_used := false
+var _scene_release_hand := -1
+var _inspection := 0
+var _inspection_mark: Label3D
+var _controllers: Array[XRController3D] = []
+var _hands: Array[HandInput] = [HandInput.new(), HandInput.new()]
+var _floor_point := Vector3.ZERO
+var _recenter_requested := false
+var _previous_camera: Camera3D
+var _previous_use_xr := false
+var _previous_world_scale := 1.0
+var _previous_world_origin := Transform3D.IDENTITY
+
+
+func start(session: Node3D, at: Vector3) -> bool:
+	if _origin != null:
+		return _session == session and _interface.is_initialized()
+	if not is_inside_tree() or not is_instance_valid(session) or not session.is_inside_tree():
+		return false
+	if session.get_viewport() != get_viewport() or not session.has_method(&"set_hand") or not session.has_method(&"freeze_hand"):
+		return false
+
+	var openxr := XRServer.find_interface("OpenXR") as OpenXRInterface
+	if openxr == null or not openxr.is_initialized() or XRServer.primary_interface != openxr:
+		return false
+	if not ProjectSettings.get_setting("xr/shaders/enabled") or not openxr.is_action_set_active(ACTION_SET):
+		return false
+
+	_session = session
+	_interface = openxr
+	_viewport = get_viewport()
+	_previous_camera = _viewport.get_camera_3d()
+	_previous_use_xr = _viewport.use_xr
+	_previous_world_scale = XRServer.world_scale
+	_previous_world_origin = XRServer.get_world_origin()
+	_floor_point = at
+	_recenter_requested = true
+
+	_create_rig(at)
+	_viewport.use_xr = true
+	if session.has_signal(&"feedback"):
+		session.connect(&"feedback", _on_feedback)
+	return true
+
+
+func _create_rig(at: Vector3) -> void:
+	_origin = XROrigin3D.new()
+	_origin.name = "PrecisionXROrigin"
+	_origin.top_level = true
+	_origin.transform = Transform3D(Basis.IDENTITY, at)
+	var camera := XRCamera3D.new()
+	camera.name = "HeadsetCamera"
+	_origin.add_child(camera)
+	_menu = MenuScene.instantiate() as Node3D
+	camera.add_child(_menu)
+	_inspection_mark = _menu.get_node("InspectionMark") as Label3D
+	_inspection_mark.owner = null
+	_inspection_mark.reparent(_origin, false)
+	for tracker: StringName in HAND_TRACKERS:
+		var controller := XRController3D.new()
+		controller.name = "LeftController" if tracker == HAND_TRACKERS[0] else "RightController"
+		controller.tracker = tracker
+		controller.pose = GRIP_POSE
+		_origin.add_child(controller)
+		_controllers.append(controller)
+
+	add_child(_origin)
+	_origin.current = true
+	_origin.world_scale = 1.0
+	camera.make_current()
+
+
+func sample() -> void:
+	if _origin == null or not is_instance_valid(_session):
+		return
+	if not _has_input_focus():
+		_clear_hands()
+		return
+	if _recenter_requested:
+		_recenter_requested = not _align_to_head()
+		_clear_hands()
+		return
+	var now := _now_msec()
+	for index in _controllers.size():
+		_read_hand(_hands[index], _controllers[index], now)
+	var menu_input := _update_menu(now)
+	if _scene_release_hand >= 0:
+		var hand := _hands[_scene_release_hand]
+		if hand.tracking == Tracking.ABSENT or (hand.tracking == Tracking.LIVE and hand.trigger < PINCH_THRESHOLDS.y):
+			_scene_release_hand = -1
+	for index in _controllers.size():
+		if (menu_input or index == _scene_release_hand) and _hands[index].tracking != Tracking.ABSENT:
+			_session.freeze_hand(index)
+		else:
+			_publish_hand(index)
+
+
+func _now_msec() -> int:
+	return Time.get_ticks_msec()
+
+
+func recenter() -> void:
+	if _origin != null:
+		_recenter_requested = true
+
+
+func stop() -> void:
+	if _origin == null:
+		return
+	if is_instance_valid(_session):
+		if _session.has_signal(&"feedback") and _session.is_connected(&"feedback", _on_feedback):
+			_session.disconnect(&"feedback", _on_feedback)
+		_clear_hands()
+	if is_instance_valid(_viewport):
+		_viewport.use_xr = _previous_use_xr
+	if is_instance_valid(_previous_camera) and _previous_camera.is_inside_tree():
+		_previous_camera.make_current()
+	if _origin.is_inside_tree():
+		remove_child(_origin)
+	_origin.queue_free()
+	XRServer.world_scale = _previous_world_scale
+	XRServer.set_world_origin(_previous_world_origin)
+
+	_origin = null
+	_menu = null
+	_controllers.clear()
+	_session = null
+	_interface = null
+	_viewport = null
+	_previous_camera = null
+	_recenter_requested = false
+
+
+func _exit_tree() -> void:
+	stop()
+
+
+func _has_input_focus() -> bool:
+	return (
+		_interface.is_initialized()
+		and _interface.get_session_state() == OpenXRInterface.SESSION_STATE_FOCUSED
+	)
+
+
+func _tracked_pose(tracker: XRPositionalTracker, pose_name: StringName) -> XRPose:
+	if tracker == null:
+		return null
+	var pose := tracker.get_pose(pose_name)
+	if pose == null or not pose.has_tracking_data or pose.tracking_confidence != XRPose.XR_TRACKING_CONFIDENCE_HIGH:
+		return null
+	return pose
+
+
+func _align_to_head() -> bool:
+	var head := XRServer.get_tracker(&"head") as XRPositionalTracker
+	var head_pose := _tracked_pose(head, &"default")
+	if head_pose == null:
+		return false
+	var local_head := head_pose.get_adjusted_transform()
+	if not local_head.is_finite():
+		return false
+	var forward := -local_head.basis.z
+	forward.y = 0.0
+	if not forward.is_finite() or forward.length_squared() < 0.001:
+		return false
+	var yaw_correction := Basis.looking_at(forward.normalized(), Vector3.UP).inverse()
+	var horizontal_head := Vector3(local_head.origin.x, 0.0, local_head.origin.z)
+	_origin.global_transform = Transform3D(yaw_correction, _floor_point - yaw_correction * horizontal_head)
+	_origin.force_update_transform()
+	return true
+
+
+func _read_hand(hand: HandInput, controller: XRController3D, now: int) -> void:
+	# The grace deadline also applies when the first returning sample arrives late.
+	if hand.tracking == Tracking.FROZEN and now - hand.lost_since >= LOSS_GRACE_MS:
+		hand.tracking = Tracking.ABSENT
+		hand.reliable_since = -1
+		hand.clear_buttons()
+	var tracker := XRServer.get_tracker(controller.tracker) as XRPositionalTracker
+	var grip_pose := _tracked_pose(tracker, GRIP_POSE)
+	var aim_pose := _tracked_pose(tracker, AIM_POSE)
+	if grip_pose == null or aim_pose == null:
+		_mark_lost(hand, now)
+		return
+	var aim := aim_pose.get_adjusted_transform().basis
+	var center := grip_pose.get_adjusted_transform().origin
+	if not aim.is_finite() or aim.determinant() < 0.001 or not center.is_finite():
+		_mark_lost(hand, now)
+		return
+	if hand.tracking != Tracking.LIVE:
+		if hand.reliable_since < 0:
+			hand.reliable_since = now
+		if now - hand.reliable_since < RECOVERY_MS:
+			return
+	hand.tracking = Tracking.LIVE
+	var pointer_basis := aim.orthonormalized()
+	hand.palm = _origin.global_transform * Transform3D(pointer_basis, center + pointer_basis * contact_offset)
+	var select := 1.0 if controller.is_button_pressed(SIMPLE_SELECT) else 0.0
+	hand.trigger = maxf(controller.get_float(TRIGGER), select)
+	hand.squeeze = maxf(controller.get_float(SQUEEZE), select)
+	hand.menu_down = controller.is_button_pressed(WORKBENCH_MENU)
+
+
+func is_manual_menu_open() -> bool:
+	return is_instance_valid(_menu) and _menu.visible and _menu.manual_open()
+
+
+func is_workbench_menu_open() -> bool:
+	return is_instance_valid(_menu) and (_menu.visible or _inspection != 0 or _scene_release_hand >= 0)
+
+
+## The first down edge opens the original alignment prompt immediately. Only a
+## continuous, tracked hold takes the other path. Both profiles with analog
+## triggers and KHR Simple controllers navigate with the same two buttons.
+func _update_menu(now: int) -> bool:
+	var pressed := -1
+	var confirm := -1
+	for index in _hands.size():
+		var hand := _hands[index]
+		if hand.tracking != Tracking.LIVE:
+			hand.menu_armed = false
+			hand.confirm_armed = false
+			if _menu_hand == index:
+				_menu_hand = -1
+			continue
+		if hand.menu_down and hand.menu_armed:
+			pressed = index
+		hand.menu_armed = not hand.menu_down
+		if not hand.menu_down and hand.trigger < PINCH_THRESHOLDS.y:
+			hand.confirm_armed = true
+		elif hand.confirm_armed and hand.trigger >= PRESS_THRESHOLDS.x:
+			hand.confirm_armed = false
+			confirm = index
+
+	if _menu_hand < 0 and pressed >= 0:
+		_menu_hand = pressed
+		_menu_since = now
+		_long_press_used = false
+		_pressed_in_manual = is_manual_menu_open()
+		if not _pressed_in_manual:
+			_end_inspection()
+			if _menu.visible:
+				_menu.hide()
+			else:
+				_menu.open_alignment()
+		_disarm_confirm()
+		return true
+	if _menu_hand >= 0:
+		var confirming_alignment := confirm >= 0 and confirm != _menu_hand and _menu.visible and not is_manual_menu_open()
+		if _hands[_menu_hand].menu_down and not confirming_alignment:
+			if not _long_press_used and now - _menu_since >= MENU_HOLD_MS:
+				_long_press_used = true
+				if _pressed_in_manual:
+					_menu.hide()
+				else:
+					_menu.open_manual(_session.game)
+				_disarm_confirm()
+			return true
+		if not _long_press_used and _pressed_in_manual and is_manual_menu_open():
+			_menu.next_choice()
+		_menu_hand = -1
+	if _inspection != 0:
+		_update_inspection(confirm)
+		return true
+	if confirm >= 0 and _menu.visible:
+		if is_manual_menu_open():
+			var visit: int = _menu.confirm()
+			if visit != 0:
+				_scene_release_hand = confirm
+				if visit > 0:
+					_begin_inspection(visit)
+		else:
+			_menu.hide()
+			recenter()
+		_disarm_confirm()
+		return true
+	return _menu.visible
+
+
+func _disarm_confirm() -> void:
+	for hand in _hands:
+		hand.confirm_armed = false
+
+
+func _begin_inspection(number: int) -> void:
+	_inspection = number
+	var target: Vector3 = _session.game.manual_training.inspection_target(number)
+	_inspection_mark.global_position = target + Vector3.UP * 0.065
+	_inspection_mark.show()
+
+
+func _update_inspection(confirm: int) -> void:
+	var target: Vector3 = _session.game.manual_training.inspection_target(_inspection)
+	var aimed := false
+	for index in _hands.size():
+		var hand := _hands[index]
+		if hand.tracking != Tracking.LIVE:
+			continue
+		var offset := target - hand.palm.origin
+		var ray := -hand.palm.basis.z
+		var along := ray.dot(offset)
+		if offset.length() > 0.075 and (along < 0.0 or (offset - ray * along).length() > 0.075):
+			continue
+		aimed = true
+		if index == confirm:
+			var number := _inspection
+			_end_inspection()
+			_scene_release_hand = index
+			_session.game.observe_manual_step(number)
+			return
+	_inspection_mark.text = "已指向标记 · 扣扳机 / 选择键" if aimed else "指向此处 · 观察实物"
+
+
+func _end_inspection() -> void:
+	_inspection = 0
+	_inspection_mark.hide()
+
+
+func _mark_lost(hand: HandInput, now: int) -> void:
+	hand.reliable_since = -1
+	if hand.tracking == Tracking.LIVE:
+		hand.tracking = Tracking.FROZEN
+		hand.lost_since = now
+
+
+func _publish_hand(index: int) -> void:
+	var hand := _hands[index]
+	if hand.tracking == Tracking.FROZEN:
+		_session.freeze_hand(index)
+		return
+	if hand.tracking == Tracking.ABSENT:
+		_session.set_hand(index, Transform3D.IDENTITY, false, false, false, false)
+		return
+	if hand.wait_for_release:
+		hand.wait_for_release = hand.trigger >= PINCH_THRESHOLDS.y or hand.squeeze >= GRIP_THRESHOLDS.y
+	else:
+		hand.pinch = _button_state(hand.trigger, hand.pinch, PINCH_THRESHOLDS)
+		hand.grip = _button_state(hand.squeeze, hand.grip, GRIP_THRESHOLDS)
+		hand.press = _button_state(hand.trigger, hand.press, PRESS_THRESHOLDS)
+	_session.set_hand(index, hand.palm, hand.pinch, hand.grip, hand.press, true)
+
+
+func _button_state(value: float, held: bool, thresholds: Vector2) -> bool:
+	return value >= (thresholds.y if held else thresholds.x)
+
+
+func _clear_hands() -> void:
+	_menu.hide()
+	_end_inspection()
+	_menu_hand = -1
+	_scene_release_hand = -1
+	for index in HAND_TRACKERS.size():
+		var hand := _hands[index]
+		hand.tracking = Tracking.ABSENT
+		hand.reliable_since = -1
+		hand.menu_armed = false
+		hand.confirm_armed = false
+		hand.clear_buttons()
+		_session.set_hand(index, Transform3D.IDENTITY, false, false, false, false)
+
+
+func _on_feedback(hand_index: int, strength: float) -> void:
+	if hand_index < 0 or hand_index >= _controllers.size() or _recenter_requested or not _has_input_focus():
+		return
+	if _hands[hand_index].tracking != Tracking.LIVE:
+		return
+	if not is_finite(strength) or strength <= 0.0:
+		return
+	var controller := _controllers[hand_index]
+	var tracker := XRServer.get_tracker(controller.tracker) as XRPositionalTracker
+	if _tracked_pose(tracker, GRIP_POSE) == null or _tracked_pose(tracker, AIM_POSE) == null:
+		return
+	var amount := clampf(strength, 0.0, 1.0)
+	controller.trigger_haptic_pulse(HAPTIC, 0.0, lerpf(0.12, 0.70, amount), lerpf(0.025, 0.075, amount), 0.0)

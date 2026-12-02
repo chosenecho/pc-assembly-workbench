@@ -1,0 +1,83 @@
+{
+  "retail": {
+    "url": "https://huggingface.co/datasets/Doshiba/pcpartpicker-parts-dataset/resolve/06c3b6a71867b57f018354a0258ef4214072579a/pcpartpicker_parts.jsonl?download=true",
+    "project": "https://huggingface.co/datasets/Doshiba/pcpartpicker-parts-dataset",
+    "publisher": "Doshiba / PCPartPicker",
+    "license": "MIT (dataset card)",
+    "revision": "06c3b6a71867b57f018354a0258ef4214072579a"
+  },
+  "accessories": {
+    "url": "https://raw.githubusercontent.com/docyx/pc-part-dataset/c52a04ca9465c83997ed335f7767b09a2005dd26/data/json/{category}.json",
+    "project": "https://github.com/docyx/pc-part-dataset",
+    "publisher": "docyx / PCPartPicker",
+    "license": "MIT (repository)",
+    "revision": "c52a04ca9465c83997ed335f7767b09a2005dd26"
+  },
+  "amd_cpu": {
+    "url": "https://www.amd.com/en/products/specifications/processors.html",
+    "publisher": "AMD",
+    "license": null
+  },
+  "amd_gpu": {
+    "url": "https://www.amd.com/en/products/specifications/graphics.html",
+    "publisher": "AMD",
+    "license": null
+  },
+  "intel_ark_mirror": {
+    "url": "https://raw.githubusercontent.com/toUpperCase78/intel-processors/2dbb105c82b96c3193d6749ca15496de64ad4735/{file}",
+    "project": "https://github.com/toUpperCase78/intel-processors",
+    "publisher": "toUpperCase78 / Intel ARK",
+    "license": "GPL-3.0 (repository)",
+    "revision": "2dbb105c82b96c3193d6749ca15496de64ad4735",
+    "original": "https://www.intel.com/content/www/us/en/ark.html"
+  },
+  "gpu_specs": {
+    "url": "https://raw.githubusercontent.com/RightNow-AI/RightNow-GPU-Database/dfb3c9a54b092ad78681abb5a044e146398092a2/data/all-gpus.json",
+    "project": "https://github.com/RightNow-AI/RightNow-GPU-Database",
+    "publisher": "RightNow AI / TechPowerUp",
+    "license": "Apache-2.0 (repository)",
+    "revision": "dfb3c9a54b092ad78681abb5a044e146398092a2"
+  },
+  "nvidia_cited": {
+    "url": "https://raw.githubusercontent.com/DarkStark9000/gpu-specs/v0.1.0/data/gpus.json",
+    "project": "https://github.com/DarkStark9000/gpu-specs",
+    "publisher": "Debarshi Das / NVIDIA",
+    "license": "CC BY 4.0 (dataset)",
+    "revision": "v0.1.0"
+  },
+  "manufacturer_supplement": {
+    "publisher": "Intel / ASUS / Moore Threads",
+    "license": null,
+    "path": "manufacturer-supplement.json"
+  },
+  "gpu_family_register": {
+    "publisher": "NVIDIA / AMD / Intel / Dell",
+    "license": null,
+    "path": "gpu-families.json"
+  },
+  "vendor_detail_register": {
+    "publisher": "Manufacturers",
+    "license": null,
+    "path": "vendor-details.json"
+  },
+  "oem_gpu_details": {
+    "publisher": "AMD / NVIDIA / MSI / BIOSTAR / Intel / Dell / PowerColor",
+    "license": null,
+    "path": "oem-gpu-details.json"
+  },
+  "fit_details": {
+    "publisher": "LIAN LI / Fractal Design / CORSAIR / Seasonic / ARCTIC / Samsung / Kingston / Noctua",
+    "license": null,
+    "path": "fit-details.json"
+  },
+  "workstation_details": {
+    "publisher": "ASRock / ASUS / GIGABYTE / Supermicro",
+    "license": null,
+    "path": "workstation-details.json"
+  },
+  "lga1151_board_evidence": {
+    "publisher": "ASRock Rack / ASUS / BIOSTAR / GIGABYTE / Supermicro",
+    "license": null,
+    "path": "lga1151-board-evidence.json"
+  }
+}

@@ -1,0 +1,2110 @@
+{
+  "dataset_id": "real-hardware-samples",
+  "schema_version": "0.1",
+  "definition_version": 1,
+  "units": {
+    "distance": "mm",
+    "mass": "g",
+    "power": "W",
+    "voltage": "V",
+    "current": "A"
+  },
+  "data_notes": [
+    "属性值为公开标称值或其明确的单位换算。没有为零件绘制虚构坐标。",
+    "evidence 的 paths 指向字段或语义分组。unknown 中的路径表示未填的属性，禁止将缺项当零或通过。",
+    "商品外观资产与实测碰撞体尚待制作；套装、原配件与零售件的 ID 分开。"
+  ],
+  "sources": {
+    "case": {
+      "title": "Fractal Design North TG 官方规格",
+      "type": "manufacturer",
+      "url": "https://www.fractal-design.com/zh/products/cases/north/north/charcoal-black-tg-dark/",
+      "locator": "规格、兼容性、尺寸、其他"
+    },
+    "case_clear": {
+      "title": "Fractal Design North 发布说明",
+      "type": "manufacturer",
+      "url": "https://www.fractal-design.com/news/introducing-north/",
+      "locator": "355 mm / 300 mm 条件限长"
+    },
+    "case_kit": {
+      "title": "Guru3D North 配件开箱",
+      "type": "independent_review",
+      "url": "https://www.guru3d.com/review/fractal-design-north-chassis-review/page-3",
+      "locator": "Accessory box"
+    },
+    "case_review": {
+      "title": "PCMag North 安装评测",
+      "type": "independent_review",
+      "url": "https://au.pcmag.com/pc-cases/98039/fractal-design-north",
+      "locator": "Hardware kit and expansion opening"
+    },
+    "cpu": {
+      "title": "AMD Ryzen 7 7700X 官方规格",
+      "type": "manufacturer",
+      "url": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-7-7700x.html",
+      "locator": "CPU、PCIe、内存、集显、盒装 ID"
+    },
+    "mb": {
+      "title": "MSI MAG B650 TOMAHAWK WIFI 官方规格",
+      "type": "manufacturer",
+      "url": "https://www.msi.com/Motherboard/MAG-B650-TOMAHAWK-WIFI/Specification",
+      "locator": "CPU、DIMM、PCIe、M.2、Internal IO"
+    },
+    "mb_manual": {
+      "title": "MSI 主板手册下载入口",
+      "type": "manufacturer_index",
+      "url": "https://www.msi.com/Motherboard/MAG-B650-TOMAHAWK-WIFI/support#manual",
+      "locator": "Manual & Document"
+    },
+    "gpu": {
+      "title": "MSI GeForce RTX 4070 GAMING X TRIO 12G 型号页",
+      "type": "manufacturer",
+      "url": "https://www.msi.com/Graphics-Card/GeForce-RTX-4070-GAMING-X-TRIO-12G/Specification",
+      "locator": "确认型号"
+    },
+    "gpu_jp": {
+      "title": "MSI 日版显卡数据表（搜索索引）",
+      "type": "manufacturer_index",
+      "url": "https://storage-asset.msi.com/datasheet/vga/jp/GeForce-RTX-4070-GAMING-X-TRIO-12G.pdf#page=1",
+      "locator": "已核对索引中的卡体尺寸，PDF 正文未能直接获取"
+    },
+    "gpu_cross": {
+      "title": "Heise 该型号规格表",
+      "type": "secondary_product_catalog",
+      "url": "https://preisvergleich.heise.de/msi-geforce-rtx-4070-gaming-x-trio-12g-v513-059r-a2930737.html",
+      "locator": "卡体尺寸、板卡功耗、连接器及输出"
+    },
+    "ssd": {
+      "title": "Samsung 990 PRO 2 TB 非散热片版规格",
+      "type": "manufacturer",
+      "url": "https://www.samsung.com/in/memory-storage/nvme-ssd/990-pro-2tb-nvme-pcie-gen-4-mz-v9p2t0bw/",
+      "locator": "Specifications / General Feature / Performance"
+    },
+    "ram_alt": {
+      "title": "Kingston 精确套装 SKU 条目",
+      "type": "manufacturer",
+      "url": "https://www.kingston.com/de/memory/search/model/108369/gigabyte-b650m-d2h-motherboard",
+      "locator": "KF560C36BBEK2-32 产品条目；页面标题对应另一款主板"
+    },
+    "ram_mirror": {
+      "title": "LaptopDirect 转录的 Kingston 套装规格",
+      "type": "secondary_datasheet_transcription",
+      "url": "https://www.laptopdirect.co.za/info-sheet.php?product=304779",
+      "locator": "组织、散热片高度和 EXPO/XMP；用于交叉确认"
+    },
+    "cooler": {
+      "title": "Noctua NH-D15S 官方规格",
+      "type": "manufacturer",
+      "url": "https://www.noctua.at/en/products/nh-d15s/specifications",
+      "locator": "Mechanical specifications / Scope of delivery"
+    },
+    "radiator": {
+      "title": "ARCTIC Liquid Freezer III 360 官方规格",
+      "type": "manufacturer",
+      "url": "https://www.arctic.de/en/Liquid-Freezer-III-360/ACFRE00136A",
+      "locator": "Technical Specifications / Packaging"
+    },
+    "psu": {
+      "title": "MSI MPG A850G PCIE5 官方规格",
+      "type": "manufacturer",
+      "url": "https://www.msi.com/Power-Supply/MPG-A850G-PCIE5/Specification",
+      "locator": "Protection / connectors / dimensions"
+    },
+    "psu_cables": {
+      "title": "MSI MPG A850G PCIE5 产品页",
+      "type": "manufacturer",
+      "url": "https://www.msi.com/Power-Supply/MPG-A850G-PCIE5",
+      "locator": "Cable List / Power Specifications"
+    },
+    "fan": {
+      "title": "ARCTIC P12 PWM PST 官方规格",
+      "type": "manufacturer",
+      "url": "https://www.arctic.de/en/P12-PWM-PST/ACFAN00120A",
+      "locator": "Technical Specifications"
+    },
+    "aspect": {
+      "title": "Fractal Design Aspect 14 PWM 零售版规格",
+      "type": "manufacturer",
+      "url": "https://www.fractal-design.com/products/fans/aspect/aspect-14-pwm/black/",
+      "locator": "Characteristics, hole pattern, electrical"
+    },
+    "screw": {
+      "title": "StarTech SCREW6_32 官方产品页",
+      "type": "manufacturer",
+      "url": "https://www.startech.com/de-de/computerteile/screw6_32",
+      "locator": "螺纹与标称长度"
+    },
+    "mb_regional": {
+      "title": "MSI 法国企业商店型号页",
+      "type": "manufacturer",
+      "url": "https://eu-business-store.msi.com/en-fr/products/mag-b650-tomahawk-wifi-motherboard-fr",
+      "locator": "SKU 911-7D75-010 与两组 CPU 8 针供电"
+    }
+  },
+  "hardware": [
+    {
+      "id": "fractal.north.tgd.black",
+      "category": "case",
+      "manufacturer": "Fractal Design",
+      "model": "North Charcoal Black TG Dark",
+      "sku": "FD-C-NOR1C-02",
+      "definition_version": 1,
+      "dimensions_mm": {
+        "length": 447,
+        "width": 215,
+        "height": 469
+      },
+      "measurement_basis": "整机外形，含脚垫与突出物；长度为前后方向",
+      "mass_g": 7700,
+      "mounting": {
+        "motherboard_form_factors": [
+          "ATX",
+          "microATX",
+          "Mini-ITX"
+        ],
+        "psu_form_factor": "ATX",
+        "expansion_slots": 7,
+        "drive_bays": {
+          "dedicated_2_5": 2,
+          "shared_3_5_or_2_5": 2,
+          "externally_accessible_5_25": 0
+        },
+        "fans": [
+          {
+            "mount": "front",
+            "alternatives": [
+              {
+                "diameter_mm": 120,
+                "count": 3
+              },
+              {
+                "diameter_mm": 140,
+                "count": 2
+              }
+            ]
+          },
+          {
+            "mount": "top",
+            "alternatives": [
+              {
+                "diameter_mm": 120,
+                "count": 2
+              },
+              {
+                "diameter_mm": 140,
+                "count": 2
+              }
+            ]
+          },
+          {
+            "mount": "rear",
+            "alternatives": [
+              {
+                "diameter_mm": 120,
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "radiator_nominal_max_mm": {
+          "front": 360,
+          "top": 240,
+          "rear": 120
+        }
+      },
+      "geometry": {
+        "body_excluding_feet_protrusions_and_screws_mm": {
+          "length": 433.5,
+          "width": 215,
+          "height": 450
+        },
+        "left_panel": {
+          "material": "tempered glass",
+          "thickness_mm": 3
+        },
+        "cable_routing_depth_mm": 30,
+        "dust_filters": [
+          "front",
+          "power_supply"
+        ],
+        "cpu_cooler_height_limit_mm": 170
+      },
+      "constraints": [
+        {
+          "id": "gpu_length_baseline",
+          "when": {
+            "front_radiator": "absent"
+          },
+          "limit_mm": 355
+        },
+        {
+          "id": "gpu_length_front_360",
+          "when": {
+            "front_radiator_nominal_mm": 360
+          },
+          "limit_mm": 300
+        },
+        {
+          "id": "psu_depth_one_tray",
+          "when": {
+            "hdd_trays_installed": 1
+          },
+          "limit_mm": 255
+        },
+        {
+          "id": "psu_depth_two_trays",
+          "when": {
+            "hdd_trays_installed": 2
+          },
+          "limit_mm": 155
+        }
+      ],
+      "ports": [
+        {
+          "id": "front_usb_c",
+          "connector": "USB Type-C",
+          "count": 1,
+          "advertised_gbps": 20
+        },
+        {
+          "id": "front_usb_a",
+          "connector": "USB Type-A",
+          "count": 2,
+          "advertised_gbps": 5
+        },
+        {
+          "id": "front_audio",
+          "connector": "audio jack"
+        }
+      ],
+      "included_parts": [
+        {
+          "definition_ref": "fractal.north.aspect140.bundled",
+          "quantity": 2,
+          "preinstalled": true
+        },
+        {
+          "definition_ref": "fractal.north.mainboard_screw",
+          "quantity": 8
+        },
+        {
+          "definition_ref": "fractal.north.mainboard_standoff",
+          "quantity": 1,
+          "preinstalled": false
+        }
+      ],
+      "captured_thumb_screws_on": [
+        "drive trays",
+        "SSD bracket",
+        "side panel",
+        "fan bracket",
+        "PSU bracket"
+      ],
+      "evidence": [
+        {
+          "sources": [
+            "case"
+          ],
+          "paths": [
+            "dimensions_mm",
+            "measurement_basis",
+            "mass_g",
+            "mounting",
+            "geometry",
+            "constraints.gpu_length_baseline",
+            "constraints.psu_depth_one_tray",
+            "constraints.psu_depth_two_trays",
+            "ports",
+            "included_parts.fractal.north.aspect140.bundled",
+            "captured_thumb_screws_on"
+          ],
+          "status": "known"
+        },
+        {
+          "sources": [
+            "case_clear"
+          ],
+          "paths": [
+            "constraints.gpu_length_front_360"
+          ],
+          "status": "known"
+        },
+        {
+          "sources": [
+            "case_kit"
+          ],
+          "paths": [
+            "included_parts.fractal.north.mainboard_screw",
+            "included_parts.fractal.north.mainboard_standoff"
+          ],
+          "status": "known"
+        },
+        {
+          "sources": [
+            "case"
+          ],
+          "paths": [
+            "ean",
+            "upc"
+          ],
+          "status": "known"
+        },
+        {
+          "sources": [
+            "case_kit"
+          ],
+          "paths": [
+            "bundle_inventory_non_modeled"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "mount_point_coordinates_mm",
+          "reason": "官方产品页无托盘、挡板和冷排孔位坐标",
+          "status": "unknown"
+        },
+        {
+          "path": "gpu_side_panel_cable_clearance_mm",
+          "reason": "走线仓 30 mm 并非显卡接头到玻璃的距离",
+          "status": "unknown"
+        },
+        {
+          "path": "installation_sweep_volumes",
+          "reason": "需要机箱内部几何和实际拆装测量",
+          "status": "unknown"
+        }
+      ],
+      "ean": "7340172704713",
+      "upc": "843276104719",
+      "bundle_inventory_non_modeled": [
+        {
+          "label": "3.5 英寸硬盘螺丝",
+          "quantity": 8
+        },
+        {
+          "label": "硬盘减震件",
+          "quantity": 8
+        },
+        {
+          "label": "电源螺丝",
+          "quantity": 4
+        },
+        {
+          "label": "M3 安装螺丝",
+          "quantity": 16
+        }
+      ]
+    },
+    {
+      "id": "amd.ryzen7.7700x",
+      "category": "cpu",
+      "manufacturer": "AMD",
+      "model": "Ryzen 7 7700X",
+      "sku": "100-100000591WOF",
+      "definition_version": 1,
+      "form_factor": "desktop boxed",
+      "socket": "AM5",
+      "architecture": "Zen 4",
+      "codename": "Raphael",
+      "cores": 8,
+      "threads": 16,
+      "frequency_ghz": {
+        "base": 4.5,
+        "max_boost_up_to": 5.4
+      },
+      "cache": {
+        "l1_kb": 512,
+        "l2_mb": 8,
+        "l3_mb": 32
+      },
+      "default_tdp_w": 105,
+      "tjmax_c": 95,
+      "cooler_included": false,
+      "supported_chipsets": [
+        "A620",
+        "X670E",
+        "X670",
+        "B650E",
+        "B650",
+        "X870E",
+        "X870",
+        "B840",
+        "B850"
+      ],
+      "memory": {
+        "technology": "DDR5",
+        "module_type": "UDIMM",
+        "channels": 2,
+        "cpu_published_max_gb": 128,
+        "ecc_requires_board_support": true,
+        "max_mts_by_population": {
+          "2x1R": 5200,
+          "2x2R": 5200,
+          "4x1R": 3600,
+          "4x2R": 3600
+        },
+        "expo": true
+      },
+      "pcie": {
+        "generation": 5,
+        "native_lanes_total": 28,
+        "native_lanes_usable": 24
+      },
+      "graphics": {
+        "model": "AMD Radeon Graphics",
+        "cores": 2,
+        "frequency_mhz": 2200
+      },
+      "ports": [
+        {
+          "id": "package_contacts",
+          "mate_standard_ref": "AM5",
+          "role": "processor"
+        }
+      ],
+      "evidence": [
+        {
+          "sources": [
+            "cpu"
+          ],
+          "paths": [
+            "form_factor",
+            "socket",
+            "architecture",
+            "codename",
+            "cores",
+            "threads",
+            "frequency_ghz",
+            "cache",
+            "default_tdp_w",
+            "tjmax_c",
+            "cooler_included",
+            "supported_chipsets",
+            "memory",
+            "pcie",
+            "graphics",
+            "ports"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "dimensions_mm",
+          "reason": "产品页未列封装外形尺寸及公差",
+          "status": "unknown"
+        },
+        {
+          "path": "package_reference_geometry_mm",
+          "reason": "Pin 1、缺口和盖板基准需要封装图",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "msi.mag.b650.tomahawk.wifi",
+      "category": "motherboard",
+      "manufacturer": "MSI",
+      "model": "MAG B650 TOMAHAWK WIFI",
+      "sku": "911-7D75-010",
+      "definition_version": 1,
+      "form_factor": "ATX",
+      "dimensions_mm": {
+        "length": 304.8,
+        "width": 243.84
+      },
+      "measurement_basis": "PCB 平面尺寸；厚度及装甲高度另计",
+      "chipset": "B650",
+      "socket": "AM5",
+      "cpu_family_support": [
+        "Ryzen 7000",
+        "Ryzen 8000",
+        "Ryzen 9000"
+      ],
+      "memory": {
+        "slots": 4,
+        "technology": "DDR5",
+        "module_type": "UDIMM",
+        "non_ecc": true,
+        "channels": 2,
+        "board_published_max_gb": 256,
+        "expo": true,
+        "oc_advertised_max_mts_at_least": 7600,
+        "advertised_overclock_limits_mts": {
+          "1DPC 1R": 7600,
+          "1DPC 2R": 6400,
+          "2DPC 1R": 6400,
+          "2DPC 2R": 5400
+        },
+        "advertised_overclock_limits_are_plus_values": true
+      },
+      "ports": [
+        {
+          "id": "cpu_socket",
+          "connector": "AM5"
+        },
+        {
+          "id": "PCI_E1",
+          "connector": "PCIe x16",
+          "max_generation": 4,
+          "max_lanes_by_cpu_series": {
+            "Ryzen 7000": 16,
+            "Ryzen 9000": 16,
+            "Ryzen 8700/8600/8400": 8,
+            "Ryzen 8500/8300": 4
+          }
+        },
+        {
+          "id": "PCI_E2",
+          "connector": "PCIe x16",
+          "max_generation": 4,
+          "max_lanes": 2
+        },
+        {
+          "id": "PCI_E3",
+          "connector": "PCIe x1",
+          "max_generation": 3,
+          "max_lanes": 1
+        },
+        {
+          "id": "M.2_1",
+          "sizes": [
+            "22110",
+            "2280"
+          ],
+          "source": "CPU",
+          "protocol": "PCIe",
+          "generation": 4,
+          "max_lanes": 4
+        },
+        {
+          "id": "M.2_2",
+          "sizes": [
+            "2280",
+            "2260"
+          ],
+          "source": "CPU",
+          "protocol": "PCIe",
+          "generation": 4,
+          "max_lanes": 4
+        },
+        {
+          "id": "M.2_3",
+          "sizes": [
+            "2280",
+            "2260"
+          ],
+          "source": "chipset",
+          "protocol": "PCIe",
+          "generation": 4,
+          "max_lanes": 4
+        },
+        {
+          "id": "SATA",
+          "count": 6,
+          "max_gbps": 6
+        },
+        {
+          "id": "ATX_PWR",
+          "count": 1,
+          "connector": "ATX 24-pin",
+          "role": "sink"
+        },
+        {
+          "id": "CPU_PWR",
+          "count": 2,
+          "connector": "EPS 8-pin",
+          "role": "sink"
+        },
+        {
+          "id": "CPU_FAN",
+          "count": 1
+        },
+        {
+          "id": "PUMP_FAN",
+          "count": 1
+        },
+        {
+          "id": "SYS_FAN",
+          "count": 6
+        },
+        {
+          "id": "JFP",
+          "count": 2
+        },
+        {
+          "id": "JAUD",
+          "count": 1
+        },
+        {
+          "id": "JARGB_V2",
+          "count": 2
+        },
+        {
+          "id": "JRGB",
+          "count": 2
+        },
+        {
+          "id": "USB_C_FRONT",
+          "count": 1,
+          "max_gbps": 10
+        },
+        {
+          "id": "rear_displayport",
+          "connector": "DisplayPort",
+          "version": "1.4",
+          "count": 1
+        },
+        {
+          "id": "rear_hdmi",
+          "connector": "HDMI",
+          "version": "2.1",
+          "count": 1
+        },
+        {
+          "id": "rear_usb_c",
+          "connector": "USB Type-C",
+          "max_gbps": 20,
+          "count": 1
+        },
+        {
+          "id": "rear_usb_a_10",
+          "connector": "USB Type-A",
+          "max_gbps": 10,
+          "count": 3
+        },
+        {
+          "id": "JCI",
+          "count": 1
+        },
+        {
+          "id": "JDASH",
+          "count": 1
+        },
+        {
+          "id": "TPM_header",
+          "count": 1,
+          "protocol": "TPM 2.0"
+        }
+      ],
+      "constraints": [
+        {
+          "id": "m2_3_with_pci_e2",
+          "when": {
+            "populated": [
+              "M.2_3",
+              "PCI_E2"
+            ]
+          },
+          "resulting_lanes": {
+            "M.2_3": 2,
+            "PCI_E2": 2
+          }
+        },
+        {
+          "id": "m2_2_unavailable_with",
+          "cpu_series": [
+            "Ryzen 8500",
+            "Ryzen 8300"
+          ]
+        }
+      ],
+      "onboard": {
+        "ethernet": {
+          "controller": "Realtek RTL8125BG",
+          "gbps": 2.5
+        },
+        "audio": "Realtek ALC4080",
+        "wifi": "Wi-Fi 6E",
+        "bluetooth": "5.3",
+        "diagnostic_leds": 4
+      },
+      "bios_features": [
+        "Flash BIOS Button"
+      ],
+      "evidence": [
+        {
+          "sources": [
+            "mb"
+          ],
+          "paths": [
+            "form_factor",
+            "dimensions_mm",
+            "measurement_basis",
+            "chipset",
+            "socket",
+            "cpu_family_support",
+            "memory",
+            "ports",
+            "constraints",
+            "onboard",
+            "bios_features"
+          ],
+          "status": "known"
+        },
+        {
+          "sources": [
+            "mb_regional"
+          ],
+          "paths": [
+            "sku",
+            "region",
+            "hardware_family_id"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "mount_point_coordinates_mm",
+          "reason": "缺主板 PCB 定位孔、插槽和散热罩的生产坐标",
+          "status": "unknown"
+        },
+        {
+          "path": "minimum_bios_for_7700x",
+          "reason": "需读取与主板修订对应的 CPU 支持表",
+          "status": "unknown"
+        },
+        {
+          "path": "qvl_for_kf560c36bbek2_32",
+          "reason": "需核对 MSI 当前内存验证表与 CPU 配置",
+          "status": "unknown"
+        },
+        {
+          "path": "cpu_eps_required_count",
+          "reason": "插座总数是 2；最低启动配线需按该版手册验证",
+          "status": "unknown"
+        }
+      ],
+      "hardware_family_id": "7D75",
+      "region": "FR（商品 SKU 来源）"
+    },
+    {
+      "id": "msi.rtx4070.gaming.x.trio.12g",
+      "category": "graphics_card",
+      "manufacturer": "MSI",
+      "model": "GeForce RTX 4070 GAMING X TRIO 12G",
+      "sku": null,
+      "definition_version": 1,
+      "gpu_chip": "NVIDIA GeForce RTX 4070",
+      "dimensions_mm": {
+        "length": 338,
+        "height": 141,
+        "thickness": 52
+      },
+      "measurement_basis": "MSI CARD DIMENSION 卡体长 × 高 × 厚；挡板与测量基准细节未公开",
+      "memory": {
+        "type": "GDDR6X",
+        "capacity_gb": 12,
+        "bus_bits": 192,
+        "data_rate_gbps": 21,
+        "bandwidth_gb_s": 504
+      },
+      "board_power_w": 215,
+      "ports": [
+        {
+          "id": "pcie_edge",
+          "connector": "PCIe x16",
+          "generation": 4,
+          "max_lanes": 16
+        },
+        {
+          "id": "aux_power",
+          "connector": "PCIe 16-pin",
+          "role": "sink",
+          "count": 1
+        },
+        {
+          "id": "displayport",
+          "connector": "DisplayPort",
+          "count": 3,
+          "version": "1.4a"
+        },
+        {
+          "id": "hdmi",
+          "connector": "HDMI",
+          "count": 1,
+          "version": "2.1a"
+        }
+      ],
+      "evidence": [
+        {
+          "sources": [
+            "gpu"
+          ],
+          "paths": [
+            "gpu_chip"
+          ],
+          "status": "known"
+        },
+        {
+          "sources": [
+            "gpu_jp",
+            "gpu_cross"
+          ],
+          "paths": [
+            "dimensions_mm",
+            "measurement_basis"
+          ],
+          "status": "known"
+        },
+        {
+          "sources": [
+            "gpu_cross"
+          ],
+          "paths": [
+            "memory",
+            "board_power_w",
+            "ports"
+          ],
+          "status": "known"
+        },
+        {
+          "sources": [
+            "gpu_cross"
+          ],
+          "paths": [
+            "cooling"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "mount_point_coordinates_mm",
+          "reason": "缺 PCIe 金手指、挡板孔和电源口的三维基准",
+          "status": "unknown"
+        },
+        {
+          "path": "straight_exit_and_bend_clearance_mm",
+          "reason": "需匹配实际电源线和显卡插座朝向",
+          "status": "unknown"
+        },
+        {
+          "path": "used_slot_openings",
+          "reason": "52 mm 是厚度，挡板槽数和阻挡邻槽应由实物孔位及禁占体确定",
+          "status": "unknown"
+        }
+      ],
+      "cooling": {
+        "fan_count": 3,
+        "zero_rpm_mode": true
+      }
+    },
+    {
+      "id": "kingston.fury.kf560c36bbek2-32",
+      "category": "memory_kit",
+      "manufacturer": "Kingston",
+      "model": "FURY Beast Black DDR5 EXPO 32 GB Kit",
+      "sku": "KF560C36BBEK2-32",
+      "definition_version": 1,
+      "kit": {
+        "module_count": 2,
+        "total_capacity_gb": 32,
+        "module_capacity_gb": 16
+      },
+      "technology": "DDR5",
+      "form_factor": "UDIMM",
+      "pins": 288,
+      "rank": "1Rx8",
+      "buffered": false,
+      "system_ecc": false,
+      "reported_module_height_mm": 34.9,
+      "measurement_basis": "含散热片的单条高度；套装含两条",
+      "profiles": {
+        "overclock": {
+          "mts": 6000,
+          "tcl_trcd_trp_cycles": [
+            36,
+            38,
+            38
+          ],
+          "voltage_v": 1.35,
+          "formats": [
+            "AMD EXPO 1.0",
+            "Intel XMP 3.0"
+          ]
+        },
+        "typical_vdd_v": 1.1,
+        "typical_vddq_v": 1.1,
+        "jedec_spd": {
+          "mts": 4800,
+          "tcl_trcd_trp_cycles": [
+            40,
+            39,
+            39
+          ],
+          "voltage_v": 1.1
+        }
+      },
+      "evidence": [
+        {
+          "sources": [
+            "ram_alt",
+            "ram_mirror"
+          ],
+          "paths": [
+            "kit",
+            "technology",
+            "form_factor",
+            "pins",
+            "rank",
+            "buffered",
+            "system_ecc",
+            "reported_module_height_mm",
+            "measurement_basis",
+            "profiles"
+          ],
+          "status": "known"
+        },
+        {
+          "sources": [
+            "ram_mirror"
+          ],
+          "paths": [
+            "on_die_ecc",
+            "profiles.jedec_spd"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "module_length_thickness_mm",
+          "reason": "本次可读的确切 SKU 来源仅采信 34.9 mm 高度",
+          "status": "unknown"
+        },
+        {
+          "path": "board_specific_qvl",
+          "reason": "Kingston 页面所列主板为其他型号",
+          "status": "unknown"
+        }
+      ],
+      "on_die_ecc": true
+    },
+    {
+      "id": "samsung.990pro.2tb.bw",
+      "category": "nvme_ssd",
+      "manufacturer": "Samsung",
+      "model": "990 PRO 2 TB（非散热片版）",
+      "sku": "MZ-V9P2T0BW",
+      "definition_version": 1,
+      "dimensions_mm": {
+        "length": 80,
+        "width": 22,
+        "thickness": 2.3
+      },
+      "measurement_basis": "Samsung 印度站产品外形换算，厂商不保证不同市场报告的量测精度相同",
+      "max_mass_g": 9,
+      "form_factor": "M.2 2280",
+      "capacity_decimal_gb": 2000,
+      "flash": "Samsung V-NAND TLC",
+      "controller": "Samsung in-house Controller",
+      "cache": {
+        "capacity_gb": 2,
+        "type": "LPDDR4 DRAM"
+      },
+      "bus": {
+        "family": "PCIe",
+        "generation": 4,
+        "lanes": 4,
+        "protocol": "NVMe 2.0"
+      },
+      "performance": {
+        "sequential_read_up_to_mb_s": 7450,
+        "sequential_write_up_to_mb_s": 6900
+      },
+      "lifetime": {
+        "limited_warranty_years": 5,
+        "limited_endurance_tbw": 1200
+      },
+      "features": [
+        "TRIM",
+        "S.M.A.R.T.",
+        "GC",
+        "AES-256",
+        "TCG Opal",
+        "IEEE1667",
+        "Device Sleep"
+      ],
+      "evidence": [
+        {
+          "sources": [
+            "ssd"
+          ],
+          "paths": [
+            "dimensions_mm",
+            "measurement_basis",
+            "max_mass_g",
+            "form_factor",
+            "capacity_decimal_gb",
+            "flash",
+            "controller",
+            "cache",
+            "bus",
+            "performance",
+            "lifetime",
+            "features"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "mount_point_coordinates_mm",
+          "reason": "需 M.2 机械图和该板的螺柱平面实测",
+          "status": "unknown"
+        },
+        {
+          "path": "m2_heatsink_compression_allowance_mm",
+          "reason": "主板盖板与热垫堆叠需测量",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "msi.mpg.a850g.pcie5",
+      "category": "power_supply",
+      "manufacturer": "MSI",
+      "model": "MPG A850G PCIE5",
+      "sku": null,
+      "definition_version": 1,
+      "form_factor": "ATX",
+      "dimensions_mm": {
+        "depth": 150,
+        "width": 150,
+        "height": 86
+      },
+      "measurement_basis": "电源外壳 D×W×H，模组线的接头和弯折空间不计入",
+      "rated_output_w": 850,
+      "transient": {
+        "up_to_w": 1700,
+        "duration_us": 100
+      },
+      "modular": true,
+      "efficiency_certification": "80 PLUS Gold",
+      "input": {
+        "voltage_ac_v": [
+          100,
+          240
+        ],
+        "frequency_hz": [
+          50,
+          60
+        ],
+        "pfc": "active"
+      },
+      "fan": {
+        "nominal_diameter_mm": 135,
+        "bearing": "fluid dynamic"
+      },
+      "protections": [
+        "OCP",
+        "OVP",
+        "OPP",
+        "OTP",
+        "SCP",
+        "UVP"
+      ],
+      "dc_rails": {
+        "+12V": {
+          "max_current_a": 70.8
+        },
+        "+5V": {
+          "max_current_a": 22
+        },
+        "+3.3V": {
+          "max_current_a": 22
+        },
+        "-12V": {
+          "max_current_a": 0.3
+        },
+        "+5VSB": {
+          "max_current_a": 3
+        },
+        "combined_5v_and_3v3_limit_w": 120
+      },
+      "supplied_device_connectors": [
+        {
+          "connector": "ATX 24-pin (20+4)",
+          "count": 1
+        },
+        {
+          "connector": "EPS 8-pin (4+4)",
+          "count": 2
+        },
+        {
+          "connector": "PCIe 8-pin (6+2)",
+          "count": 6
+        },
+        {
+          "connector": "PCIe 16-pin",
+          "count": 1,
+          "max_w": 600
+        },
+        {
+          "connector": "SATA 15-pin",
+          "count": 8
+        },
+        {
+          "connector": "Peripheral 4-pin",
+          "count": 4
+        },
+        {
+          "connector": "Floppy 4-pin",
+          "count": 1
+        }
+      ],
+      "included_parts": [
+        {
+          "definition_ref": "msi.mpg.a850g.cable.16pin",
+          "quantity": 1
+        },
+        {
+          "definition_ref": "msi.mpg.a850g.cable.atx",
+          "quantity": 1
+        },
+        {
+          "definition_ref": "msi.mpg.a850g.cable.eps",
+          "quantity": 2
+        }
+      ],
+      "evidence": [
+        {
+          "sources": [
+            "psu"
+          ],
+          "paths": [
+            "dimensions_mm",
+            "rated_output_w",
+            "transient",
+            "modular",
+            "efficiency_certification",
+            "input",
+            "fan",
+            "protections",
+            "supplied_device_connectors"
+          ],
+          "status": "known"
+        },
+        {
+          "sources": [
+            "psu_cables"
+          ],
+          "paths": [
+            "form_factor",
+            "dc_rails",
+            "included_parts"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "modular_pin_mapping",
+          "reason": "产品页所列是适用配线和插头数，绝不据此推断电源端针脚",
+          "status": "unknown"
+        },
+        {
+          "path": "mount_point_coordinates_mm",
+          "reason": "未核对外壳生产孔位坐标",
+          "status": "unknown"
+        },
+        {
+          "path": "psu_revision",
+          "reason": "PCIE5 产品文本存在不同世代描述，样本不推定实物修订",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "msi.mpg.a850g.cable.16pin",
+      "category": "power_cable",
+      "manufacturer": "MSI",
+      "model": "MPG A850G PCIE5 原配 16-pin 转 16-pin 电源线",
+      "sku": null,
+      "definition_version": 1,
+      "declared_for": [
+        "msi.mpg.a850g.pcie5"
+      ],
+      "connector_ends": [
+        {
+          "id": "psu_end",
+          "connector": "PCIe 16-pin",
+          "role": "PSU side"
+        },
+        {
+          "id": "gpu_end",
+          "connector": "PCIe 16-pin",
+          "role": "GPU side"
+        }
+      ],
+      "topology": "one-to-one cable assembly",
+      "rated_w_for_documented_psu": 600,
+      "evidence": [
+        {
+          "sources": [
+            "psu_cables"
+          ],
+          "paths": [
+            "declared_for",
+            "connector_ends",
+            "topology",
+            "rated_w_for_documented_psu"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "pin_mapping",
+          "reason": "没有端到端引脚定义",
+          "status": "unknown"
+        },
+        {
+          "path": "bend_radius_mm",
+          "reason": "未核对线束约束",
+          "status": "unknown"
+        },
+        {
+          "path": "length_mm",
+          "reason": "本次可读页面未给出线长",
+          "status": "unknown"
+        },
+        {
+          "path": "wire_gauge_awg",
+          "reason": "未见线规",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "noctua.nh-d15s",
+      "category": "air_cooler",
+      "manufacturer": "Noctua",
+      "model": "NH-D15S",
+      "sku": null,
+      "definition_version": 1,
+      "dimensions_mm": {
+        "height": 160,
+        "width": 150,
+        "depth": 135
+      },
+      "measurement_basis": "原配单风扇配置，厂商数据；加装风扇另行测量",
+      "mass_g": 1150,
+      "heatsink_mass_g": 964,
+      "supported_sockets": [
+        "AM5",
+        "AM4",
+        "LGA1700",
+        "LGA1851",
+        "LGA1954",
+        "LGA1156",
+        "LGA1155",
+        "LGA1150",
+        "LGA1151",
+        "LGA1200"
+      ],
+      "performance_rating": {
+        "scale": "Noctua NSPR",
+        "value": 167
+      },
+      "heatsink": {
+        "heatpipes": 6,
+        "heatpipe_diameter_mm": 6,
+        "base": "nickel-plated copper",
+        "fins": "nickel-plated aluminium"
+      },
+      "fan": {
+        "model": "NF-A15 HS-PWM",
+        "width_mm": 150,
+        "height_mm": 140,
+        "thickness_mm": 25,
+        "max_rpm": 1500,
+        "max_airflow_cfm": 82.52,
+        "max_static_pressure_mmh2o": 2.08,
+        "max_noise_dba": 24.6,
+        "voltage_v": 12,
+        "control": "4-pin PWM"
+      },
+      "in_box": [
+        "SecuFirm2 mounting kit",
+        "NT-H1 thermal compound",
+        "NA-RC7 low-noise adapter",
+        "second-fan clips"
+      ],
+      "evidence": [
+        {
+          "sources": [
+            "cooler"
+          ],
+          "paths": [
+            "dimensions_mm",
+            "measurement_basis",
+            "mass_g",
+            "heatsink_mass_g",
+            "supported_sockets",
+            "performance_rating",
+            "heatsink",
+            "fan",
+            "in_box"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "board_keepout_volumes",
+          "reason": "支持 AM5 不代表已核对这块主板散热罩和 PCIe 的空间干涉",
+          "status": "unknown"
+        },
+        {
+          "path": "mount_point_coordinates_mm",
+          "reason": "需要扣具和底座的机械图",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "arctic.liquid.freezer.iii.360",
+      "category": "aio_cooler",
+      "manufacturer": "ARCTIC",
+      "model": "Liquid Freezer III 360",
+      "sku": "ACFRE00136A",
+      "definition_version": 1,
+      "radiator_nominal_class_mm": 360,
+      "radiator_dimensions_mm": {
+        "length": 398,
+        "width": 120,
+        "thickness": 38
+      },
+      "measurement_basis": "冷排本体，预装风扇和螺丝突出物另计",
+      "supported_sockets": [
+        "AM4",
+        "AM5",
+        "LGA1700",
+        "LGA1851"
+      ],
+      "tube": {
+        "length_mm": 450,
+        "outer_diameter_mm": 12.4,
+        "inner_diameter_mm": 6
+      },
+      "pump": {
+        "speed_rpm": [
+          800,
+          2800
+        ],
+        "control": "PWM"
+      },
+      "vrm_fan": {
+        "speed_rpm": [
+          400,
+          2500
+        ],
+        "control": "PWM"
+      },
+      "radiator_fans": {
+        "count": 3,
+        "nominal_diameter_mm": 120,
+        "speed_rpm": [
+          200,
+          1800
+        ],
+        "max_airflow_cfm": 56.3,
+        "max_pressure_mmh2o": 2.2,
+        "preinstalled": true
+      },
+      "thermal_compound": "MX-6",
+      "evidence": [
+        {
+          "sources": [
+            "radiator"
+          ],
+          "paths": [
+            "radiator_nominal_class_mm",
+            "radiator_dimensions_mm",
+            "measurement_basis",
+            "supported_sockets",
+            "tube",
+            "pump",
+            "vrm_fan",
+            "radiator_fans",
+            "thermal_compound"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "verified_case_fit_in_north",
+          "reason": "机箱支持 360 级冷排只是类目；398 × 120 × 38 mm 本体和风扇堆叠需要验证",
+          "status": "unknown"
+        },
+        {
+          "path": "verified_m2_shroud_clearance",
+          "reason": "厂商提醒某些主板 M.2_1 散热盖干涉，样本尚未做此 SKU 组合测量",
+          "status": "unknown"
+        },
+        {
+          "path": "hose_swept_volume",
+          "reason": "需结合出管方向和机箱快照实测",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "arctic.p12.pwm.pst",
+      "category": "case_fan",
+      "manufacturer": "ARCTIC",
+      "model": "P12 PWM PST Black",
+      "sku": "ACFAN00120A",
+      "definition_version": 1,
+      "dimensions_mm": {
+        "width": 120,
+        "height": 120,
+        "thickness": 25
+      },
+      "mass_g": 145,
+      "control": "PWM",
+      "rpm": {
+        "active_range": [
+          200,
+          1800
+        ],
+        "stop_below_pwm_percent": 5
+      },
+      "max_airflow_cfm": 56.3,
+      "max_static_pressure_mmh2o": 2.2,
+      "rated_voltage_v": 12,
+      "published_current_a": 0.1,
+      "cable_length_mm": 400,
+      "ports": [
+        {
+          "id": "power_in",
+          "connector": "4-pin fan plug"
+        },
+        {
+          "id": "pst_out",
+          "connector": "4-pin fan socket"
+        }
+      ],
+      "evidence": [
+        {
+          "sources": [
+            "fan"
+          ],
+          "paths": [
+            "dimensions_mm",
+            "mass_g",
+            "control",
+            "rpm",
+            "max_airflow_cfm",
+            "max_static_pressure_mmh2o",
+            "rated_voltage_v",
+            "published_current_a",
+            "cable_length_mm",
+            "ports"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "mount_point_coordinates_mm",
+          "reason": "需要四孔生产图或实测",
+          "status": "unknown"
+        },
+        {
+          "path": "downstream_load_limit_a",
+          "reason": "当前资料未明确 PST 下游额定负载",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "fractal.north.aspect140.bundled",
+      "category": "case_fan",
+      "manufacturer": "Fractal Design",
+      "model": "North 原配 Aspect 140 mm PWM 风扇",
+      "sku": null,
+      "definition_version": 1,
+      "nominal_diameter_mm": 140,
+      "control": "PWM",
+      "declared_bundle": "fractal.north.tgd.black",
+      "installation": "前置预装，每台机箱两只",
+      "evidence": [
+        {
+          "sources": [
+            "case"
+          ],
+          "paths": [
+            "nominal_diameter_mm",
+            "control",
+            "declared_bundle",
+            "installation"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "equivalence_to_retail",
+          "reason": "机箱页未给出可验证的零售件料号；零售规格不自动继承",
+          "status": "unknown"
+        },
+        {
+          "path": "dimensions_mm",
+          "reason": "机箱页只确认标称框宽",
+          "status": "unknown"
+        },
+        {
+          "path": "max_current_a",
+          "reason": "未核对原配件铭牌",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "fractal.aspect14.pwm.black",
+      "category": "case_fan",
+      "manufacturer": "Fractal Design",
+      "model": "Aspect 14 PWM Black（零售版）",
+      "sku": "FD-F-AS1-1403",
+      "definition_version": 1,
+      "dimensions_mm": {
+        "width": 140,
+        "height": 140,
+        "thickness": 25
+      },
+      "measurement_basis": "零售版风扇框",
+      "mass_g": 155,
+      "mounting": {
+        "square_pitch_mm": 125
+      },
+      "bearing": "rifle",
+      "speed_rpm": [
+        500,
+        1700
+      ],
+      "airflow_cfm": [
+        20,
+        78
+      ],
+      "static_pressure_mmh2o": [
+        0.3,
+        2.05
+      ],
+      "typical_input_w": 2.16,
+      "cable_length_mm": 500,
+      "ports": [
+        {
+          "id": "fan_power",
+          "connector": "4-pin PWM"
+        }
+      ],
+      "included_fan_screw_count": 4,
+      "evidence": [
+        {
+          "sources": [
+            "aspect"
+          ],
+          "paths": [
+            "dimensions_mm",
+            "measurement_basis",
+            "mass_g",
+            "mounting",
+            "bearing",
+            "speed_rpm",
+            "airflow_cfm",
+            "static_pressure_mmh2o",
+            "typical_input_w",
+            "cable_length_mm",
+            "ports",
+            "included_fan_screw_count"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "mount_hole_diameter_mm",
+          "reason": "孔距已知，孔径及螺钉几何待测",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "fractal.north.mainboard_screw",
+      "category": "screw",
+      "manufacturer": "Fractal Design",
+      "model": "North 配件包主板固定螺丝",
+      "sku": null,
+      "definition_version": 1,
+      "thread": {
+        "designation": "#6-32",
+        "threads_per_inch": 32
+      },
+      "head_type": "pan head",
+      "declared_bundle": "fractal.north.tgd.black",
+      "evidence": [
+        {
+          "sources": [
+            "case_kit"
+          ],
+          "paths": [
+            "thread",
+            "declared_bundle"
+          ],
+          "status": "known"
+        },
+        {
+          "sources": [
+            "case_review"
+          ],
+          "paths": [
+            "head_type"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "under_head_length_mm",
+          "reason": "不沿用 StarTech 替换螺丝的长度",
+          "status": "unknown"
+        },
+        {
+          "path": "driver_size",
+          "reason": "需要批头规格或实测",
+          "status": "unknown"
+        },
+        {
+          "path": "torque_nm",
+          "reason": "需要该紧固件的厂商值",
+          "status": "unknown"
+        },
+        {
+          "path": "threaded_length_mm",
+          "reason": "需要实测",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "fractal.north.mainboard_standoff",
+      "category": "standoff",
+      "manufacturer": "Fractal Design",
+      "model": "North 配件包备用铜柱",
+      "sku": null,
+      "definition_version": 1,
+      "declared_bundle": "fractal.north.tgd.black",
+      "purpose": "将主板架离托盘",
+      "included_spare_count": 1,
+      "evidence": [
+        {
+          "sources": [
+            "case_kit"
+          ],
+          "paths": [
+            "declared_bundle",
+            "purpose",
+            "included_spare_count"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "material",
+          "reason": "中文装机习惯称铜柱，实际材料本次未验证",
+          "status": "unknown"
+        },
+        {
+          "path": "height_mm",
+          "reason": "需测量柱体支撑面之间距离",
+          "status": "unknown"
+        },
+        {
+          "path": "thread_male",
+          "reason": "未核对托盘端螺纹",
+          "status": "unknown"
+        },
+        {
+          "path": "thread_female",
+          "reason": "同包装的主板螺丝为 #6-32，仍待实测确认该备件母端",
+          "status": "unknown"
+        },
+        {
+          "path": "usable_hole_depth_mm",
+          "reason": "需实际测量，未据此判定替换螺丝长度",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "startech.screw6_32",
+      "category": "screw",
+      "manufacturer": "StarTech.com",
+      "model": "Replacement PC Mounting Screws",
+      "sku": "SCREW6_32",
+      "definition_version": 1,
+      "thread": {
+        "standard": "UNC",
+        "designation": "#6-32",
+        "threads_per_inch": 32,
+        "pitch_mm": 0.79375
+      },
+      "nominal_length_mm": 6.35,
+      "nominal_length_in": 0.25,
+      "package_quantity": 50,
+      "evidence": [
+        {
+          "sources": [
+            "screw"
+          ],
+          "paths": [
+            "thread",
+            "nominal_length_mm",
+            "nominal_length_in",
+            "package_quantity"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "usable_thread_length_mm",
+          "reason": "标称长度不等于有效牙长",
+          "status": "unknown"
+        },
+        {
+          "path": "head_geometry",
+          "reason": "本次未见带量测基准的工程图",
+          "status": "unknown"
+        },
+        {
+          "path": "compatible_with_north_standoff",
+          "reason": "须确认母端螺纹、孔深和被固定件厚度",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "msi.mpg.a850g.cable.atx",
+      "category": "power_cable",
+      "manufacturer": "MSI",
+      "model": "MPG A850G PCIE5 原配 ATX 主板线",
+      "sku": null,
+      "definition_version": 1,
+      "declared_for": [
+        "msi.mpg.a850g.pcie5"
+      ],
+      "connector_ends": [
+        {
+          "id": "psu_end",
+          "role": "PSU side"
+        },
+        {
+          "id": "board_end",
+          "connector": "ATX 24-pin (20+4)",
+          "role": "motherboard side"
+        }
+      ],
+      "topology": "main motherboard power cable assembly",
+      "supplied_quantity": 1,
+      "evidence": [
+        {
+          "sources": [
+            "psu_cables"
+          ],
+          "paths": [
+            "declared_for",
+            "connector_ends",
+            "topology",
+            "supplied_quantity"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "psu_end_connector_family",
+          "reason": "当前资料未明确电源端具体接头配置",
+          "status": "unknown"
+        },
+        {
+          "path": "pin_mapping",
+          "reason": "未见端到端映射",
+          "status": "unknown"
+        },
+        {
+          "path": "length_mm",
+          "reason": "未见厂商线长",
+          "status": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "msi.mpg.a850g.cable.eps",
+      "category": "power_cable",
+      "manufacturer": "MSI",
+      "model": "MPG A850G PCIE5 原配 EPS 8 针转 4+4 针线",
+      "sku": null,
+      "definition_version": 1,
+      "declared_for": [
+        "msi.mpg.a850g.pcie5"
+      ],
+      "connector_ends": [
+        {
+          "id": "psu_end",
+          "connector": "8-pin",
+          "role": "PSU side"
+        },
+        {
+          "id": "board_end",
+          "connector": "EPS 8-pin (4+4)",
+          "role": "CPU power header side"
+        }
+      ],
+      "topology": "one EPS load end with separable 4+4 plug",
+      "supplied_quantity": 2,
+      "evidence": [
+        {
+          "sources": [
+            "psu_cables"
+          ],
+          "paths": [
+            "declared_for",
+            "connector_ends",
+            "topology",
+            "supplied_quantity"
+          ],
+          "status": "known"
+        }
+      ],
+      "unknown": [
+        {
+          "path": "pin_mapping",
+          "reason": "未见端到端映射；电源侧 8 针属已声明配线",
+          "status": "unknown"
+        },
+        {
+          "path": "length_mm",
+          "reason": "未见厂商线长",
+          "status": "unknown"
+        }
+      ]
+    }
+  ],
+  "assemblies": [
+    {
+      "id": "north_7700x_air",
+      "purpose": "风冷样本选件和规格层校验",
+      "parts": [
+        {
+          "definition_ref": "fractal.north.tgd.black",
+          "quantity": 1
+        },
+        {
+          "definition_ref": "amd.ryzen7.7700x",
+          "quantity": 1
+        },
+        {
+          "definition_ref": "msi.mag.b650.tomahawk.wifi",
+          "quantity": 1
+        },
+        {
+          "definition_ref": "msi.rtx4070.gaming.x.trio.12g",
+          "quantity": 1
+        },
+        {
+          "definition_ref": "kingston.fury.kf560c36bbek2-32",
+          "quantity": 1
+        },
+        {
+          "definition_ref": "samsung.990pro.2tb.bw",
+          "quantity": 1
+        },
+        {
+          "definition_ref": "msi.mpg.a850g.pcie5",
+          "quantity": 1
+        },
+        {
+          "definition_ref": "noctua.nh-d15s",
+          "quantity": 1
+        },
+        {
+          "definition_ref": "arctic.p12.pwm.pst",
+          "quantity": 1
+        }
+      ],
+      "assumptions": {
+        "front_radiator": "absent",
+        "side_fan_bracket_installed": false,
+        "hdd_trays_installed": 2
+      },
+      "checks": [
+        {
+          "id": "gpu_length",
+          "status": "pass",
+          "scope": "advertised length only",
+          "part_mm": 338,
+          "limit_mm": 355,
+          "margin_mm": 17,
+          "sources": [
+            "case_clear",
+            "gpu_jp",
+            "gpu_cross"
+          ]
+        },
+        {
+          "id": "psu_depth",
+          "status": "pass",
+          "scope": "bare housing only, two trays",
+          "part_mm": 150,
+          "limit_mm": 155,
+          "margin_mm": 5,
+          "sources": [
+            "case",
+            "psu"
+          ]
+        },
+        {
+          "id": "cooler_height",
+          "status": "pass",
+          "scope": "stock fan configuration, without side bracket",
+          "part_mm": 160,
+          "limit_mm": 170,
+          "margin_mm": 10,
+          "sources": [
+            "case",
+            "cooler"
+          ]
+        },
+        {
+          "id": "ssd_bus_and_size",
+          "status": "pass",
+          "scope": "M.2_1 PCIe 4.0 x4 and nominal 2280",
+          "sources": [
+            "mb",
+            "ssd"
+          ]
+        },
+        {
+          "id": "case_board_format",
+          "status": "pass",
+          "scope": "ATX declared",
+          "sources": [
+            "case",
+            "mb"
+          ]
+        },
+        {
+          "id": "cpu_socket_and_chipset",
+          "status": "pass",
+          "scope": "AM5 and B650",
+          "sources": [
+            "cpu",
+            "mb"
+          ]
+        },
+        {
+          "id": "ram_type",
+          "status": "pass",
+          "scope": "DDR5 non-ECC UDIMM, not a 6000 MT/s stability claim",
+          "sources": [
+            "cpu",
+            "mb",
+            "ram_alt",
+            "ram_mirror"
+          ]
+        },
+        {
+          "id": "power_provision",
+          "status": "conditional",
+          "scope": "原配端口数量满足记录的 24 针 ATX、两组 CPU 8 针与一组显卡 16 针；接线时仍核对插头与 PSU 版本，开机需验证",
+          "sources": [
+            "mb",
+            "mb_regional",
+            "gpu_cross",
+            "psu",
+            "psu_cables"
+          ]
+        },
+        {
+          "id": "front_usb_c_rate",
+          "status": "conditional",
+          "scope": "只检查公开的链路额定值；主板前置端口上限 10 Gb/s，机箱面板标 20 Gb/s，具体接头配对需核对手册与实物",
+          "case_advertised_gbps": 20,
+          "board_advertised_gbps": 10,
+          "sources": [
+            "case",
+            "mb"
+          ]
+        },
+        {
+          "id": "gpu_cable_to_side_panel",
+          "status": "unknown",
+          "scope": "需要显卡插头位置和实测线束弯折空间",
+          "sources": [
+            "case",
+            "gpu_cross",
+            "psu_cables"
+          ]
+        },
+        {
+          "id": "exact_assembly_and_boot",
+          "status": "unknown",
+          "scope": "需要实际装配或机械图、固件支持和内存验证",
+          "sources": [
+            "mb",
+            "mb_manual",
+            "case"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "north_front_360_interference",
+      "purpose": "前置 360 冷排条件限长对照；ARCTIC 样本的安装前提另行核对",
+      "base_assembly_ref": "north_7700x_air",
+      "remove": [
+        "noctua.nh-d15s"
+      ],
+      "add": [
+        "arctic.liquid.freezer.iii.360"
+      ],
+      "assumptions": {
+        "front_radiator_nominal_mm": 360
+      },
+      "checks": [
+        {
+          "id": "gpu_length",
+          "status": "fail",
+          "scope": "若装入前置 360 级冷排，按 Fractal 声明的限长",
+          "part_mm": 338,
+          "limit_mm": 300,
+          "margin_mm": -38,
+          "sources": [
+            "case_clear",
+            "gpu_jp",
+            "gpu_cross"
+          ]
+        },
+        {
+          "id": "exact_radiator_mount_fit",
+          "status": "unknown",
+          "scope": "不能从 360 级额定支持推出 398 mm 冷排、风扇与软管几何适配",
+          "sources": [
+            "case",
+            "radiator"
+          ]
+        }
+      ]
+    }
+  ]
+}
