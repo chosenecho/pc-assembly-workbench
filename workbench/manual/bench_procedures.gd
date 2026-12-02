@@ -306,7 +306,7 @@ func _mismatch(step: int, source: StringName, target: StringName) -> String:
 		&"radiator_bay": return "前置冷排样板只余 300 mm，338 mm 的显卡长出 38 mm。请用无前置冷排的通道。"
 		&"hard_ledge": return "玻璃边缘接触硬台沿可能崩裂。双手托稳，平放到软垫上。"
 		&"fan_path": return "这里在叶轮扫掠范围内。引线需绕过扇框，沿托盘背面或侧边线道收拢。"
-		&"jfp1_reset", &"jfp1_led": return "这里是%s。POWER SW 要占 JFP1 针脚图中 Power Switch 的两针。" % _label(target)
+		&"jfp1_reset", &"jfp1_led": return "选中的是%s。请把 POWER SW 接到本板 JFP1 的 PWR SW（第 6、8 针）。" % _label(target)
 		&"cpu_fan1": return "CPU_FAN1 留给 NH-D15S 中央风扇。前进风扇应接空闲的 SYS_FAN。"
 		&"board_dp": return "这个 DP 口在主板 I/O 区。测试 RTX 4070 输出时，请接机箱后部显卡挡片上的 DP。"
 		&"monitor_hdmi_input": return "显示线使用 DisplayPort，选 HDMI 会等待另一组输入信号。"
