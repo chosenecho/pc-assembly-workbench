@@ -4,9 +4,16 @@ extends RefCounted
 const Manual := preload("res://workbench/manual/assembly_manual.gd")
 const Progress := preload("res://workbench/manual/assembly_progress.gd")
 const Procedures := preload("res://workbench/manual/bench_procedures.gd")
+const FrontIOWiring := preload("res://workbench/front_io_wiring.gd")
 const CoolerMount := preload("res://assembly/mounts/precision_cooler_mount.gd")
 const CHAPTERS := ["准备机箱", "桌面预装", "主板入箱", "安装风冷", "机箱部件", "接线理线", "首次启动"]
 const LAST_STEP := [6, 18, 23, 31, 38, 49, 54]
+const FRONT_IO_LOCATIONS := {
+	45: FrontIOWiring.POWER_LOCATION,
+	46: "主板左下角 · 音频插头堵孔对缺针",
+	47: "主板 USB 接口 · 观察宽度与外壳缺口",
+	48: "机箱前框 · 分别追踪上、下风扇引线",
+}
 
 var game: Node3D
 var procedures := Procedures.new()
@@ -68,6 +75,42 @@ func can_act(number: int) -> bool:
 
 func options(number: int) -> Dictionary:
 	return procedures.options(number)
+
+func front_io_task() -> Dictionary:
+	if not active:
+		return {}
+	var number := current_step()
+	if not FRONT_IO_LOCATIONS.has(number):
+		return {}
+	var sources := procedures.placement_sources(number)
+	var targets: Array[StringName] = []
+	for entry: Dictionary in options(number).targets:
+		targets.append(entry.id)
+	return {
+		"location": FRONT_IO_LOCATIONS[number],
+		"sources": sources,
+		"targets": targets,
+		"placements": _front_io_placements(number, sources),
+		"submit": _submit_front_io.bind(number),
+	}
+
+func installed_front_io_harnesses() -> Dictionary:
+	var placements := {}
+	if active and game.installed.has(&"board"):
+		for number: int in FRONT_IO_LOCATIONS:
+			placements.merge(_front_io_placements(number, procedures.placement_sources(number)))
+	return placements
+
+func _front_io_placements(number: int, sources: Array[StringName]) -> Dictionary:
+	var placements := {}
+	for source: StringName in sources:
+		var target := procedures.placed_target(number, source)
+		if target != &"":
+			placements[source] = target
+	return placements
+
+func _submit_front_io(source: StringName, target: StringName, number: int) -> String:
+	return perform(number, source, target)
 
 func perform(number: int, source: StringName, target: StringName) -> String:
 	if not can_act(number):
@@ -169,7 +212,7 @@ func update_order(order: Dictionary) -> void:
 	match step.kind:
 		"action":
 			order.title = "%02d  %s" % [number, step.title]
-			order.detail = "在工作台连接线头与端口，或在手册选配。" if number in range(45, 49) else "打开装机手册，选择本步的物件和操作位置。"
+			order.detail = "在工作台连接线头与端口，或在手册选配。" if FRONT_IO_LOCATIONS.has(number) else "打开装机手册，选择本步的物件和操作位置。"
 			order.panel_action = true
 		"guide":
 			order.title = "%02d  %s" % [number, step.title]

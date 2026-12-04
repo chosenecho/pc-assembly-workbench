@@ -14,6 +14,8 @@ const ManualTraining := preload("res://workbench/manual/manual_training.gd")
 const ManualPanel := preload("res://workbench/manual/manual_panel.gd")
 const ProcedureVisuals := preload("res://workbench/manual/procedure_visuals.gd")
 const FrontIOStation := preload("res://workbench/manual/front_io_station.gd")
+const ServiceDesk := preload("res://workbench/service/service_desk.gd")
+const ServicePanel := preload("res://workbench/service/service_panel.gd")
 const BenchDisplay := preload("res://workbench/bench_display.gd")
 const WorkshopSurface := preload("res://workbench/workshop_surface.gd")
 const BOARD_ID := "msi.mag.b650.tomahawk.wifi"
@@ -143,6 +145,13 @@ var manual_training := ManualTraining.new(self)
 var manual_panel := ManualPanel.new()
 var manual_visuals := ProcedureVisuals.new()
 var front_io := FrontIOStation.new()
+var service_desk := ServiceDesk.new(catalog)
+var service_panel := ServicePanel.new()
+var service_launcher: Button
+var service_mouse_mode: Input.MouseMode
+var service_xr_station: FrontIOStation
+var service_wiring_xr: bool:
+	get: return service_xr_station != null
 var work_order: Dictionary = {}
 var guide_elapsed := 0.0
 var reset_hold_elapsed := -1.0
@@ -176,7 +185,23 @@ func _ready() -> void:
 	add_child(manual_visuals)
 	manual_visuals.setup(self, manual_training)
 	add_child(front_io)
-	front_io.setup(self, manual_training)
+	front_io.setup(self, manual_training.front_io_task, manual_training.installed_front_io_harnesses)
+	front_io.feedback_presented.connect(func(text: String) -> void: status.text = text)
+	add_child(service_panel)
+	service_panel.setup(self)
+	service_panel.closed.connect(_service_panel_closed)
+	service_launcher = Button.new()
+	service_launcher.name = "ServiceLauncher"
+	service_launcher.text = "客户委托 F6"
+	BenchDisplay.style_button(service_launcher)
+	manual_panel.add_child(service_launcher)
+	service_launcher.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	service_launcher.offset_left = -312
+	service_launcher.offset_right = -177
+	service_launcher.offset_top = -170
+	service_launcher.offset_bottom = -132
+	service_launcher.pressed.connect(open_service_desk)
+	service_launcher.theme = (manual_panel.get_node("ManualLauncher") as Button).theme
 	training_ready = true
 	reset_build()
 	apply_camera_mode()
@@ -1552,10 +1577,54 @@ func restore_after_catalog() -> void:
 
 
 func _sync_manual_launcher() -> void:
-	manual_panel.visible = precision_xr == null and not settings_panel.visible and not catalog_browser.visible
+	manual_panel.visible = precision_xr == null and not settings_panel.visible and not catalog_browser.visible and not service_panel.opened()
+
+
+func make_service_station(parent: Node) -> FrontIOStation:
+	var station := FrontIOStation.new()
+	parent.add_child(station)
+	station.setup(self, service_desk.front_io_task)
+	station.feedback_presented.connect(service_desk.station_feedback)
+	return station
+
+
+func enter_service_wiring_xr() -> void:
+	if not service_desk.wiring or service_wiring_xr:
+		return
+	front_io.hide()
+	service_xr_station = make_service_station(self)
+
+
+func leave_service_wiring_xr() -> void:
+	if not service_wiring_xr:
+		return
+	service_xr_station.hide()
+	service_xr_station.queue_free()
+	service_xr_station = null
+	front_io.show()
+	if service_desk.wiring:
+		service_desk.choose(&"back")
+
+
+func open_service_desk() -> void:
+	if not training_ready or not manual_panel.visible or manual_panel.opened():
+		return
+	service_mouse_mode = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	service_panel.open()
+	_on_manual_opened(true)
+	_sync_manual_launcher()
+
+
+func _service_panel_closed() -> void:
+	Input.mouse_mode = service_mouse_mode
+	_on_manual_opened(false)
+	_sync_manual_launcher()
 
 
 func _on_manual_opened(is_open: bool) -> void:
+	if service_launcher != null:
+		service_launcher.visible = not is_open
 	if is_open:
 		cancel_reset_hold()
 		interact_pending = false
@@ -1565,6 +1634,17 @@ func _on_manual_opened(is_open: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if training_ready:
+		var key_down: bool = event is InputEventKey and event.pressed and not event.echo
+		if service_panel.opened():
+			if key_down and event.physical_keycode in [KEY_ESCAPE, KEY_F6]:
+				service_panel.close()
+				get_viewport().set_input_as_handled()
+			return
+		if key_down and event.physical_keycode == KEY_F6 and manual_panel.visible and not manual_panel.opened():
+			open_service_desk()
+			get_viewport().set_input_as_handled()
+			return
 	if training_ready and manual_panel.visible:
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.physical_keycode == KEY_F5 or (manual_panel.opened() and event.physical_keycode == KEY_ESCAPE):
@@ -1615,7 +1695,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not training_ready or settings_panel.visible or catalog_browser.visible or manual_panel.opened():
+	if not training_ready or settings_panel.visible or catalog_browser.visible or manual_panel.opened() or service_panel.opened():
 		return
 	if precision_enabled:
 		precision_input(event)
@@ -1739,7 +1819,7 @@ func _physics_process(delta: float) -> void:
 			reset_build()
 			return
 		guide_display.show_reset_progress(reset_hold_elapsed / RESET_HOLD_SECONDS)
-	if not training_ready or settings_panel.visible or catalog_browser.visible or manual_panel.opened():
+	if not training_ready or settings_panel.visible or catalog_browser.visible or manual_panel.opened() or service_panel.opened():
 		return
 	if powered:
 		for rotor in gpu_rotors:
@@ -1757,6 +1837,13 @@ func _physics_process(delta: float) -> void:
 	if precision_enabled:
 		if precision_xr:
 			precision_xr.sample()
+			if service_wiring_xr:
+				if not precision_xr.is_workbench_menu_open():
+					service_xr_station.tick_xr(precision)
+					if not service_desk.wiring:
+						leave_service_wiring_xr()
+						precision_xr.open_service_desk()
+				return
 			if front_io.is_active():
 				if not precision_xr.is_workbench_menu_open():
 					front_io.tick_xr(precision)
@@ -1824,7 +1911,11 @@ func interact(target: Area3D) -> void:
 		&"latch": toggle_latch()
 		&"ssd_lock": fasten_ssd()
 		&"wire_start": select_cable(id)
-		&"connector": connect_cable(id)
+		&"connector":
+			if connected.has(id) and selected_cable == &"":
+				disconnect_cable(id)
+			else:
+				connect_cable(id)
 		&"power": power_on()
 		&"radiator": toggle_radiator()
 		&"remove_gpu": remove_gpu()
@@ -1924,6 +2015,7 @@ func set_precision_mode(enabled: bool, request_vr := false) -> void:
 	if enabled:
 		precision_restore_fixed = fixed_view
 	elif precision_xr:
+		leave_service_wiring_xr()
 		precision_xr.stop()
 		precision_xr.queue_free()
 		precision_xr = null
@@ -2194,28 +2286,33 @@ func select_cable(id: StringName) -> void:
 	status.text = "手持%s线头。对准同名端口后点击。" % CONNECTIONS[id][0]
 
 
-func connect_cable(id: StringName) -> void:
+func connect_cable(id: StringName) -> bool:
 	if powered or held_part != &"":
-		return
-	if connected.has(id) and selected_cable == &"":
-		connected.erase(id)
-		refresh_parts()
-		status.text = "%s已断开。" % CONNECTIONS[id][0]
-		return
+		return false
 	if selected_cable != id:
 		status.text = "先在已安装硬件一侧拿起%s线头。" % CONNECTIONS[id][0] if selected_cable == &"" else "端口不匹配。手持%s线头。" % CONNECTIONS[selected_cable][0]
-		return
+		return false
 	var wire: Array = CONNECTIONS[id]
 	if not installed.has(wire[3]):
 		status.text = "先安装%s。" % parts[wire[3]].label
-		return
+		return false
 	if not wire[1].is_empty() and not catalog.matches_power_cable(wire[1], parts[&"psu"].definition, wire[2]):
 		status.text = "线材型号或插头规格不匹配。"
-		return
+		return false
 	connected[id] = true
 	selected_cable = &""
 	refresh_parts()
 	status.text = "%s已接好。" % wire[0]
+	return true
+
+
+func disconnect_cable(id: StringName) -> bool:
+	if powered or not hands_empty() or not connected.has(id):
+		return false
+	connected.erase(id)
+	refresh_parts()
+	status.text = "%s已断开。" % CONNECTIONS[id][0]
+	return true
 
 
 func clear_held_part() -> void:

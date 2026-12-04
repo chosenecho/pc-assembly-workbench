@@ -1,6 +1,5 @@
 extends Node3D
-## A two-button reader for the current training step. Its two choice screens
-## use the same source/target lists and validation as the desktop handbook.
+## The headset reader shares training steps and customer orders with the desktop.
 const Handbook := preload("res://workbench/manual/assembly_manual.gd")
 const MINT := Color("a3e4c6")
 const PAPER := Color("edf1e9")
@@ -10,6 +9,8 @@ const NAV := "短按菜单键切换  ·  扳机 / 选择键确认  ·  长按菜
 
 var _game: Node3D
 var _training: RefCounted
+var _desk: RefCounted
+var _desk_choices: Array = []
 var _number := 0
 var _index := 0
 var _source := {}
@@ -48,18 +49,84 @@ func manual_open() -> bool:
 
 
 func open_alignment() -> void:
+	var destination := "返回客户委托" if _desk != null else "进入手册和短工单"
+	$Alignment/Controls.text = "长按菜单键%s\n再短按菜单键返回工作台" % destination
 	_card.hide()
 	$Alignment.show()
 	show()
 
 
+func open_reader(game: Node3D) -> void:
+	if _desk != null:
+		open_service_desk(game)
+	else:
+		open_manual(game)
+
+
+func open_service_desk(game: Node3D) -> void:
+	_game = game
+	_desk = game.service_desk
+	if not _desk.changed.is_connected(_on_desk_changed):
+		_desk.changed.connect(_on_desk_changed)
+	_show_card()
+	_on_desk_changed()
+
+
 func open_manual(game: Node3D) -> void:
 	_game = game
-	_training = game.get("manual_training")
+	_training = game.manual_training
+	if _desk != null:
+		_desk.changed.disconnect(_on_desk_changed)
+		_desk = null
+		_desk_choices = []
+	_show_card()
+	_load_current()
+
+
+func _show_card() -> void:
 	$Alignment.hide()
 	_card.show()
 	show()
-	_load_current()
+
+
+func _on_desk_changed() -> void:
+	_index = 0
+	_desk_choices = _desk.choices()
+	if visible and _card.visible:
+		_render_service()
+
+
+func _render_service() -> void:
+	_section.text = "短工单"
+	_title.text = _desk.title()
+	_detail.text = _desk.description().replace("\n", "　")
+	_feedback.text = _desk.feedback
+	_controls.text = NAV
+	if _desk_choices.is_empty():
+		_context.text = ""
+		_choice.text = "返回委托列表"
+		return
+	var choice: Dictionary = _desk_choices[_index]
+	_context.text = "操作 %d/%d" % [_index + 1, _desk_choices.size()]
+	if choice.id == &"wire":
+		_context.text += "  ·  接线时长按菜单键可返回工单"
+	_choice.text = choice.label
+
+
+func _confirm_service() -> int:
+	if _desk_choices.is_empty():
+		_desk.open_hub()
+		return 0
+	var id: StringName = _desk_choices[_index].id
+	if id == &"leave":
+		open_manual(_game)
+		return 0
+	_desk.choose(id)
+	if id == &"wire" and _desk.wiring:
+		_game.enter_service_wiring_xr()
+		hide()
+		return -1
+	return 0
 
 
 func _load_current() -> void:
@@ -75,7 +142,13 @@ func _load_current() -> void:
 
 func _render() -> void:
 	_context.text = ""
-	_controls.text = "扳机 / 选择键确认  ·  长按菜单键收起"
+	_controls.text = NAV
+	if _index == _manual_choice_count():
+		_section.text = "装机手册"
+		_title.text = "客户委托"
+		_detail.text = "到委托台领取维修或升级工单，也可以继续上次的委托。"
+		_choice.text = "打开短工单"
+		return
 	if _number == 0:
 		_section.text = "装机手册"
 		_title.text = "跟随手册装机"
@@ -126,15 +199,22 @@ func _choice_count(step: Dictionary) -> int:
 	return _options.sources.size() if _source.is_empty() else _options.targets.size()
 
 
-func next_choice() -> void:
+func _manual_choice_count() -> int:
 	if _number <= 0 or _number > Handbook.STEPS.size():
+		return 1
+	# The original final choice pauses training or returns to the source list.
+	return _choice_count(Handbook.STEPS[_number - 1]) + 1
+
+
+func next_choice() -> void:
+	if _desk != null:
+		_index = (_index + 1) % maxi(_desk_choices.size(), 1)
+		_render_service()
 		return
-	if _number != int(_training.current_step()):
+	if _training != null and _training.active and _number != int(_training.current_step()):
 		_load_current()
 		return
-	var step: Dictionary = Handbook.STEPS[_number - 1]
-	# After the last object comes Pause; after the last target, choose another object.
-	_index = (_index + 1) % (_choice_count(step) + 1)
+	_index = (_index + 1) % (_manual_choice_count() + 1)
 	_feedback.text = ""
 	_render()
 
@@ -142,6 +222,11 @@ func next_choice() -> void:
 ## Positive values request a world-space inspection. A negative value returns
 ## immediately to normal assembly. Zero keeps the current card open.
 func confirm() -> int:
+	if _desk != null:
+		return _confirm_service()
+	if _index == _manual_choice_count():
+		open_service_desk(_game)
+		return 0
 	if _training == null:
 		return 0
 	if not _training.active:

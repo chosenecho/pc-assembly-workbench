@@ -713,15 +713,13 @@ func update_cable(wanted: Transform3D) -> void:
 	item.global_transform = Transform3D(hand.pose.basis * CableFit.PALM_DOWN.inverse(), wanted.origin)
 	update_cable_lead(wanted.origin)
 	if pending_removal:
-		if CableFit.can_unplug(cable_id, delta, hand.pose.basis, hand.press):
-			game.connect_cable(cable_id)
+		if CableFit.can_unplug(cable_id, delta, hand.pose.basis, hand.press) and game.disconnect_cable(cable_id):
 			clear_hold()
 		return
 	var stage := cable_fit.insertion_stage(delta, hand.pose.basis, hand.press, guide_entered)
 	guide_entered = cable_fit.entered
 	if stage == CableFit.Stage.SEATED:
-		game.connect_cable(cable_id)
-		if game.connected.has(cable_id):
+		if game.connect_cable(cable_id):
 			feedback.emit(primary, 0.4)
 			clear_hold()
 		else:

@@ -1,6 +1,7 @@
 extends Node3D
-## Magnified, touchable wiring bench. The manual owns every placement and the
-## shared acceptance rules, including operations made through the handbook.
+## Magnified wiring bench. The task provider owns placements and validation.
+
+signal feedback_presented(text: String)
 
 const SWITCH := preload("res://assets/assembly_library/cables/cable-front-power-led.scn")
 const AUDIO := preload("res://assets/assembly_library/cables/cable-front-hd-audio.scn")
@@ -36,8 +37,6 @@ const HEADERS := {
 	&"sys_fan3": [PWM, "MATE_PWM4", "SYS_FAN3", Vector3(0.058, 0.011, 0.144)],
 	&"cpu_fan1": [PWM, "MATE_PWM4", "CPU_FAN1", Vector3.ZERO],
 }
-const STEPS := {45: [&"power_sw"], 46: [&"hd_audio"], 47: [&"usb_a_lead", &"usb_c_lead"], 48: [&"fan_front_top", &"fan_front_bottom"]}
-const LOCATIONS := {45: "主板底边 JFP1 · 核对 1 脚和缺针", 46: "主板左下角 · 音频插头堵孔对缺针", 47: "主板 USB 接口 · 观察宽度与外壳缺口", 48: "机箱前框 · 分别追踪上、下风扇引线"}
 const SOCKET_BASIS := Basis(Vector3.RIGHT, Vector3.BACK, Vector3.UP)
 const DISPLAY_MESHES := preload("res://assets/closeup/io/IOMacro.res")
 const LOOSE_TILT := -0.56
@@ -56,54 +55,60 @@ const DISPLAY_LEADS := {
 }
 
 var _game: Node3D
-var _training: RefCounted
+var _task_provider: Callable
+var _harness_provider: Callable
+var _submit: Callable
 var _tray: Node3D
 var _case_wires: Node3D
 var _message: Label3D
 var _selected := &""
-var _step := 0
-var _options := {}
+var _task := {}
 var _hits: Array[Dictionary] = []
 var _marks := {}
 var _installed := {}
 var _xr_held := [false, false]
 
-func setup(game: Node3D, training: RefCounted) -> void:
+## The task snapshot contains a location caption, ordered source and target IDs,
+## a source-to-target placements map and submit(source, target) -> feedback.
+## An empty snapshot closes the tray. The optional harness provider supplies
+## all case placements, including harnesses belonging to earlier tasks.
+func setup(game: Node3D, task_provider: Callable, harness_provider := Callable()) -> void:
 	_game = game
-	_training = training
+	_task_provider = task_provider
+	_harness_provider = harness_provider
 	position = ORIGIN
-	_case_wires = Node3D.new()
-	_case_wires.name = "InstalledHarnesses"
-	add_child(_case_wires)
+	if _harness_provider.is_valid():
+		_case_wires = Node3D.new()
+		_case_wires.name = "InstalledHarnesses"
+		add_child(_case_wires)
 	refresh()
 
 func focus_point() -> Vector3:
 	return to_global(Vector3(0, 0.013, 0))
 
 func is_active() -> bool:
-	return _training != null and _training.active and STEPS.has(_step)
+	return not _task.is_empty()
 
 func refresh() -> void:
-	if _training == null:
+	if not _task_provider.is_valid():
 		return
-	var number: int = _training.current_step() if _training.active else 0
-	_sync_case_wires()
-	if not STEPS.has(number):
-		number = 0
-	var choices: Dictionary = _training.options(number) if number != 0 else {}
-	if _step == number and choices == _options:
+	if _harness_provider.is_valid():
+		_sync_case_wires(_harness_provider.call())
+	var task: Dictionary = _task_provider.call().duplicate()
+	_submit = task.get("submit", Callable())
+	task.erase("submit")
+	if task == _task:
 		return
-	if _step != number or not _contains_id(choices.get("sources", []), _selected):
+	if task.get("location") != _task.get("location") or _selected not in task.get("sources", []) or _selected in task.get("placements", {}):
 		_selected = &""
-	_step = number
-	_options = choices
+	_task = task
 	_hits.clear()
 	_marks.clear()
 	if is_instance_valid(_tray):
 		remove_child(_tray)
 		_tray.queue_free()
 		_tray = null
-	if _step == 0:
+	if not is_active():
 		return
 	_build_tray()
 	_update_selection()
@@ -166,30 +171,31 @@ func tick_xr(session: Node3D) -> void:
 			_activate(nearest)
 			session.emit_signal(&"feedback", i, 0.32)
 
+func select_contact(id: StringName) -> bool:
+	refresh()
+	for hit in _hits:
+		if hit.id == id:
+			_activate(hit)
+			return true
+	return false
+
 func _activate(hit: Dictionary) -> void:
 	var id: StringName = hit.id
 	if hit.source:
 		_selected = id if _selected != id else &""
 		_update_selection()
-		_game.status.text = _message.text
+		feedback_presented.emit(_message.text)
 	elif _selected == &"":
 		_message.text = "先选前排线头，再选主板上的针位。"
-		_game.status.text = _message.text
+		feedback_presented.emit(_message.text)
 	else:
 		var source := _selected
-		var number := _step
-		var result: String = _training.perform(number, source, id)
+		var result: String = _submit.call(source, id)
 		refresh()
-		_game.status.text = result
-		if _step == number and _selected == source:
-			# Failed placements keep the plug in hand so another socket can be tried.
+		if _selected == source:
+			# Failed placements keep the plug selected so another socket can be tried.
 			_set_message(result)
-
-func _contains_id(entries: Array, id: StringName) -> bool:
-	for entry: Dictionary in entries:
-		if entry.id == id:
-			return true
-	return false
+		feedback_presented.emit(result)
 
 func _build_tray() -> void:
 	_tray = Node3D.new()
@@ -200,13 +206,13 @@ func _build_tray() -> void:
 	_box(_tray, Vector3(0, 0.002, 0.066), Vector3(0.376, 0.004, 0.087), Color("243139"))
 	_message = _print(_tray, "", Vector3(0, 0.005, -0.097), 0.0085, INK)
 	_display_mesh("WORKSURFACE", Vector3.UP * 0.004)
-	var targets: Array = _options.targets
+	var targets: Array = _task.targets
 	var ports := {}
-	if _step == 45:
+	if &"jfp1_reset" in targets or &"jfp1_led" in targets:
 		_build_jfp(targets)
 	else:
 		for i in targets.size():
-			var id: StringName = targets[i].id
+			var id: StringName = targets[i]
 			var x := (i - (targets.size() - 1) / 2.0) * 0.110
 			var center := Vector3(x, 0.022, -0.045)
 			var foot := Vector3(x, 0.004, center.z)
@@ -217,17 +223,19 @@ func _build_tray() -> void:
 			_display_mesh(DISPLAY_HEADERS[id], foot, Basis.from_scale(Vector3.ONE * scale_factor))
 			_print(_tray, spec[2], Vector3(x, 0.005, 0.001), 0.010, INK)
 			_hit(id, false, Vector3(x, 0.019, -0.028), Vector3(0.094, 0.045, 0.082))
-	for i in STEPS[_step].size():
-		var id: StringName = STEPS[_step][i]
-		var x: float = (i - (STEPS[_step].size() - 1) / 2.0) * 0.153
+	var sources: Array = _task.sources
+	var placements: Dictionary = _task.placements
+	for i in sources.size():
+		var id: StringName = sources[i]
+		var x: float = (i - (sources.size() - 1) / 2.0) * 0.153
 		var center := Vector3(x, 0.023, 0.064)
-		var placed: StringName = _training.procedures.placed_target(_step, id)
+		var placed: StringName = placements.get(id, &"")
 		if placed != &"" and ports.has(placed):
 			var end: Vector3 = ports[placed]
 			_display_mesh(DISPLAY_LEADS[id][0], end, Basis(Vector3.RIGHT, PI / 2))
 			_seated_cable(id, end + Vector3.UP * float(DISPLAY_LEADS[id][2]), x)
 			_print(_tray, "已接 · " + str(PLUGS[id][3]), Vector3(x, 0.006, 0.091), 0.009, Color("96d8b4"))
-		elif _contains_id(_options.sources, id):
+		elif placed == &"":
 			_display_mesh(DISPLAY_LEADS[id][0], center, Basis(Vector3.RIGHT, LOOSE_TILT))
 			_display_mesh(DISPLAY_LEADS[id][1], center)
 			_print(_tray, PLUGS[id][3], Vector3(x, 0.006, 0.090), 0.010, INK)
@@ -246,8 +254,7 @@ func _build_jfp(choices: Array) -> void:
 	}
 	_print(_tray, "JFP1", Vector3(-0.108, 0.006, -0.070), 0.012, INK)
 	_print(_tray, "1", Vector3(-0.050, 0.007, -0.073), 0.0068, AMBER)
-	for entry: Dictionary in choices:
-		var id: StringName = entry.id
+	for id: StringName in choices:
 		var pair: Array = pairs[id]
 		var pins := center + Vector3(pair[0].x, 0, pair[0].y)
 		var label_pos := Vector3(pair[1].x, 0.007, pair[1].y)
@@ -267,7 +274,7 @@ func _update_selection() -> void:
 	for id: StringName in _marks:
 		_marks[id].visible = id == _selected
 	if _selected == &"":
-		_set_message("放大接线台  /  %s  ·  先选线头" % LOCATIONS[_step])
+		_set_message("放大接线台  /  %s  ·  先选线头" % _task.location)
 	else:
 		_set_message("已选 %s  ·  请选择主板针位" % PLUGS[_selected][3])
 
@@ -371,21 +378,16 @@ func _wire(parent: Node3D, points: Array, color: Color, radius: float) -> void:
 		segment.transform = Transform3D(Basis(Quaternion(Vector3.UP, (b - a).normalized())), (a + b) * 0.5)
 		parent.add_child(segment)
 
-func _sync_case_wires() -> void:
-	_case_wires.visible = _training.active and _game.installed.has(&"board")
-	if not _case_wires.visible and _installed.is_empty():
-		return
-	for step: int in STEPS:
-		for source: StringName in STEPS[step]:
-			var target: StringName = _training.procedures.placed_target(step, source) if _case_wires.visible else &""
-			var previous: Dictionary = _installed.get(source, {})
-			if target == previous.get("target", &""):
-				continue
-			if not previous.is_empty():
-				previous.node.queue_free()
-				_installed.erase(source)
-			if target != &"":
-				_install_wire(source, target)
+func _sync_case_wires(placements: Dictionary) -> void:
+	_case_wires.visible = not placements.is_empty()
+	for source: StringName in _installed.keys():
+		var previous: Dictionary = _installed[source]
+		if previous.target != placements.get(source, &""):
+			previous.node.queue_free()
+			_installed.erase(source)
+	for source: StringName in placements:
+		if not _installed.has(source):
+			_install_wire(source, placements[source])
 
 func _install_wire(source: StringName, target: StringName) -> void:
 	var strand := Node3D.new()

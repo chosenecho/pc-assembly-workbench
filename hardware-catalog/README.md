@@ -72,7 +72,9 @@ WHERE id IN ('oem_gpu_details:powercolor-rx9070gre-12g-a',
 python hardware-catalog/export_model_catalog.py
 ```
 
-`catalog_part_model.gd` 按需生成米制网格。预览相机按模型大小取景。模型库用于查看零件，零件的碰撞、插槽、连接器与固定步骤由工作台的装配规则定义。可用 `--headless --path . --script res://catalog/catalog_model_regression.gd` 逐条验证生成结果。
+[`catalog_part_model.gd`](../catalog/catalog_part_model.gd) 按需生成米制网格。预览相机按模型大小取景。模型库用于查看零件，零件的碰撞、插槽、连接器与固定步骤由工作台的装配规则定义。
+
+更新索引或模型后，按 F2 搜索一个受影响的型号或目录编号，用对应类别筛选，选中条目后核对型号、尺寸依据与预览。拖动旋转、滚轮缩放，再按 Esc 返回工作台。改到工作台样件映射时，可查 `PCPP:LwNxFT`，核对 TOMAHAWK 主板的预览标有「工作台精细模型」。
 
 ## 建模资料与覆盖缺口
 

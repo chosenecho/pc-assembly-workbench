@@ -53,7 +53,7 @@ var _menu_hand := -1
 var _menu_since := 0
 var _pressed_in_manual := false
 var _long_press_used := false
-var _scene_release_hand := -1
+var _scene_release_mask := 0
 var _inspection := 0
 var _inspection_mark: Label3D
 var _controllers: Array[XRController3D] = []
@@ -138,12 +138,12 @@ func sample() -> void:
 	for index in _controllers.size():
 		_read_hand(_hands[index], _controllers[index], now)
 	var menu_input := _update_menu(now)
-	if _scene_release_hand >= 0:
-		var hand := _hands[_scene_release_hand]
-		if hand.tracking == Tracking.ABSENT or (hand.tracking == Tracking.LIVE and hand.trigger < PINCH_THRESHOLDS.y):
-			_scene_release_hand = -1
 	for index in _controllers.size():
-		if (menu_input or index == _scene_release_hand) and _hands[index].tracking != Tracking.ABSENT:
+		var hand := _hands[index]
+		if hand.tracking == Tracking.ABSENT or (hand.tracking == Tracking.LIVE and hand.trigger < PINCH_THRESHOLDS.y):
+			_scene_release_mask &= ~(1 << index)
+		var awaiting_release := (_scene_release_mask & (1 << index)) != 0
+		if (menu_input or awaiting_release) and hand.tracking != Tracking.ABSENT:
 			_session.freeze_hand(index)
 		else:
 			_publish_hand(index)
@@ -260,7 +260,23 @@ func is_manual_menu_open() -> bool:
 
 
 func is_workbench_menu_open() -> bool:
-	return is_instance_valid(_menu) and (_menu.visible or _inspection != 0 or _scene_release_hand >= 0)
+	return is_instance_valid(_menu) and (_menu.visible or _inspection != 0 or _scene_release_mask != 0)
+
+
+## Called after the last physical wiring action, while its trigger may still be held.
+func open_service_desk() -> void:
+	if not is_instance_valid(_menu) or not is_instance_valid(_session):
+		return
+	_end_inspection()
+	_disarm_confirm()
+	_menu.open_service_desk(_session.game)
+
+
+func _consume_held_triggers() -> void:
+	for index in _hands.size():
+		var hand := _hands[index]
+		if hand.tracking != Tracking.ABSENT and hand.trigger >= PINCH_THRESHOLDS.y:
+			_scene_release_mask |= 1 << index
 
 
 ## The first down edge opens the original alignment prompt immediately. Only a
@@ -295,6 +311,7 @@ func _update_menu(now: int) -> bool:
 			_end_inspection()
 			if _menu.visible:
 				_menu.hide()
+				_consume_held_triggers()
 			else:
 				_menu.open_alignment()
 		_disarm_confirm()
@@ -306,12 +323,18 @@ func _update_menu(now: int) -> bool:
 				_long_press_used = true
 				if _pressed_in_manual:
 					_menu.hide()
+					_consume_held_triggers()
+				elif _session.game.service_wiring_xr:
+					_session.game.leave_service_wiring_xr()
+					open_service_desk()
 				else:
-					_menu.open_manual(_session.game)
+					_menu.open_reader(_session.game)
 				_disarm_confirm()
 			return true
 		if not _long_press_used and _pressed_in_manual and is_manual_menu_open():
 			_menu.next_choice()
+		elif not _menu.visible:
+			_consume_held_triggers()
 		_menu_hand = -1
 	if _inspection != 0:
 		_update_inspection(confirm)
@@ -320,7 +343,7 @@ func _update_menu(now: int) -> bool:
 		if is_manual_menu_open():
 			var visit: int = _menu.confirm()
 			if visit != 0:
-				_scene_release_hand = confirm
+				_consume_held_triggers()
 				if visit > 0:
 					_begin_inspection(visit)
 		else:
@@ -359,7 +382,7 @@ func _update_inspection(confirm: int) -> void:
 		if index == confirm:
 			var number := _inspection
 			_end_inspection()
-			_scene_release_hand = index
+			_consume_held_triggers()
 			_session.game.observe_manual_step(number)
 			return
 	_inspection_mark.text = "已指向标记 · 扣扳机 / 选择键" if aimed else "指向此处 · 观察实物"
@@ -402,7 +425,7 @@ func _clear_hands() -> void:
 	_menu.hide()
 	_end_inspection()
 	_menu_hand = -1
-	_scene_release_hand = -1
+	_scene_release_mask = 0
 	for index in HAND_TRACKERS.size():
 		var hand := _hands[index]
 		hand.tracking = Tracking.ABSENT

@@ -2,6 +2,7 @@ extends RefCounted
 ## Supplemental workstations. The workbench supplies build order, real part state and POST.
 ## A phase contains independent placements. Rows list a source, compatible targets, and its result.
 const Manual := preload("res://workbench/manual/assembly_manual.gd")
+const FrontIOWiring := preload("res://workbench/front_io_wiring.gd")
 
 const STATIONS := {
 	1: [
@@ -57,7 +58,7 @@ const STATIONS := {
 		[&"gpu_protection", [&"packing_bin"], "妨碍安装的运输保护已取下，金手指和显示输出口露出。"],
 	]],
 	45: [[
-		[&"power_sw", [&"jfp1_power"], "POWER SW 已接到 JFP1 的开机开关两针。瞬时开关可双向接入。"],
+		[FrontIOWiring.POWER_SOURCE, [FrontIOWiring.POWER_TARGET], FrontIOWiring.POWER_CONNECTED],
 	]],
 	46: [[
 		[&"hd_audio", [&"jaud1"], "HD AUDIO 的堵孔已对准 JAUD1 缺针，线束从托盘下方经过。"],
@@ -138,7 +139,7 @@ const OTHER_TARGETS := {
 	6: [&"fan_path"],
 	28: [&"am5_socket"],
 	36: [&"pcie_slot"],
-	45: [&"jfp1_reset", &"jfp1_led"],
+	45: FrontIOWiring.POWER_OTHER_TARGETS,
 	46: [&"front_usb_a_header", &"jfp1_power"],
 	47: [&"jaud1"],
 	48: [&"cpu_fan1"],
@@ -238,6 +239,15 @@ func placed_target(step: int, source: StringName) -> StringName:
 	return &"" if targets.is_empty() else targets.back()
 
 
+func placement_sources(step: int) -> Array[StringName]:
+	var sources: Array[StringName] = []
+	for phase: Array in STATIONS.get(step, []):
+		for row: Array in phase:
+			if row[0] not in sources:
+				sources.append(row[0])
+	return sources
+
+
 func delivery_shutdown() -> bool:
 	return has_placement(54, &"keyboard", &"os_shutdown") and not has_placement(54, &"power_button", &"restart_case")
 
@@ -306,7 +316,7 @@ func _mismatch(step: int, source: StringName, target: StringName) -> String:
 		&"radiator_bay": return "前置冷排样板只余 300 mm，338 mm 的显卡长出 38 mm。请用无前置冷排的通道。"
 		&"hard_ledge": return "玻璃边缘接触硬台沿可能崩裂。双手托稳，平放到软垫上。"
 		&"fan_path": return "这里在叶轮扫掠范围内。引线需绕过扇框，沿托盘背面或侧边线道收拢。"
-		&"jfp1_reset", &"jfp1_led": return "选中的是%s。请把 POWER SW 接到本板 JFP1 的 PWR SW（第 6、8 针）。" % _label(target)
+		&"jfp1_reset", &"jfp1_led": return FrontIOWiring.wrong_power_pin(target)
 		&"cpu_fan1": return "CPU_FAN1 留给 NH-D15S 中央风扇。前进风扇应接空闲的 SYS_FAN。"
 		&"board_dp": return "这个 DP 口在主板 I/O 区。测试 RTX 4070 输出时，请接机箱后部显卡挡片上的 DP。"
 		&"monitor_hdmi_input": return "显示线使用 DisplayPort，选 HDMI 会等待另一组输入信号。"

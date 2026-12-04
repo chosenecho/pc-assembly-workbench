@@ -2,6 +2,10 @@
 
 在 Godot 4.7.2 中练习安装主板、紧固零件、连接电源并完成开机自检。Windows 用户解压整个发行包后，双击 `Start-Desktop.cmd` 进入桌面精细装配；连接 OpenXR 头显和手柄后，使用 `Start-PCVR.cmd`。游戏内按 F5 打开装机手册，按 F2 浏览硬件库。独立查看制作素材请打开 `浏览装机素材.cmd`。[按键速查](开始游戏.txt) · [从拆箱到首次开机的逐步装机手册](docs/装机操作手册.md)
 
+## 接客户委托
+
+桌面按 **F6**，或点「客户委托」。维修单提供一台按电源键没有反应的样机，可以排查供电、在三维接线台修复故障，再按机箱键复验。升级单要求保留现有 RTX 4070，可用同一把毫米尺试排两种前部布局，然后填写侧板检查结论。两张工单在本次游戏里各自保留进度，交付后可重玩并比较两次使用的线索。头显中长按手柄菜单键进入手册，短按切到「打开短工单」，扣扳机确认。
+
 ## 跟手册装一台电脑
 
 按 **F5 → 开始训练**，从清点配件做到整机交付。手册保留纸面版的 54 个编号，已有的装配会被识别。桌面按 **H** 跳到当前操作，或在手册里查看物件名称和位置。先在垫上预装 CPU、两条内存和 SSD，再入箱、装风冷和显卡。固定件、卡扣和线缆由工作台上的实际状态判定。前面板与前风扇可在放大的 3D 接线台操作，选错针位后可保留线头，再选正确接座。
@@ -12,27 +16,22 @@
 
 分配任务、约定模块交接和选择下一轮试玩目标时，见[四角色协作](docs/四角色协作.md)。
 
-| 要修改的行为 | 主要入口 | 对应回归 |
+| 要修改的行为 | 主要入口 | 试玩检查 |
 | --- | --- | --- |
-| 主场景、零件摆位、工单 | [工作台](workbench/workbench.gd)、[工单](workbench/work_order.gd) | [工作台](tests/integration/workbench_regression.gd)、[工单](tests/integration/work_order_regression.gd) |
-| 精细装配、经典与精细模式的状态同步 | [装配会话](assembly/precision_session.gd)、[安装件](assembly/mounts/)、[手部](assembly/hands/) | [装配全流程](tests/integration/precision_regression.gd)、[模式切换](tests/integration/mode_sync_regression.gd) |
-| 手册对象、步骤、补充操作与完成判定 | [对象与步骤](workbench/manual/assembly_manual.gd)、[手册训练](workbench/manual/manual_training.gd)、[术语](GLOSSARY.md) | [54 步整机交付](tests/integration/manual_training_regression.gd) |
-| 线缆插接和对齐提示 | [线缆模块](assembly/cables/) | [桌面与 XR 线缆导向](assembly/cables/precision_cable_guide_regression.gd) |
-| 鼠标、相机、手柄和菜单 | [桌面输入](input/desktop/)、[XR 输入](input/xr/) | [桌面](input/desktop/precision_desktop_regression.gd)、[模拟控制器](input/xr/precision_xr_regression.gd) |
-| 装配样本、F2 预览 | [样本与规则](catalog/hardware_rules.gd)、[浏览器](catalog/catalog_browser.gd) | [目录模型全量核验](catalog/catalog_model_regression.gd) |
+| 主场景、零件摆位、工单 | [工作台](workbench/workbench.gd)、[装机工单](workbench/work_order.gd)、[客户委托](workbench/service/service_desk.gd) | 拿放一件受影响的零件。改到委托时，按 F6 做一步后退出重进，确认进度保留。 |
+| 精细装配、经典与精细模式的状态同步 | [装配会话](assembly/precision_session.gd)、[安装件](assembly/mounts/)、[手部](assembly/hands/) | 装好一件受影响的零件，按 F3 切换模式再切回，确认位置和固定状态一致。 |
+| 手册对象、步骤、补充操作与完成判定 | [对象与步骤](workbench/manual/assembly_manual.gd)、[手册训练](workbench/manual/manual_training.gd)、[术语](GLOSSARY.md) | 按 F5 开始训练，到受影响的步骤做一次操作，核对提示和下一步。 |
+| 线缆插接和对齐提示 | [线缆模块](assembly/cables/) | 将一根受影响的插头故意对歪，确认提示和未接状态，再对齐压入。改到拔线时再拔出并重新接好。 |
+| 鼠标、相机、手柄和菜单 | [桌面输入](input/desktop/)、[XR 输入](input/xr/) | 用受影响的设备复做一次操作。例如桌面用鼠标拿放零件，头显用手柄抓取、打开菜单和对正。 |
+| 装配样本、F2 预览 | [样本与规则](catalog/hardware_rules.gd)、[浏览器](catalog/catalog_browser.gd) | 按 F2 搜索改到的型号，核对条目与预览，旋转和缩放模型后按 Esc 返回工作台。 |
 
 装配训练读[硬件样本](catalog/hardware-samples.json)。F2 浏览器读离线工具生成的模型索引，构建步骤见[目录维护说明](hardware-catalog/README.md)。游戏加载的场景与模型在 [assets](assets/)，Blender 制作源在 [blender-assets](blender-assets/)。
 
-## 运行回归
+## 短程试玩
 
-在 Windows 工程根目录打开 PowerShell。验证线缆或跨模式状态时，分别运行对应脚本，检查退出码与失败数。
+从 `Start-Desktop.cmd` 进入工作台，按上表选择受本次改动影响的操作，记录起始状态、动作和结果。涉及共用入口时，按 F3 切换模式，按 F2 预览一件硬件，再分别打开 F5 手册和 F6 委托，确认都能返回工作台。改到显卡风扇或通电效果时，观察显卡风扇随开关机启停。
 
-```powershell
-.\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://assembly/cables/precision_cable_guide_regression.gd
-.\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/integration/mode_sync_regression.gd
-```
-
-目录回归默认逐个生成模型。快速复查各类别的代表变体时，在脚本路径后追加 `-- --variants`。
+改到 PCVR 入口时，从 `Start-PCVR.cmd` 复查启动。涉及手柄抓放、菜单或对正时，用头显和手柄重做受影响的操作。
 
 ## 发行验收
 
