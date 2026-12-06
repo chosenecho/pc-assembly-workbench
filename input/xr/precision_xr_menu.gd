@@ -130,7 +130,11 @@ func _confirm_service() -> int:
 
 
 func _load_current() -> void:
-	_number = int(_training.current_step()) if _training != null and _training.active else 0
+	_load_page(int(_training.current_step()) if _training != null and _training.active else 0)
+
+
+func _load_page(number: int) -> void:
+	_number = number
 	_options = {}
 	_source = {}
 	_index = 0
@@ -143,6 +147,19 @@ func _load_current() -> void:
 func _render() -> void:
 	_context.text = ""
 	_controls.text = NAV
+	if _number == 0 and _index >= 2:
+		var free_step := 45 if _index == 2 else 52
+		_section.text = "自由装配"
+		_title.text = Handbook.STEPS[free_step - 1].title
+		_detail.text = "选择 POWER SW 线头和 JFP1 针位，也可拔开已接好的线头。" if free_step == 45 else "选择外设或交流电源线及对应端口，再操作电源拨钮。"
+		_choice.text = "打开第 %d 步" % free_step
+		return
+	if _index == _manual_choice_count() and _number > 0 and not _training.active:
+		_section.text = "自由装配"
+		_title.text = "返回手册目录"
+		_detail.text = "当前接线和供电状态已保留。"
+		_choice.text = "返回目录"
+		return
 	if _index == _manual_choice_count():
 		_section.text = "装机手册"
 		_title.text = "客户委托"
@@ -165,11 +182,13 @@ func _render() -> void:
 	_section.text = "装机手册  /  第 %02d 步，共 %d 步" % [_number, Handbook.STEPS.size()]
 	_title.text = step.title
 	_detail.text = step.detail
+	if not _training.active and _number == 52:
+		_detail.text = _training.supply_readout()
 	if _number == 53 and not _options.is_empty() and not _options.sources.is_empty() and _options.sources[0].id == &"monitor":
 		_detail.text = _training.firmware_readout()
 	if _source.is_empty() and _index == _choice_count(step):
 		_context.text = "保留装配进度"
-		_choice.text = "暂停训练，返回工作台"
+		_choice.text = "暂停训练，返回工作台" if _training.active else "返回工作台"
 		_controls.text = NAV
 		return
 	if not _options.is_empty():
@@ -214,7 +233,8 @@ func next_choice() -> void:
 	if _training != null and _training.active and _number != int(_training.current_step()):
 		_load_current()
 		return
-	_index = (_index + 1) % (_manual_choice_count() + 1)
+	var count := 4 if _number == 0 and _training != null else _manual_choice_count() + 1
+	_index = (_index + 1) % count
 	_feedback.text = ""
 	_render()
 
@@ -224,18 +244,24 @@ func next_choice() -> void:
 func confirm() -> int:
 	if _desk != null:
 		return _confirm_service()
+	if _number == 0 and _index >= 2:
+		_load_page(45 if _index == 2 else 52)
+		return 0
 	if _index == _manual_choice_count():
-		open_service_desk(_game)
+		if _number > 0 and not _training.active:
+			_load_current()
+		else:
+			open_service_desk(_game)
 		return 0
 	if _training == null:
 		return 0
-	if not _training.active:
+	if _number == 0:
 		_training.start_training()
 		_load_current()
 		if not _training.active:
 			_feedback.text = _game.status.text
 		return 0
-	if _number != int(_training.current_step()):
+	if _training.active and _number != int(_training.current_step()):
 		_load_current()
 		return 0
 	if _number > Handbook.STEPS.size():
@@ -243,7 +269,8 @@ func confirm() -> int:
 		return -1
 	var step: Dictionary = Handbook.STEPS[_number - 1]
 	if _source.is_empty() and _index == _choice_count(step):
-		_training.pause_training()
+		if _training.active:
+			_training.pause_training()
 		hide()
 		return -1
 	if not _training.can_act(_number):
@@ -263,7 +290,9 @@ func confirm() -> int:
 		_render()
 		return 0
 	var result := str(_training.perform(_number, _source.id, _options.targets[_index].id))
-	if _number != int(_training.current_step()) or _options != _training.options(_number):
+	if _training.active and _number != int(_training.current_step()):
 		_load_current()
+	elif _options != _training.options(_number):
+		_load_page(_number)
 	_feedback.text = result
 	return 0

@@ -7,12 +7,12 @@ import numpy as np
 
 SIZE = 1024
 # Display-referred sRGB bytes. The fourth channel is linear perceptual roughness.
-KNIT = (95, 110, 111, 235)
-GUSSET = (79, 96, 98, 232)
-STITCH = (119, 132, 129, 233)
-PALM = (106, 119, 117, 225)
-BINDING = (78, 91, 90, 233)
-AMBER = (184, 128, 66, 225)
+KNIT = (59, 96, 104, 231)
+GUSSET = (47, 69, 75, 226)
+STITCH = (139, 159, 150, 221)
+PALM = (48, 57, 59, 174)
+BINDING = (42, 53, 56, 226)
+AMBER = (206, 149, 78, 207)
 
 
 def fade(value):
@@ -119,13 +119,19 @@ def shade(points, paths):
             walked += length
 
     creases = np.zeros_like(x)
+    tread = np.zeros_like(x)
     for digit, (_, radius, path) in enumerate(paths):
         l0, l1, l2 = np.linalg.norm(np.diff(path,axis=0),axis=1)
         on_finger = (owner == digit)*fade((2.7-best)/.6)
         # The dip fades round the fingertip. Most of the nail bed stays woven.
         tip = fade((along - (l0+l1+.58*l2) - 4.5*face)/(.34*l2))
-        palm = np.maximum(palm, on_finger*tip*(1-.62*dorsal))
+        palm = np.maximum(palm, on_finger*tip*(1-.18*dorsal))
         contact_width = np.exp(-(across/(.78*radius))**4)
+        # Shallow molded chevrons stop at the flex joints. The smoother crests
+        # catch a narrow highlight as the finger rolls onto a part.
+        pad = fade((along-l0-l1+0.5)/3.0) * fade((l0+l1+l2+2.0-along)/2.6)
+        groove = np.cos(math.tau*(along-.42*np.abs(across))/3.4)
+        tread = np.maximum(tread, on_finger*contact_width*pad*fade((groove+.1)/.8))
         # Hairline flexion folds follow the direction of each joint, with no
         # transverse bands across the top of the phalanx.
         for joint in (l0, l0+l1):
@@ -134,6 +140,7 @@ def shade(points, paths):
             creases += on_finger*contact_width*fold
 
     paint(surface, PALM, palm)
+    paint(surface, (66, 74, 75, 145), palm*tread)
     # Thickness of the dip gradients gently over the central void and each
     # palm muscle. The forms still read when the game light is behind the hand.
     mound = np.exp(-((x + 13 + .34*(y-15))/15.2)**2 - ((y-36)/28)**2)

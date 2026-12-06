@@ -1813,14 +1813,14 @@
 			"scene": "res://assets/assembly_library/cables/cable-pwm-extension.scn",
 			"godot_size_mm": [
 				76.915,
-				5.97,
+				7.24,
 				137.06
 			],
 			"triangles": 3311,
 			"meshes": 5,
 			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-pwm-extension.glb",
 			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
-			"glb_md5": "b7d73de9dfc20c0d838f850631f50f8d"
+			"glb_md5": "3ee425b837770c2cb384e80799281117"
 		},
 		{
 			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
@@ -1833,14 +1833,14 @@
 			"scene": "res://assets/assembly_library/cables/cable-pwm-y-splitter.scn",
 			"godot_size_mm": [
 				99.915,
-				6.575,
+				7.24,
 				99.4
 			],
 			"triangles": 5198,
 			"meshes": 8,
 			"glb": "res://blender-assets/north-7700x-kit/library/cables/parts/cable-pwm-y-splitter.glb",
 			"blend": "res://blender-assets/north-7700x-kit/library/cables/north-cables.blend",
-			"glb_md5": "4fbcb273e7c0bd5c69377ed4fb426edc"
+			"glb_md5": "f202cd4fc276cacf5996ec6f9e53b4c9"
 		},
 		{
 			"manifest": "res://blender-assets/north-7700x-kit/library/cables/manifest.json",
@@ -2505,42 +2505,42 @@
 		{
 			"manifest": "res://blender-assets/north-7700x-kit/library/hands/manifest.json",
 			"id": "service-glove-r",
-			"name": "右手操作薄手套",
+			"name": "右手（A 型精密工作手套）",
 			"category": "双手与开机外设",
 			"group": "hands",
-			"use": "腕部定位，五指可分节旋转。Godot 中绕每个屈伸节点局部 X 轴负向旋转收拢。",
-			"basis": "通用成人中号手套示意。腕心为原点，Blender +Y 指向中指，+Z 指向手背。",
+			"use": "砂色织物、石青掌垫与指套，贴腕袖口配橙色拉片，随五指屈伸。",
+			"basis": "腕心为原点，Blender +Y 指向中指，+Z 指向手背。",
 			"scene": "res://assets/assembly_library/hands/service-glove-r.scn",
 			"godot_size_mm": [
-				121.654,
-				38.472,
-				184.805
+				119.139,
+				41.874,
+				185.804
 			],
-			"triangles": 12271,
-			"meshes": 28,
+			"triangles": 13624,
+			"meshes": 1,
 			"glb": "res://blender-assets/north-7700x-kit/library/hands/parts/service-glove-r.glb",
-			"blend": "res://blender-assets/north-7700x-kit/library/hands/post-bench.blend",
-			"glb_md5": "2fbc52c45068369efe95d5f73c263b17"
+			"blend": "res://blender-assets/north-7700x-kit/library/hands/service-gloves.blend",
+			"glb_md5": "3a64cbc690757f3bc4bdc5ae4664d941"
 		},
 		{
 			"manifest": "res://blender-assets/north-7700x-kit/library/hands/manifest.json",
 			"id": "service-glove-l",
-			"name": "左手操作薄手套",
+			"name": "左手（A 型精密工作手套）",
 			"category": "双手与开机外设",
 			"group": "hands",
-			"use": "腕部定位，五指可分节旋转。Godot 中绕每个屈伸节点局部 X 轴负向旋转收拢。",
-			"basis": "通用成人中号手套示意。腕心为原点，Blender +Y 指向中指，+Z 指向手背。",
+			"use": "砂色织物、石青掌垫与指套，贴腕袖口配橙色拉片，随五指屈伸。",
+			"basis": "腕心为原点，Blender +Y 指向中指，+Z 指向手背。",
 			"scene": "res://assets/assembly_library/hands/service-glove-l.scn",
 			"godot_size_mm": [
-				121.654,
-				38.472,
-				184.805
+				119.139,
+				41.874,
+				185.804
 			],
-			"triangles": 12244,
-			"meshes": 28,
+			"triangles": 13624,
+			"meshes": 1,
 			"glb": "res://blender-assets/north-7700x-kit/library/hands/parts/service-glove-l.glb",
-			"blend": "res://blender-assets/north-7700x-kit/library/hands/post-bench.blend",
-			"glb_md5": "87b546e646e4d9c986808e8a2ec4719a"
+			"blend": "res://blender-assets/north-7700x-kit/library/hands/service-gloves.blend",
+			"glb_md5": "d289f9aecde4342312074c220c931897"
 		},
 		{
 			"manifest": "res://blender-assets/north-7700x-kit/library/hands/manifest.json",

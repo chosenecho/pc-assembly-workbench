@@ -27,3 +27,7 @@ openxr/enabled=false
 openxr/startup_alert=false
 openxr/default_action_map="res://input/xr/precision_openxr_action_map.tres"
 openxr/reference_space=1
+
+[autoload]
+
+McpInteractionServer="*res://autoload/mcp_interaction_server.gd"

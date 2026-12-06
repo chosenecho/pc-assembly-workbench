@@ -6,6 +6,9 @@ const PartMesh := preload("res://catalog/catalog_part_model.gd").PartMesh
 # Rear opening datum on the laid-down case. The seated intake clears the filter.
 const PSU_BAY_Y := 0.101
 const PSU_FILTER_GAP := 0.002
+const SLOT_PITCH := 0.02032
+const GPU_BRACKET_CENTER_Z := 0.017
+const GPU_SCREW_OFFSET := Vector3(-0.005, 0.0547, GPU_BRACKET_CENTER_Z)
 const STEEL := Color("30383d")
 const EDGE := Color("465159")
 const TRAY := Color("38444a")
@@ -76,7 +79,7 @@ static func psu_center(definition: Dictionary, size: Vector3) -> Vector3:
 	return Vector3(rear + size.x * 0.5, PSU_BAY_Y, bottom - PSU_FILTER_GAP - size.y * 0.5)
 
 
-static func build(definition: Dictionary, origin: Vector3, board_screws: Array, rear_fan: Vector3, gpu_bracket_x: float, psu_size: Vector3) -> Node3D:
+static func build(definition: Dictionary, origin: Vector3, board_screws: Array, board_mount: Vector3, rear_fan: Vector3, gpu_bracket: Vector3, psu_size: Vector3) -> Node3D:
 	var envelope: Dictionary = definition.dimensions_mm
 	var length := float(envelope.length) * 0.001
 	var width := float(envelope.width) * 0.001
@@ -90,7 +93,9 @@ static func build(definition: Dictionary, origin: Vector3, board_screws: Array, 
 	var psu := psu_center(definition, psu_size)
 	_shell(mesh, rear, front, top, bottom, width, upright * 0.5, psu, psu_size)
 	_tray(mesh, board_screws, origin)
-	_rear_panel(mesh, rear, rear_fan - origin, gpu_bracket_x - origin.x, int(definition.mounting.expansion_slots), psu, psu_size)
+	var bracket := gpu_bracket - origin
+	var covers := PartMesh.new(Vector3.ONE)
+	_rear_panel(mesh, covers, rear, board_mount - origin, rear_fan - origin, bracket, int(definition.mounting.expansion_slots), psu, psu_size)
 	_front_panel(mesh, front, top, bottom, width)
 	_top_panel(mesh, rear, front, top, width)
 	var bounds := AABB(mesh.vertices[0], Vector3.ZERO)
@@ -109,6 +114,14 @@ static func build(definition: Dictionary, origin: Vector3, board_screws: Array, 
 	visual.mesh.surface_set_material(0, finish)
 	chassis.name = "FractalNorthChassis"
 	chassis.position = origin + bounds.get_center()
+	var cover_bounds := AABB(covers.vertices[0], Vector3.ZERO)
+	for point in covers.vertices:
+		cover_bounds = cover_bounds.expand(point)
+	covers.size = cover_bounds.size
+	var blanks := covers.finish()
+	blanks.name = "GPUExpansionCovers"
+	blanks.position = cover_bounds.get_center() - center
+	chassis.add_child(blanks)
 	return chassis
 
 
@@ -121,7 +134,10 @@ static func _shell(m: PartMesh, rear: float, front: float, top: float, bottom: f
 	for z: float in [top + 0.008, bottom - 0.008]:
 		m.box(Vector3(midpoint, 0.011, z), Vector3(length, 0.022, 0.014), STEEL)
 		m.box(Vector3(midpoint, lip, z), Vector3(length, 0.014, 0.014), STEEL)
-		m.box(Vector3(midpoint, lip - 0.011, z), Vector3(length - 0.024, 0.003, 0.016), EDGE)
+		# The inward shelf and its downturned edge catch light from the open side.
+		var inward := 1.0 if z < panel_z else -1.0
+		m.box(Vector3(midpoint, lip - 0.006, z + inward * 0.009), Vector3(length - 0.024, 0.002, 0.010), EDGE)
+		m.box(Vector3(midpoint, lip - 0.009, z + inward * 0.013), Vector3(length - 0.024, 0.004, 0.002), STEEL)
 		for x: float in [rear + 0.010, front - 0.010]:
 			# The lower rear opening spans the bay. Its perimeter replaces this post.
 			if x > rear + 0.011 or z < 0.0:
@@ -150,6 +166,26 @@ static func _shell(m: PartMesh, rear: float, front: float, top: float, bottom: f
 		m.box(filter_center + Vector3.RIGHT * (i - 11) * 0.006, Vector3(0.0012, 0.136, 0.001), EDGE)
 
 
+static func _rounded_loop(center: Vector3, size: Vector2, radius: float) -> Array[Vector3]:
+	var loop: Array[Vector3] = []
+	var half := size * 0.5 - Vector2.ONE * radius
+	for corner in 4:
+		var a := corner * PI * 0.5
+		var middle := a + PI * 0.25
+		var origin := center + Vector3(signf(cos(middle)) * half.x, 0, signf(sin(middle)) * half.y)
+		for i in 4:
+			var angle := a + i * PI / 6.0
+			loop.append(origin + Vector3(cos(angle), 0, sin(angle)) * radius)
+	return loop
+
+
+static func _profile_band(m: PartMesh, outer: Array[Vector3], inner: Array[Vector3], color: Color) -> void:
+	for i in outer.size():
+		var next := (i + 1) % outer.size()
+		var normal := (inner[i] - outer[i]).cross(outer[next] - outer[i]).normalized()
+		m._face([outer[i], outer[next], inner[next], inner[i]], normal, color)
+
+
 static func _tray(m: PartMesh, board_screws: Array, origin: Vector3) -> void:
 	# The fastener centers come from the playable layout. Cutouts are visual approximations.
 	var y := 0.013
@@ -160,36 +196,64 @@ static func _tray(m: PartMesh, board_screws: Array, origin: Vector3) -> void:
 	m.box(Vector3(-0.070, y, -0.184), Vector3(0.225, 0.004, 0.028), TRAY)
 	m.box(Vector3(0.018, y, -0.114), Vector3(0.064, 0.004, 0.156), TRAY)
 	m.box(Vector3(-0.183, y, -0.070), Vector3(0.022, 0.004, 0.252), TRAY)
-	m.box(Vector3(-0.032, y + 0.003, 0.028), Vector3(0.297, 0.004, 0.010), EDGE)
+	for rib_z: float in [0.028, 0.073]:
+		var rib := Vector3(-0.076, y + 0.002, rib_z)
+		var base := _rounded_loop(rib, Vector2(0.173, 0.010), 0.0045)
+		var crown := _rounded_loop(rib + Vector3.UP * 0.0025, Vector2(0.168, 0.005), 0.002)
+		_profile_band(m, base, crown, TRAY)
+		m._face(crown, Vector3.UP, TRAY)
 	for z: float in [-0.119, -0.039, 0.054]:
 		var grommet := Vector3(0.067, y + 0.001, z)
-		_frame(m, 1, grommet, Vector2(0.043, 0.061), Vector2(0.027, 0.048), 0.005, RUBBER)
-		for i in 4:
-			m.box(grommet + Vector3(0.0, 0.0, -0.018 + i * 0.012), Vector3(0.017, 0.0015, 0.007), DARK)
+		var flange := _rounded_loop(grommet, Vector2(0.043, 0.061), 0.007)
+		var lip := _rounded_loop(grommet + Vector3.UP * 0.0035, Vector2(0.038, 0.056), 0.006)
+		var throat := _rounded_loop(grommet, Vector2(0.027, 0.048), 0.004)
+		_profile_band(m, flange, lip, RUBBER)
+		_profile_band(m, lip, throat, RUBBER)
+		for side: float in [-1.0, 1.0]:
+			for i in 4:
+				m.chamfer(grommet + Vector3(side * 0.0077, 0, -0.017 + i * 0.0113), Vector3(0.013, 0.0015, 0.010), 0.0017, DARK)
 	for i in board_screws.size():
 		var screw: Vector2 = board_screws[i]
-		var anchor := Vector3(screw.x - origin.x, 0.016, screw.y - origin.z)
-		m.ring(1, anchor, Vector2(0.012, 0.012), 0.003, EDGE, 0.30, 12)
+		var anchor := Vector3(screw.x - origin.x, 0.0165, screw.y - origin.z)
+		m.ring(1, anchor, Vector2(0.012, 0.012), 0.004, EDGE, 0.30, 12)
 		if i < board_screws.size() - 1:
-			m.ring(1, anchor + Vector3.UP * 0.005, Vector2(0.007, 0.007), 0.008, BRASS, 0.40, 6)
+			# The eight factory standoffs match the installed 6.5 mm spare at the ninth hole.
+			m.ring(1, anchor + Vector3.UP * 0.00525, Vector2(0.00577, 0.00577), 0.0065, BRASS, 0.47, 6)
 
 
-static func _rear_panel(m: PartMesh, rear: float, fan: Vector3, bracket_x: float, slot_count: int, psu: Vector3, psu_size: Vector3) -> void:
+static func _rear_panel(m: PartMesh, covers: PartMesh, rear: float, board: Vector3, fan: Vector3, bracket: Vector3, slot_count: int, psu: Vector3, psu_size: Vector3) -> void:
 	var fan_at := Vector3(rear + 0.005, fan.y, fan.z)
-	_frame(m, 0, fan_at, Vector2(0.136, 0.130), Vector2(0.113, 0.113), 0.006, STEEL)
+	_frame(m, 0, fan_at, Vector2(0.132, 0.120), Vector2(0.113, 0.113), 0.006, STEEL)
 	_grille(m, 0, fan_at - Vector3.RIGHT * 0.003, 0.106)
-	_frame(m, 0, Vector3(bracket_x, 0.047, -0.118), Vector2(0.151, 0.052), Vector2(0.138, 0.038), 0.004, EDGE)
-	var slot_spacing := 0.02032
-	var rack_at := Vector3(bracket_x, 0.095, 0.057)
-	# Terminate the PCIe rack just above the adjacent PSU bay.
-	var rack_width := float(slot_count) * slot_spacing
-	_frame(m, 0, rack_at + Vector3.FORWARD * 0.004, Vector2(rack_width + 0.004, 0.117), Vector2(rack_width, 0.106), 0.004, EDGE)
+	# The ATX I/O aperture follows the board shield; the expansion rack has its own datum.
+	var io_center := board + Vector3(-0.1225, 0.020, -0.06375)
+	var aperture := Vector2(0.15875, 0.04445)
+	_frame(m, 0, io_center, aperture + Vector2(0.008, 0.006), aperture, 0.001, EDGE)
+	# The first two bays span the graphics card's double-slot I/O bracket.
+	var first_z := bracket.z + GPU_BRACKET_CENTER_Z - SLOT_PITCH * 0.5
+	var rack_at := Vector3(rear + 0.005, bracket.y - 0.006, first_z + (slot_count - 1) * SLOT_PITCH * 0.5)
+	var rack_width := float(slot_count) * SLOT_PITCH
+	# Finish the last rail flush with the PSU bay's carrier opening.
+	var rack_end := psu.z - psu_size.y * 0.5 - 0.004
+	var rack_start := rack_at.z - rack_width * 0.5 - 0.002
+	var frame_at := Vector3(rack_at.x, rack_at.y, (rack_start + rack_end) * 0.5)
+	var width := rack_end - rack_start
+	_frame(m, 0, frame_at, Vector2(width, 0.126), Vector2(width - 0.004, 0.120), 0.002, EDGE)
+	var screw := bracket + GPU_SCREW_OFFSET
+	# Support the folded mounting tab at its underside. The panel and card
+	# have concentric holes on the vertical driver axis.
+	var ledge_y := bracket.y + 0.048
+	var ledge_length := screw.x - 0.004 - rack_at.x
+	m.box(Vector3(rack_at.x + ledge_length * 0.5, ledge_y, screw.z), Vector3(ledge_length, 0.002, 0.008), EDGE)
+	m.ring(1, Vector3(screw.x, ledge_y, screw.z), Vector2.ONE * 0.009, 0.002, EDGE, 0.40, 16)
 	for slot in slot_count:
-		var z := rack_at.z + (slot - (slot_count - 1) * 0.5) * slot_spacing
-		_frame(m, 0, Vector3(bracket_x, rack_at.y, z), Vector2(0.015, 0.099), Vector2(0.009, 0.081), 0.0018, STEEL)
+		var z := first_z + slot * SLOT_PITCH
+		var panel := covers if slot < 2 else m
+		var x := bracket.x + 0.002 if slot < 2 else rack_at.x
+		_frame(panel, 0, Vector3(x, rack_at.y, z), Vector2(0.0185, 0.117), Vector2(0.011, 0.101), 0.0012, STEEL)
 		for vent in 8:
-			m.box(Vector3(bracket_x, 0.059 + vent * 0.0102, z), Vector3(0.0018, 0.0042, 0.009), STEEL)
-		m.ring(0, Vector3(bracket_x + 0.002, 0.148, z), Vector2(0.005, 0.005), 0.002, METAL, 0.42, 10)
+			panel.box(Vector3(x, rack_at.y - 0.044 + vent * 0.0125, z), Vector3(0.0012, 0.005, 0.011), STEEL)
+		panel.ring(0, Vector3(x, rack_at.y + 0.054, z), Vector2(0.005, 0.005), 0.002, METAL, 0.42, 10)
 	var opening := Vector2(psu_size.y, psu_size.z) + Vector2(0.003, 0.004)
 	_frame(m, 0, Vector3(rear + 0.001, psu.y, psu.z), opening + Vector2(0.006, 0.023), opening, 0.002, EDGE)
 

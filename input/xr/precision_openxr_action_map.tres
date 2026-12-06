@@ -30,6 +30,12 @@ localized_name = "Select"
 action_type = 0
 toplevel_paths = PackedStringArray("/user/hand/left", "/user/hand/right")
 
+[sub_resource type="OpenXRAction" id="driver_direction"]
+resource_name = "driver_direction"
+localized_name = "Screwdriver Direction"
+action_type = 0
+toplevel_paths = PackedStringArray("/user/hand/left", "/user/hand/right")
+
 [sub_resource type="OpenXRAction" id="workbench_menu"]
 resource_name = "workbench_menu"
 localized_name = "Workbench Menu"
@@ -45,7 +51,7 @@ toplevel_paths = PackedStringArray("/user/hand/left", "/user/hand/right")
 [sub_resource type="OpenXRActionSet" id="precision_input"]
 resource_name = "precision_input"
 localized_name = "Precision Workbench"
-actions = [SubResource("grip_pose"), SubResource("aim_pose"), SubResource("trigger"), SubResource("squeeze"), SubResource("simple_select"), SubResource("workbench_menu"), SubResource("haptic")]
+actions = [SubResource("grip_pose"), SubResource("aim_pose"), SubResource("trigger"), SubResource("squeeze"), SubResource("simple_select"), SubResource("driver_direction"), SubResource("workbench_menu"), SubResource("haptic")]
 
 [sub_resource type="OpenXRIPBinding" id="touch_left_grip_pose"]
 action = SubResource("grip_pose")
@@ -95,9 +101,17 @@ binding_path = "/user/hand/left/input/x/click"
 action = SubResource("workbench_menu")
 binding_path = "/user/hand/right/input/a/click"
 
+[sub_resource type="OpenXRIPBinding" id="touch_left_driver_direction"]
+action = SubResource("driver_direction")
+binding_path = "/user/hand/left/input/y/click"
+
+[sub_resource type="OpenXRIPBinding" id="touch_right_driver_direction"]
+action = SubResource("driver_direction")
+binding_path = "/user/hand/right/input/b/click"
+
 [sub_resource type="OpenXRInteractionProfile" id="touch"]
 interaction_profile_path = "/interaction_profiles/oculus/touch_controller"
-bindings = [SubResource("touch_left_grip_pose"), SubResource("touch_right_grip_pose"), SubResource("touch_left_aim_pose"), SubResource("touch_right_aim_pose"), SubResource("touch_left_trigger"), SubResource("touch_right_trigger"), SubResource("touch_left_squeeze"), SubResource("touch_right_squeeze"), SubResource("touch_left_haptic"), SubResource("touch_right_haptic"), SubResource("touch_left_menu"), SubResource("touch_right_menu")]
+bindings = [SubResource("touch_left_grip_pose"), SubResource("touch_right_grip_pose"), SubResource("touch_left_aim_pose"), SubResource("touch_right_aim_pose"), SubResource("touch_left_trigger"), SubResource("touch_right_trigger"), SubResource("touch_left_squeeze"), SubResource("touch_right_squeeze"), SubResource("touch_left_haptic"), SubResource("touch_right_haptic"), SubResource("touch_left_menu"), SubResource("touch_right_menu"), SubResource("touch_left_driver_direction"), SubResource("touch_right_driver_direction")]
 
 [sub_resource type="OpenXRIPBinding" id="index_left_grip_pose"]
 action = SubResource("grip_pose")
@@ -147,9 +161,17 @@ binding_path = "/user/hand/left/input/a/click"
 action = SubResource("workbench_menu")
 binding_path = "/user/hand/right/input/a/click"
 
+[sub_resource type="OpenXRIPBinding" id="index_left_driver_direction"]
+action = SubResource("driver_direction")
+binding_path = "/user/hand/left/input/b/click"
+
+[sub_resource type="OpenXRIPBinding" id="index_right_driver_direction"]
+action = SubResource("driver_direction")
+binding_path = "/user/hand/right/input/b/click"
+
 [sub_resource type="OpenXRInteractionProfile" id="index"]
 interaction_profile_path = "/interaction_profiles/valve/index_controller"
-bindings = [SubResource("index_left_grip_pose"), SubResource("index_right_grip_pose"), SubResource("index_left_aim_pose"), SubResource("index_right_aim_pose"), SubResource("index_left_trigger"), SubResource("index_right_trigger"), SubResource("index_left_squeeze"), SubResource("index_right_squeeze"), SubResource("index_left_haptic"), SubResource("index_right_haptic"), SubResource("index_left_menu"), SubResource("index_right_menu")]
+bindings = [SubResource("index_left_grip_pose"), SubResource("index_right_grip_pose"), SubResource("index_left_aim_pose"), SubResource("index_right_aim_pose"), SubResource("index_left_trigger"), SubResource("index_right_trigger"), SubResource("index_left_squeeze"), SubResource("index_right_squeeze"), SubResource("index_left_haptic"), SubResource("index_right_haptic"), SubResource("index_left_menu"), SubResource("index_right_menu"), SubResource("index_left_driver_direction"), SubResource("index_right_driver_direction")]
 
 [sub_resource type="OpenXRIPBinding" id="simple_left_grip_pose"]
 action = SubResource("grip_pose")

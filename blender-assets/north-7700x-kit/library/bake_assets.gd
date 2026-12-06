@@ -4,6 +4,7 @@ extends SceneTree
 const KIT := "res://blender-assets/north-7700x-kit/"
 const DEST := "res://assets/assembly_library/"
 const CATALOG := DEST + "catalog.json"
+const GloveBake := preload("res://blender-assets/north-7700x-kit/library/hands/godot-check/bake_gloves.gd")
 const BASE_CATEGORIES := {"hardware": "主机硬件", "screws": "螺丝", "mounts": "铜柱与减振", "fans": "风扇"}
 const NEW_CATEGORIES := {"mounting": "主板与散热扣具", "caseparts": "机箱与扩展", "cables": "线缆与接口", "toolsbench": "工具与耗材", "hands": "双手与开机外设", "service": "维护与接线配件"}
 const HARDWARE_NAMES := ["Fractal North 开放机箱", "MSI B650 TOMAHAWK WIFI 主板", "AMD Ryzen 7 7700X 处理器", "Kingston FURY Beast DDR5 内存", "Samsung 990 PRO 2 TB 固态硬盘", "MSI RTX 4070 GAMING X TRIO 显卡", "Noctua NH-D15S 风冷塔", "MSI MPG A850G PCIE5 电源", "ARCTIC P12 PWM PST 风扇", "North 螺丝与铜柱组", "ATX / EPS / PCIe 插头样件"]
@@ -49,14 +50,18 @@ func build() -> void:
 			issues.append("Missing group: " + group)
 			continue
 		var blends := Array(DirAccess.get_files_at(directory)).filter(func(f): return f.ends_with(".blend"))
-		if blends.size() != 1:
-			issues.append("Expected one editable Blender scene: " + directory)
-			continue
+		var default_blend := "post-bench.blend" if group == "hands" else ""
+		if blends.size() == 1:
+			default_blend = blends[0]
 		var rows: Array = read_data(directory + "manifest.json").get("assets", [])
 		if rows.is_empty():
 			issues.append("Empty group: " + group)
 		for asset in rows:
-			add_asset(asset.id, asset.name, group, directory + asset.file, directory + blends[0], asset.use, asset.basis)
+			var source: String = asset.get("blend", default_blend)
+			if source.is_empty():
+				issues.append("Missing Blender source for " + str(asset.id))
+				continue
+			add_asset(asset.id, asset.name, group, directory + asset.file, directory + source, asset.use, asset.basis)
 	if not issues.is_empty():
 		for issue in issues:
 			printerr(issue)
@@ -114,6 +119,8 @@ func add_asset(id: String, title: String, group: String, glb: String, blend: Str
 		if root == null:
 			issues.append("Empty GLB: " + id)
 			return
+		if id.begins_with("service-glove-"):
+			GloveBake.apply_glove_colors(root)
 		var packed := PackedScene.new()
 		err = packed.pack(root)
 		if err == OK:

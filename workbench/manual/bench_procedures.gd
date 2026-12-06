@@ -15,7 +15,7 @@ const STATIONS := {
 	2: [[[&"gpu", [&"open_front_bay"], "338 mm 长卡对准无冷排风道，355 mm 限长留出 17 mm。侧向供电余量留到试合玻璃时实测。"]]],
 	3: [[
 		[&"esd_mat", [&"clear_table"], "工作垫已铺平，灯光照到主板区，右侧留给平放的机箱。"],
-		[&"tool_roll", [&"tool_rest"], "长柄十字和 M.2 小批头已展开，旁边备好扎带和说明书。"],
+		[&"tool_roll", [&"tool_rest"], "电动螺丝刀已放在工具位，M.2 小批头、扎带和说明书也已备好。"],
 		[&"screw_tray", [&"accessory_station"], "分格盘已就位，机箱螺丝、M.2 紧固件和散热扣具各占一格。"],
 	]],
 	4: [
@@ -155,6 +155,8 @@ const POSITIONS := {
 	&"clear_table": "工作灯下的平稳桌面", &"tool_rest": "批头与工具展开位",
 	&"accessory_station": "附件与包装收纳区", &"switch_o": "O 档 · 断开", &"switch_i": "I 档 · 接通",
 	&"unplugged_cord": "桌边挂钩 · 拔下交流线", &"peripheral_rest": "桌边外设线托",
+	&"unplug_power_sw": "从 JFP1 拔开 POWER SW",
+	&"unplug_gpu_dp": "从显卡 DP 输出拔下显示线", &"unplug_monitor_dp": "断开显示器输入",
 	&"esd_ground": "防静电工位接地点", &"padded_rack": "玻璃专用软垫托架",
 	&"panel_rack": "金属侧板架", &"tray_face_up": "机箱平放位 · 托盘朝上", &"hard_ledge": "裸露硬台沿",
 	&"back_channel": "托盘背面理线槽", &"upper_grommet": "托盘左上 EPS 穿线孔", &"fan_path": "风扇叶轮通道",
@@ -175,10 +177,29 @@ const POSITIONS := {
 var _placements: Dictionary = {}
 
 
-func options(step: int) -> Dictionary:
+func _available_rows(step: int, free_assembly: bool) -> Array:
+	if free_assembly and step == 45 and complete(45):
+		return [[FrontIOWiring.POWER_SOURCE, [&"unplug_power_sw"], "已从 JFP1 拔开 POWER SW。"]]
+	if free_assembly and step == 52:
+		var rows: Array = STATIONS[52][0].duplicate()
+		if has_placement(52, &"video_cable", &"gpu_dp"):
+			rows.append([&"video_cable", [&"unplug_gpu_dp"], "显示线已从显卡 DP 输出拔下。"])
+		if placed_target(52, &"monitor") != &"":
+			rows.append([&"monitor", [&"unplug_monitor_dp"], "显示器输入已断开。"])
+		rows.append([&"monitor", [&"monitor_hdmi_input"], "显示器已切到 HDMI，当前 DP 线没有向该输入送出信号。"])
+		if has_placement(52, &"psu_switch", &"switch_i"):
+			rows.append([&"psu_switch", [&"switch_o"], "电源已拨至 O，交流供电已切断。"])
+		elif has_placement(52, &"ac_cord", &"psu_ac"):
+			rows.append_array(STATIONS[52][1])
+			rows.append([&"ac_cord", [&"unplugged_cord"], "交流电源线已从电源入口拔下。"])
+		return rows
+	return _active_phase(step)
+
+
+func options(step: int, free_assembly := false) -> Dictionary:
 	var sources: Array = []
 	var targets: Array = []
-	var phase := _active_phase(step)
+	var phase := _available_rows(step, free_assembly)
 	if not phase.is_empty():
 		for row: Array in phase:
 			if _placed(step, row):
@@ -189,14 +210,16 @@ func options(step: int) -> Dictionary:
 		if step == 32:
 			_add_option(sources, &"foreign_modular")
 		for id: StringName in OTHER_TARGETS.get(step, []):
+			if free_assembly and ((step == 52 and id in [&"switch_o", &"monitor_hdmi_input"]) or (step == 45 and complete(45))):
+				continue
 			_add_option(targets, id)
 	return {"sources": sources, "targets": targets}
 
 
-func perform(step: int, source: StringName, target: StringName) -> String:
+func perform(step: int, source: StringName, target: StringName, free_assembly := false) -> String:
 	if not Manual.OBJECTS.has(source) or (not Manual.OBJECTS.has(target) and not POSITIONS.has(target)):
 		return "未找到选中的物件或位置。请从本工位重新选择。"
-	var phase := _active_phase(step)
+	var phase := _available_rows(step, free_assembly)
 	if phase.is_empty():
 		return "这项实训已经完成。" if complete(step) else "这一步需要操作工作台上的实物。"
 	for row: Array in phase:
@@ -211,15 +234,26 @@ func perform(step: int, source: StringName, target: StringName) -> String:
 			for used: Array in _placements.get(step, {}).values():
 				if target in used:
 					return "%s 已被另一根线占用。请找同规格的空座。" % _label(target)
-		if not _placements.has(step):
-			_placements[step] = {}
-		if not _placements[step].has(source):
-			_placements[step][source] = []
-		_placements[step][source].append(target)
+		if free_assembly and step in [45, 52] and target in [&"unplug_power_sw", &"switch_o", &"unplugged_cord", &"unplug_gpu_dp", &"unplug_monitor_dp"]:
+			remove_placement(step, source, placed_target(step, source))
+			return row[2]
+		if step == 52 and source == &"monitor":
+			remove_placement(step, source, placed_target(step, source))
+		_record_placement(step, source, target)
+		if step in [4, 54]:
+			match target:
+				&"switch_o": remove_placement(52, &"psu_switch", &"switch_i")
+				&"unplugged_cord":
+					remove_placement(52, &"ac_cord", &"psu_ac")
+					remove_placement(52, &"psu_switch", &"switch_i")
+				&"peripheral_rest":
+					remove_placement(52, &"video_cable", &"gpu_dp")
+					remove_placement(52, &"keyboard", &"rear_usb")
+				&"psu_ac", &"switch_i": _record_placement(52, source, target)
 		if step == 53 and target == &"uefi_fans":
 			return "%s 前上、前下风扇的测速信号分别来自 %s 和 %s。" % [row[2], _label(placed_target(48, &"fan_front_top")), _label(placed_target(48, &"fan_front_bottom"))]
 		return row[2] % _label(target) if "%s" in row[2] else row[2]
-	return _mismatch(step, source, target)
+	return _mismatch(step, source, target, phase)
 
 
 func complete(step: int) -> bool:
@@ -232,6 +266,23 @@ func reset() -> void:
 
 func has_placement(step: int, source: StringName, target: StringName) -> bool:
 	return target in _placements.get(step, {}).get(source, [])
+
+
+func _record_placement(step: int, source: StringName, target: StringName) -> void:
+	if not _placements.has(step):
+		_placements[step] = {}
+	if not _placements[step].has(source):
+		_placements[step][source] = []
+	if not has_placement(step, source, target):
+		_placements[step][source].append(target)
+
+
+func remove_placement(step: int, source: StringName, target: StringName) -> void:
+	if has_placement(step, source, target):
+		var targets: Array = _placements[step][source]
+		targets.erase(target)
+		if targets.is_empty():
+			_placements[step].erase(source)
 
 
 func placed_target(step: int, source: StringName) -> StringName:
@@ -309,7 +360,7 @@ func _connection_issue(step: int, target: StringName) -> String:
 	return ""
 
 
-func _mismatch(step: int, source: StringName, target: StringName) -> String:
+func _mismatch(step: int, source: StringName, target: StringName, phase: Array) -> String:
 	if step == 32 and source == &"foreign_modular":
 		return "这根线来自另一型号电源，模组端的针脚定义可能不同。请取 A850G 随附的原配线。"
 	match target:
@@ -322,7 +373,6 @@ func _mismatch(step: int, source: StringName, target: StringName) -> String:
 		&"monitor_hdmi_input": return "显示线使用 DisplayPort，选 HDMI 会等待另一组输入信号。"
 		&"uefi_expo": return "本轮先读取默认内存设置并完成硬件识别。启用 EXPO 会改变内存参数。"
 		&"install_usb": return "这是启动介质本身。安装目标请按工单核准空白 Samsung 990 PRO 2 TB。"
-	var phase := _active_phase(step)
 	var pending: Array = []
 	for row: Array in phase:
 		if _placed(step, row):

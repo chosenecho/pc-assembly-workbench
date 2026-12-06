@@ -2,10 +2,13 @@ extends Node3D
 
 const Profiles := preload("res://assembly/precision_profiles.gd")
 const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
+const DriverVisual := preload("res://assembly/mounts/electric_driver_visual.gd")
 
 const DRIVER_TIP_OFFSET := Vector3(0.0, 0.0, -0.105)
-const DRIVER_HOME := Vector3(-0.52, 0.8824, -0.342)
-const DRIVER_REST_AREA := Rect2(Vector2(-0.775, -0.371), Vector2(0.55, 0.039))
+const DRIVER_HOME := Vector3(-0.52, 0.8802, -0.342) # Tabletop at 0.870, housing extends 10.18 mm below the grip.
+const DRIVER_TAIL := 0.054
+const DRIVER_HALF_WIDTH := 0.0123
+const DRIVER_REST_AREA := Rect2(Vector2(-0.775, -0.371), Vector2(0.55, 0.049))
 const DRIVER_PICK_RADIUS := 0.030
 const SCREW_PICK_RADIUS := 0.011
 const SEAT_RADIUS := 0.0024
@@ -19,9 +22,15 @@ const DRIVE_ABOVE := 0.0016
 const BOARD_PITCH := 0.0254 / 32.0 # Catalog #6-32, 0.79375 mm per turn.
 const BOARD_TRAVEL := BoardScrew.SEATED_LIFT.y
 const BOARD_HEAD_HEIGHT := 0.00166
-const MAX_HAND_STEP := 0.012
 const MOUNT_PITCH := 0.0008 # Simulation values for mount profiles with no verified thread geometry.
 const MOUNT_TRAVEL := 0.0024
+const PRESS_SECONDS := 0.14
+const START_SECONDS := 0.04
+const RELEASE_SECONDS := 0.06
+const LIGHT_RELEASE_SECONDS := 0.15
+const MOTOR_RADIANS_PER_SECOND := TAU * 3.5
+const SLOWDOWN_ANGLE := PI
+const END_TOLERANCE := 0.0000001
 
 
 class Fastener:
@@ -45,49 +54,65 @@ class Fastener:
 		return anchor.to_global(point) + outward() * (travel - depth)
 
 	func complete() -> bool:
-		return is_equal_approx(depth, travel)
+		return depth == travel
 
-	func update_head() -> void:
+	func head_pose() -> Transform3D:
 		var basis := anchor.global_basis.orthonormalized() * Basis(Quaternion(Vector3.UP, axis))
-		var contact := contact_point()
+		var point_on_head := contact_point()
 		var roll := rest_roll - TAU * depth / pitch
 		if screw != null:
-			contact -= outward() * BOARD_HEAD_HEIGHT
+			point_on_head -= outward() * BOARD_HEAD_HEIGHT
+		return Transform3D(basis.rotated(outward(), roll), point_on_head)
+
+	func update_head() -> void:
+		if screw != null:
 			screw.state = BoardScrew.State.FASTENED if complete() else BoardScrew.State.SEATED
-		head.global_transform = Transform3D(basis.rotated(outward(), roll), contact)
+		head.global_transform = head_pose()
 
 
 var session: Node3D
 var workbench: Node3D
-var driver: Node3D
+var driver: DriverVisual
+var driver_volumes: Array
+var _board_screw_volumes: Array
 var cooler_ears: Node3D
 var driver_hand := -1
 var driver_rest: Transform3D
+var driver_reverse := false
+var driver_running := false
+var driver_stop_reason: StringName = &""
 var held_screws: Dictionary[int, BoardScrew] = {}
 var board_fasteners: Dictionary[int, Fastener] = {}
 var mount_fasteners: Dictionary[StringName, Array] = {}
 var contact: Fastener
-var previous_drive_pose: Transform3D
-var alternate_notice := false
+var _must_release := false
+var _press_elapsed := 0.0
+var _press_amount := 0.0
+var _light_amount := 0.0
+var _spindle_roll := 0.0
+var _motor_speed := 0.0
 
 
 func setup(hand_session: Node3D, bench: Node3D) -> void:
 	session = hand_session
 	workbench = bench
-	driver = Node3D.new()
+	# The baked model's origin is the grip center and its -Z point meets DRIVER_TIP_OFFSET.
+	driver = DriverVisual.new()
 	driver.name = "PrecisionDriver"
 	add_child(driver)
-	var handle := _cylinder(driver, 0.012, 0.066, Color("225369"))
-	handle.rotation.x = PI * 0.5
-	for z in [-0.024, 0.018]:
-		var ring := _cylinder(driver, 0.0124, 0.003, Color("e3ad61"))
-		ring.rotation.x = PI * 0.5
-		ring.position.z = z
-	var shaft := _cylinder(driver, 0.0021, 0.064, Color("8c9ba8"))
-	shaft.rotation.x = PI * 0.5
-	shaft.position.z = -0.065
-	for size: Vector3 in [Vector3(0.0018, 0.0007, 0.008), Vector3(0.0007, 0.0018, 0.008)]:
-		_box(driver, size, Vector3(0, 0, DRIVER_TIP_OFFSET.z + 0.004), Color("55626c"))
+	driver.setup()
+	var collision = session.collision
+	driver_volumes = [
+		collision.box(AABB(Vector3(-0.0111, -0.01018, -0.024), Vector3(0.0222, 0.0201, 0.0779))),
+		collision.cylinder(-0.029, 0.014, 0.0050),
+		collision.cylinder(-0.065, 0.058, 0.00285),
+		collision.cylinder(-0.0993, 0.0108, 0.00245),
+	]
+	collision.register(driver, driver_volumes)
+	_board_screw_volumes = [
+		collision.box(AABB(Vector3(-BoardScrew.HEAD_RADIUS, 0, -BoardScrew.HEAD_RADIUS), Vector3(0.0064, 0.00165, 0.0064))),
+		collision.box(AABB(Vector3(-0.0013, -BoardScrew.SHANK_LENGTH, -0.0013), Vector3(0.0026, BoardScrew.SHANK_LENGTH, 0.0026))),
+	]
 	_register_workbench_mounts()
 	reset()
 
@@ -96,7 +121,12 @@ func reset() -> void:
 	for index: int in held_screws.keys():
 		cancel_hand(index)
 	driver_hand = -1
-	_clear_contact()
+	_reset_trigger()
+	driver_reverse = false
+	_press_amount = 0.0
+	_light_amount = 0.0
+	_spindle_roll = 0.0
+	_show_driver()
 	board_fasteners.clear()
 	driver_rest = workbench.global_transform * Transform3D(Basis(Vector3.UP, -PI * 0.5), DRIVER_HOME)
 	driver.global_transform = driver_rest
@@ -104,16 +134,6 @@ func reset() -> void:
 		for entry: Fastener in points:
 			entry.depth = 0.0
 	_sync_mounts()
-
-
-## Desktop and XR both pick physical screws from the same tray.
-func return_classic_inventory_to_tray() -> void:
-	var stacks: Dictionary = workbench.screw_inventory
-	for stack: Array in stacks.values():
-		for screw: BoardScrew in stack:
-			screw.reset_to_tray()
-	stacks.clear()
-	workbench.selected_screw_type = ""
 
 
 func occupied(index: int) -> bool:
@@ -124,28 +144,41 @@ func occupied(index: int) -> bool:
 ## nearest the bit and the shaft crosses the row of knuckles, on either hand.
 func driver_visual_hand(hand: Dictionary, index: int) -> Dictionary:
 	var shown := hand.duplicate()
-	# On the mat there is no room for a fist below the handle. Take it from
-	# above with two fingertips and close the rest of the hand as it lifts.
-	if not is_instance_valid(workbench.precision_xr) and driver.global_position.distance_to(driver_rest.origin) < 0.041 and absf(driver.global_basis.z.y) < 0.20:
-		var along := driver.global_basis.z.slide(Vector3.UP).normalized()
-		# The two pinch pads span local X, across the diameter of the handle.
-		var thumb_axis := Vector3.UP.cross(along) * (1.0 if index == 1 else -1.0)
-		shown.pose = Transform3D(Basis(thumb_axis, Vector3.UP, thumb_axis.cross(Vector3.UP)), driver.global_position)
-		shown.grip_style = &"precision_pinch"
-		shown.grip_thickness = 0.024
-		return shown
 	var knuckles := driver.global_basis.z * (1.0 if index == 1 else -1.0)
 	var dorsal := driver.global_basis.y
-	shown.pose = Transform3D(Basis(knuckles, dorsal, knuckles.cross(dorsal)), driver.global_position)
+	var frame := Basis(knuckles, dorsal, knuckles.cross(dorsal))
 	shown.grip_style = &"driver_handle"
-	return shown
+	var anchor := driver.global_position
+	var wrap := 1.0
+	if not is_instance_valid(workbench.precision_xr):
+		# Start with two pads above the mat. The wrap follows handle clearance,
+		# including the reverse motion when the handle is set down.
+		var from_rest := driver.global_position - driver_rest.origin
+		wrap = maxf(smoothstep(0.028, 0.108, from_rest.y), smoothstep(0.024, 0.090, from_rest.slide(Vector3.UP).length()))
+		wrap = maxf(wrap, smoothstep(0.18, 0.46, absf(knuckles.y)))
+		if is_instance_valid(workbench.precision_desktop):
+			var progress: float = workbench.precision_desktop.driver_wrap_override()
+			if progress >= 0.0:
+				wrap = progress
+		if wrap < 1.0:
+			var above := Vector3.UP.slide(knuckles).normalized()
+			var across := above.cross(knuckles)
+			var turn := smoothstep(0.12, 0.70, wrap)
+			frame = Basis(across, above, across.cross(above)).slerp(frame, turn)
+			anchor -= driver.global_basis.z * 0.023 * (1.0 - turn)
+	shown.driver_wrap = wrap
+	shown.pose = Transform3D(frame, anchor)
+	return driver.fit_hand(shown, index, wrap, _press_amount)
 
 
 func cancel_hand(index: int) -> void:
 	if driver_hand == index:
 		driver_hand = -1
 		driver.global_transform = driver_rest
-		_clear_contact()
+		_reset_trigger()
+		_press_amount = 0.0
+		_light_amount = 0.0
+		_show_driver()
 	if held_screws.has(index):
 		held_screws[index].reset_to_tray()
 		held_screws.erase(index)
@@ -154,13 +187,13 @@ func cancel_hand(index: int) -> void:
 func tick(delta: float) -> void:
 	_sync_mounts()
 	if workbench.powered:
-		_clear_contact()
+		suspend_driver()
 		return
 	for index: int in session.hands.size():
 		var hand: Dictionary = session.hands[index]
 		if hand.frozen:
 			if driver_hand == index:
-				_clear_contact() # Reacquire the screw at the first reliable angle.
+				suspend_driver()
 			continue
 		if not hand.get("active", false):
 			cancel_hand(index)
@@ -168,37 +201,62 @@ func tick(delta: float) -> void:
 		var pose: Transform3D = hand.pose
 		if held_screws.has(index):
 			var screw := held_screws[index]
-			screw.global_transform = Transform3D(Basis(pose.basis.x, pose.basis.z, -pose.basis.y), pose.origin)
+			var wanted := Transform3D(Basis(pose.basis.x, pose.basis.z, -pose.basis.y), pose.origin)
+			# The shaft is narrower than the board's 3.7 mm through-hole.
+			screw.global_transform = session.collision.move_volume(screw, wanted, _board_screw_volumes)
 			if not hand.pinch:
 				held_screws.erase(index)
 				_release_board_screw(screw, index)
 		elif driver_hand == index:
 			if hand.grip:
-				driver.global_transform = pose
-				_update_driver(index, pose, hand.press, delta)
+				var receivers: Array = []
+				var target := _contact_at(pose)
+				if target != null:
+					receivers.append(target.head)
+				driver.global_transform = session.collision.move_volume(driver, pose, driver_volumes, receivers)
+				_update_driver(index, driver.global_transform, hand, delta, target != null and not driver.global_transform.is_equal_approx(pose))
 			else:
-				_drop_driver(pose)
+				_drop_driver(driver.global_transform)
 		elif not session.hand_busy(index):
 			if hand.just_grip and driver_hand < 0 and pose.origin.distance_to(driver.global_position) < DRIVER_PICK_RADIUS:
 				driver_hand = index
-				driver.global_transform = pose
-				_clear_contact()
+				driver.global_transform = session.collision.move_volume(driver, pose, driver_volumes)
+				_reset_trigger()
+				_must_release = hand.press
+				driver_reverse = false
+				_show_driver()
 				session.feedback.emit(index, 0.16)
-				session.say("握住驱动器，把批头对准螺丝槽，轻按并转动手腕。")
+				session.say("已拿起电动螺丝刀。把批头对准螺丝槽，再按住开关。")
 			elif hand.just_pinch:
 				_pick_board_screw(index, pose.origin)
 
 
-func _drop_driver(pose: Transform3D) -> void:
+func can_stow_driver(pose: Transform3D) -> bool:
 	var local_pose := workbench.global_transform.affine_inverse() * pose
 	var point := local_pose.origin
+	if absf(point.y - DRIVER_HOME.y) > 0.035 or absf(local_pose.basis.z.y) > 0.34:
+		return false
 	var along := (-local_pose.basis.z).slide(Vector3.UP).normalized()
-	if absf(point.y - DRIVER_HOME.y) <= 0.035 and absf(local_pose.basis.z.y) <= 0.34:
-		var back := point - along * 0.046
-		var tip := point + along * 0.109
-		if DRIVER_REST_AREA.has_point(Vector2(back.x, back.z)) and DRIVER_REST_AREA.has_point(Vector2(tip.x, tip.z)):
-			point.y = DRIVER_HOME.y
-			driver_rest = workbench.global_transform * Transform3D(Basis.looking_at(along, Vector3.UP), point)
+	var across := along.cross(Vector3.UP) * DRIVER_HALF_WIDTH
+	var back := point - along * DRIVER_TAIL
+	var tip := point + along * -DRIVER_TIP_OFFSET.z
+	for edge in [back + across, back - across, tip]:
+		if not DRIVER_REST_AREA.has_point(Vector2(edge.x, edge.z)):
+			return false
+	return true
+
+
+func driver_rocker_position() -> Vector3:
+	return driver.rocker_position()
+
+
+func _drop_driver(pose: Transform3D) -> void:
+	if can_stow_driver(pose):
+		var local_pose := workbench.global_transform.affine_inverse() * pose
+		var point := local_pose.origin
+		point.y = DRIVER_HOME.y
+		var along := (-local_pose.basis.z).slide(Vector3.UP).normalized()
+		driver_rest = workbench.global_transform * Transform3D(Basis.looking_at(along, Vector3.UP), point)
 	cancel_hand(driver_hand)
 
 
@@ -212,7 +270,7 @@ func _pick_board_screw(index: int, finger: Vector3) -> void:
 		var seated_index := -1
 		if screw.state == BoardScrew.State.SEATED:
 			for candidate: int in workbench.occupied_screw_holes:
-				if workbench.occupied_screw_holes[candidate] == screw and is_zero_approx(_board_entry(candidate, screw).depth):
+				if workbench.occupied_screw_holes[candidate] == screw and _board_entry(candidate, screw).depth == 0.0:
 					seated_index = candidate
 					break
 		if screw.state != BoardScrew.State.TRAY and seated_index < 0:
@@ -226,14 +284,17 @@ func _pick_board_screw(index: int, finger: Vector3) -> void:
 		return
 	if hole_index >= 0:
 		if contact == board_fasteners[hole_index]:
-			_clear_contact()
+			suspend_driver()
 		board_fasteners.erase(hole_index)
 		workbench.occupied_screw_holes.erase(hole_index)
+		var seated_pose := closest.global_transform
 		closest.reset_to_tray()
+		closest.global_transform = seated_pose
 		workbench.refresh_parts()
 	held_screws[index] = closest
 	var pose: Transform3D = session.hands[index].pose
-	closest.global_transform = Transform3D(Basis(pose.basis.x, pose.basis.z, -pose.basis.y), finger)
+	var wanted := Transform3D(Basis(pose.basis.x, pose.basis.z, -pose.basis.y), finger)
+	closest.global_transform = session.collision.move_volume(closest, wanted, _board_screw_volumes)
 	session.feedback.emit(index, 0.12)
 	session.say("已捏起主板螺丝 #%02d。将螺杆朝下，贴近空孔上方再松手。" % closest.serial)
 
@@ -245,7 +306,7 @@ func _release_board_screw(screw: BoardScrew, index: int) -> void:
 		for hole_index: int in workbench.screw_targets.size():
 			if workbench.occupied_screw_holes.has(hole_index):
 				continue
-			var hole: Area3D = workbench.screw_targets[hole_index]
+			var hole: Node3D = workbench.screw_targets[hole_index]
 			var outward := hole.global_basis.y.normalized()
 			var screw_axis := screw.global_basis.y.normalized()
 			var offset := screw.global_position - hole.global_position
@@ -261,11 +322,12 @@ func _release_board_screw(screw: BoardScrew, index: int) -> void:
 		screw.reset_to_tray()
 		session.say("螺丝已回托盘。松手前将螺杆竖直对准空孔上方。")
 		return
-	var hole: Area3D = workbench.screw_targets[best]
+	var hole: Node3D = workbench.screw_targets[best]
 	var grip_x := screw.global_basis.x
 	screw.seat(screw.session_parent.to_local(hole.global_position))
 	workbench.occupied_screw_holes[best] = screw
 	var entry := _board_entry(best, screw)
+	entry.depth = 0.0
 	entry.rest_roll = Profiles.screw_turn(hole.global_basis.x, grip_x, entry.outward())
 	entry.update_head()
 	workbench.refresh_parts()
@@ -294,75 +356,160 @@ func _board_entry(index: int, screw: BoardScrew) -> Fastener:
 	return entry
 
 
-func _clear_contact() -> void:
+func _reset_trigger() -> void:
 	contact = null
-	alternate_notice = false
+	driver_running = false
+	driver_stop_reason = &""
+	_must_release = false
+	_press_elapsed = 0.0
+	_motor_speed = 0.0
 
 
-func _update_driver(index: int, pose: Transform3D, press: bool, delta: float) -> void:
-	if not press:
-		_clear_contact()
+func suspend_driver() -> void:
+	if driver_hand < 0:
 		return
-	var target := _contact_at(pose)
-	if target == null:
-		_clear_contact()
+	_stop_driver(&"interrupted")
+	_press_amount = 0.0
+	_light_amount = 0.0
+	_show_driver()
+
+
+func _stop_driver(reason: StringName) -> void:
+	contact = null
+	driver_running = false
+	driver_stop_reason = reason
+	_must_release = true
+	_motor_speed = 0.0
+
+
+func _show_driver() -> void:
+	driver.update_visual(_press_amount, _light_amount, _spindle_roll, driver_reverse, driver_running, _motor_speed)
+
+
+func _set_direction(index: int, reverse: bool) -> void:
+	if driver_reverse == reverse:
 		return
-	if target != contact:
-		contact = target
-		alternate_notice = false
-		previous_drive_pose = pose
-		session.feedback.emit(index, 0.12)
+	driver_reverse = reverse
+	driver.direction_changed()
+	session.feedback.emit(index, 0.10)
+
+
+func _update_driver(index: int, pose: Transform3D, hand: Dictionary, delta: float, obstructed: bool) -> void:
+	if not hand.driver_enabled:
+		suspend_driver()
 		return
-	var previous := previous_drive_pose
-	previous_drive_pose = pose
-	var angle := Profiles.screw_turn(previous.basis.x, pose.basis.x, target.outward())
-	var angle_limit := minf(deg_to_rad(42.0), maxf(deg_to_rad(8.0), delta * deg_to_rad(1800.0)))
-	if previous.origin.distance_to(pose.origin) > MAX_HAND_STEP or absf(angle) > angle_limit:
-		_clear_contact()
+	if not hand.press:
+		_reset_trigger()
+		if hand.driver_toggle:
+			_set_direction(index, not driver_reverse)
+		_press_amount = move_toward(_press_amount, 0.0, delta / RELEASE_SECONDS)
+		_light_amount = move_toward(_light_amount, 0.0, delta / LIGHT_RELEASE_SECONDS)
+		_show_driver()
 		return
-	var old_depth := target.depth
-	var desired := clampf(old_depth - angle / TAU * target.pitch, 0.0, target.travel)
-	if desired > old_depth and target.alternate_lead > 0.0:
+	_press_amount = move_toward(_press_amount, 1.0, delta / PRESS_SECONDS)
+	_light_amount = move_toward(_light_amount, 1.0, delta / PRESS_SECONDS)
+	if not _must_release:
+		var candidate := _contact_at(pose)
+		if _press_elapsed == 0.0:
+			var direction: int = hand.driver_direction
+			if direction >= 0:
+				_set_direction(index, direction == 1)
+			contact = candidate
+			if contact != null:
+				# A PH2 bit seats in any of the four equivalent phases.
+				var slot := Profiles.screw_turn(pose.basis.x, contact.head.global_basis.x, contact.outward())
+				var quarter := TAU / 4.0
+				_spindle_roll += wrapf(slot - _spindle_roll, -quarter * 0.5, quarter * 0.5)
+				session.feedback.emit(index, 0.12)
+		if contact == null or candidate != contact:
+			_stop_driver(&"obstructed" if obstructed else &"alignment")
+			session.say("工具被挡住了。松开开关，移开挡在螺槽前的部件。" if obstructed else "批头未咬合。松开开关，对准螺槽后再启动。")
+		else:
+			var motor_delta := minf(delta, maxf(0.0, _press_elapsed + delta - START_SECONDS))
+			_press_elapsed += delta
+			if motor_delta > 0.0:
+				_advance_drive(index, contact, motor_delta)
+	_show_driver()
+
+
+func _advance_drive(index: int, target: Fastener, delta: float) -> void:
+	var before := target.depth
+	var limit := 0.0 if driver_reverse else target.travel
+	if not driver_reverse and target.alternate_lead > 0.0:
 		var partner: Fastener = mount_fasteners[target.part][1 - target.index]
-		var limit := maxf(old_depth, partner.depth + target.alternate_lead)
-		if desired > limit:
-			desired = limit
-			if not alternate_notice:
-				session.say("交替拧紧散热器的两颗螺丝，先转动另一侧。")
-				alternate_notice = true
-	if desired == old_depth:
-		return
-	var was_complete := target.complete()
-	target.depth = desired
-	if target.screw != null and target.screw.tighten_animation:
-		target.screw.tighten_animation.kill()
-		target.screw.tighten_animation = null
-	target.update_head()
-	if target.complete() != was_complete:
-		workbench.refresh_parts()
-		session.feedback.emit(index, 0.45 if target.complete() else 0.2)
-		_report_drive(target)
-	elif floori(old_depth / target.pitch) != floori(desired / target.pitch):
+		limit = clampf(partner.depth + target.alternate_lead, before, target.travel)
+	var remaining := absf(limit - before)
+	var ramp := smoothstep(START_SECONDS, PRESS_SECONDS, _press_elapsed)
+	var slowdown := smoothstep(0.0, SLOWDOWN_ANGLE, remaining * TAU / target.pitch)
+	_motor_speed = ramp * lerpf(0.25, 1.0, slowdown)
+	var advance := _motor_speed * MOTOR_RADIANS_PER_SECOND * delta / TAU * target.pitch
+	var finished := remaining <= advance + END_TOLERANCE
+	target.depth = limit if finished else move_toward(before, limit, advance)
+	var accepted := target.depth - before
+	_spindle_roll = fposmod(_spindle_roll - accepted * TAU / target.pitch, TAU)
+	driver_running = accepted != 0.0
+	if driver_running:
+		_apply_drive(index, target, before)
+	if finished:
+		if not driver_reverse and limit < target.travel:
+			_stop_driver(&"alternate")
+			session.say("散热器需交替拧紧。松开开关，改拧另一侧。")
+			session.feedback.emit(index, 0.18)
+		else:
+			_stop_driver(&"loose" if driver_reverse else &"tight")
+			if accepted == 0.0:
+				session.say("螺丝已旋松到位。" if driver_reverse else "螺丝已拧紧到位。")
+			driver.stop_feedback(not driver_reverse)
+	elif floori(before / target.pitch) != floori(target.depth / target.pitch):
 		session.feedback.emit(index, 0.09)
+
+
+func _apply_drive(index: int, target: Fastener, before: float) -> void:
+	target.update_head()
+	match target.part:
+		&"m2_cover":
+			session.controls.m2_cover.report_drive(index, target)
+		&"stock_screw", &"kit_screw":
+			session.controls.cooler_mount.report_drive(index, target)
+		_:
+			if target.complete() != (before == target.travel):
+				workbench.refresh_parts()
+			if target.complete() or target.depth == 0.0:
+				_report_drive(target)
+				session.feedback.emit(index, 0.45 if target.complete() else 0.24)
 
 
 func _contact_at(pose: Transform3D) -> Fastener:
 	var tip := pose * DRIVER_TIP_OFFSET
 	var tool_outward := pose.basis.z.normalized()
+	var targets: Array[Fastener] = []
 	if workbench.installed.has(&"board"):
 		for index: int in workbench.occupied_screw_holes:
 			var screw: BoardScrew = workbench.occupied_screw_holes[index]
-			if screw.state == BoardScrew.State.SEATED or screw.state == BoardScrew.State.FASTENED:
+			if screw.state in [BoardScrew.State.SEATED, BoardScrew.State.FASTENED]:
 				var target := _board_entry(index, screw)
 				if _touches(target, tip, tool_outward):
-					return target
+					targets.append(target)
 	for id: StringName in mount_fasteners:
 		if not workbench.installed.has(id):
 			continue
 		for target: Fastener in mount_fasteners[id]:
 			if is_instance_valid(target.anchor) and _touches(target, tip, tool_outward):
-				return target
-	return null
+				targets.append(target)
+	var cover: Fastener = session.controls.m2_cover.drive_target(tip, tool_outward)
+	var bracket: Fastener = session.controls.cooler_mount.drive_target(tip, tool_outward)
+	if cover != null:
+		targets.append(cover)
+	if bracket != null:
+		targets.append(bracket)
+	var closest: Fastener
+	var distance := INF
+	for target in targets:
+		var error := tip.distance_squared_to(target.contact_point())
+		if error < distance:
+			distance = error
+			closest = target
+	return closest
 
 
 func _touches(target: Fastener, tip: Vector3, tool_outward: Vector3) -> bool:
@@ -382,7 +529,7 @@ func _report_drive(target: Fastener) -> void:
 	elif target.part == &"board":
 		var count: int = workbench.fastened_screw_count()
 		var total: int = workbench.screw_targets.size()
-		session.say("主板固定完成。抬起 AM5 压杆，继续安装 CPU。" if count == total else "主板螺丝已紧固（%d / %d）。" % [count, total])
+		session.say("主板固定完成。" if count == total else "主板螺丝已紧固（%d / %d）。" % [count, total])
 	else:
 		session.say("%s固定完成。" % label if secured(target.part) else "%s第 %d 颗螺丝已紧固。" % [label, target.index + 1])
 
@@ -402,7 +549,7 @@ func register_mounts(part: StringName, anchor: Node3D, profile: Dictionary) -> v
 			return
 	if mount_fasteners.has(part):
 		if contact != null and contact.part == part:
-			_clear_contact()
+			suspend_driver()
 		for old: Fastener in mount_fasteners[part]:
 			old.head.hide()
 			old.head.queue_free()
@@ -421,20 +568,12 @@ func register_mounts(part: StringName, anchor: Node3D, profile: Dictionary) -> v
 		entry.head.name = "%sFastener%d" % [part, index + 1]
 		add_child(entry.head, true)
 		_cylinder(entry.head, 0.0034, 0.0018, Color("af9b6e")).position.y = -0.00092
+		if part == &"cooler":
+			_cylinder(entry.head, 0.0016, 0.0048, Color("878d90")).position.y = -0.004
 		for size: Vector3 in [Vector3(0.0034, 0.00013, 0.00062), Vector3(0.00062, 0.00013, 0.0034)]:
 			_box(entry.head, size, Vector3.ZERO, Color("2e3339"))
 		entries.append(entry)
 	mount_fasteners[part] = entries
-	_sync_mounts()
-
-
-func apply_classic_mounts(changes: Dictionary[StringName, bool]) -> void:
-	var passed_post: bool = changes.get(&"post", false)
-	for id: StringName in mount_fasteners:
-		if not changes.has(id) and not passed_post:
-			continue
-		for entry: Fastener in mount_fasteners[id]:
-			entry.depth = entry.travel if workbench.installed.has(id) else 0.0
 	_sync_mounts()
 
 
@@ -455,7 +594,7 @@ func mount_clear(part: StringName) -> bool:
 	if not workbench.installed.has(part) or not mount_fasteners.has(part):
 		return false
 	for entry: Fastener in mount_fasteners[part]:
-		if not is_instance_valid(entry.anchor) or not is_zero_approx(entry.depth):
+		if not is_instance_valid(entry.anchor) or entry.depth != 0.0:
 			return false
 	return true
 
@@ -465,7 +604,12 @@ func _sync_mounts() -> void:
 		for entry: Fastener in mount_fasteners[part]:
 			var installed: bool = workbench.installed.has(part) and is_instance_valid(entry.anchor)
 			entry.head.visible = installed
-			if installed:
+			if installed and part == &"gpu" and session.pending_removal and session.part_id == part:
+				# The released bracket screw is set beside the motherboard screw pile
+				# before both hands lift the card through the rear opening.
+				var pile: Node3D = workbench.screw_piles[BoardScrew.DEFINITION_ID]
+				entry.head.global_position = pile.global_position + Vector3(0.025, 0.0018, 0)
+			elif installed:
 				entry.update_head()
 			else:
 				entry.depth = 0.0
@@ -493,14 +637,17 @@ func _register_workbench_mounts() -> void:
 				cooler_ears = Node3D.new()
 				cooler_ears.name = "CoolerTrainingBrackets"
 				add_child(cooler_ears)
-				var ear_x := size.x * 0.5 + 0.014
-				var ear_y := -size.y * 0.5 + 0.017
+				# Both training heads extend toward rear I/O. Their separation follows
+				# the spring screws below the mounted fan, clear of the GPU insertion lane.
+				var ear_z := -size.z * 0.5 - 0.016
+				var bracket_metal := Color("878d90")
 				for side: float in [-1.0, 1.0]:
-					points.append(Vector3(side * ear_x, ear_y, 0.0))
-					_box(cooler_ears, Vector3(0.024, 0.003, 0.020), Vector3(side * (ear_x - 0.007), ear_y - 0.0033, 0.0), Color("878d90"))
+					var ear_x := side * 0.036
+					points.append(Vector3(ear_x, 0.005, ear_z))
+					_box(cooler_ears, Vector3(0.011, 0.003, 0.025), Vector3(ear_x, 0.00166, ear_z + 0.010), bracket_metal)
 				profile["alternate_lead"] = MOUNT_PITCH
 			&"gpu":
-				points.append(Vector3(-size.x * 0.5 + 0.005, 0.0547, 0.0))
+				points.append(Vector3.LEFT * size.x * 0.5 + preload("res://workbench/north_chassis.gd").GPU_SCREW_OFFSET)
 			&"psu":
 				var plate := preload("res://assembly/precision_kit.gd")
 				var head_x: float = -size.x * 0.5 - plate.PSU_PLATE_THICKNESS - 0.00184
@@ -510,7 +657,7 @@ func _register_workbench_mounts() -> void:
 			&"fan":
 				for y: float in [-0.052, 0.052]:
 					for z: float in [-0.052, 0.052]:
-						points.append(Vector3(0.131 - mount.x, y, z))
+						points.append(Vector3(0.127 - mount.x, y, z))
 				profile["axis"] = Vector3.LEFT
 		profile["points"] = points
 		register_mounts(id, anchor, profile)

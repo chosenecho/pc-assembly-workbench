@@ -1,12 +1,8 @@
 extends Node3D
 
 const Fasteners := preload("res://assembly/mounts/precision_fasteners.gd")
-const Profiles := preload("res://assembly/precision_profiles.gd")
+const Collision := preload("res://assembly/precision_collision.gd")
 
-# Training dimensions in metres. The stock model's decorative heads would pass
-# through the 2280 SSD. These captive screw locations and travel are illustrative.
-const SCREW_X := 0.042
-const SCREW_Z := 0.007
 const THREAD_PITCH := 0.0006
 const SCREW_TRAVEL := 3.0 * THREAD_PITCH
 const TRAY_CENTER := Vector3(-0.23, 0.879, -0.288)
@@ -16,6 +12,9 @@ const TAB_START := Vector3(-0.038, FILM_Y - 0.0005, 0)
 const HOLE_TOLERANCE := 0.0026
 
 enum Location { FACTORY, TRAY, REFITTED }
+enum Blocker { NONE, PARK_COVER, LOOSEN_SCREWS, PEEL_FILM, LOCK_SSD }
+
+const SCREW_ACTION_DEPTH := 0.00001
 
 var cover: Node3D
 var screws: Array[Fasteners.Fastener] = []
@@ -25,15 +24,14 @@ var _session: Node3D
 var _game: Node3D
 var _source: Node3D
 var _installed: Node3D
-var _model_center: Vector3
 var _tray: Node3D
 var _label: Label3D
 var _holes: Node3D
 var _liner: MeshInstance3D
 var _flap: MeshInstance3D
+var _carry_volumes: Array[Collision.Volume] = []
 var _tray_reversed := false
 var _location := Location.FACTORY
-var _enabled := false
 var _grip_hand := -1
 var _offset := Transform3D.IDENTITY
 var _lifted := false
@@ -41,9 +39,6 @@ var _entered := false
 var _peel_hand := -1
 var _peel_start := Vector3.ZERO
 var _tab_lifted := false
-var _driver_hand := -1
-var _engaged: Fasteners.Fastener
-var _previous := Transform3D.IDENTITY
 
 
 func setup(session: Node3D, game: Node3D) -> void:
@@ -51,44 +46,44 @@ func setup(session: Node3D, game: Node3D) -> void:
 	_game = game
 	_source = game.source_nodes[&"board"].model.get_node("PrimaryM2Shield")
 	_installed = game.slot_nodes[&"board"].model.get_node("PrimaryM2Shield")
-	_model_center = (_source.get_child(0) as Node3D).position
 	cover = Node3D.new()
 	cover.name = "M2CaptiveCover"
 	add_child(cover)
-	var shell := _source.duplicate() as Node3D
+	var shell := _source.duplicate() as MeshInstance3D
 	cover.add_child(shell)
-	shell.position = -_model_center
+	shell.transform = Transform3D.IDENTITY
 	shell.show()
+	_source.hide()
+	_installed.hide()
 	_holes = Node3D.new()
 	_holes.name = "M2CoverMountingHoles"
 	add_child(_holes)
-	for child in shell.get_children():
-		if child is MeshInstance3D and child.mesh is CylinderMesh:
-			_build_screw(child, signf(child.position.x - _model_center.x))
-	game.add_box(cover, Vector3(0, -0.00285, 0), Vector3(FILM_LENGTH, 0.001, 0.018), Color("9aafb5"))
+	for screw_name in ["CoverScrew1", "CoverScrew2"]:
+		_build_screw(shell.get_node(screw_name), cover)
+	var pad: MeshInstance3D = game.add_box(cover, Vector3(0, -0.00285, 0), Vector3(FILM_LENGTH, 0.001, 0.018), Color("9aafb5"))
+	# Keep the chamfered ends clear of nearby clips and model the pad separately.
+	_carry_volumes.append(Collision.Volume.new(shell.mesh.create_convex_shape(), shell.transform, shell.get_aabb().size.length() * 0.5))
+	_carry_volumes.append(session.collision.box(pad.transform * pad.get_aabb()))
 	_liner = game.add_box(cover, Vector3(0, FILM_Y, 0), Vector3(FILM_LENGTH, 0.0002, 0.0185), Color("53b9dd"))
 	_flap = game.add_box(cover, TAB_START, Vector3(0.010, 0.0002, 0.0185), Color("53b9dd"))
 	liner_tab = game.add_box(cover, TAB_START, Vector3(0.009, 0.0006, 0.010), Color("ffc878"))
 	_build_tray()
+	session.collision.register_model(_tray)
+	session.collision.register_model(_holes)
 	reset()
 
 
-func _build_screw(disc: MeshInstance3D, side: float) -> void:
+func _build_screw(head: Node3D, holder: Node3D) -> void:
 	var screw := Fasteners.Fastener.new()
+	screw.part = &"m2_cover"
 	screw.index = screws.size()
 	screw.anchor = cover
 	screw.axis = Vector3.UP
 	screw.pitch = THREAD_PITCH
 	screw.travel = SCREW_TRAVEL
-	var head_height := (disc.mesh as CylinderMesh).height
-	screw.point = Vector3(side * SCREW_X, disc.position.y - _model_center.y + head_height * 0.5, side * SCREW_Z)
-	screw.head = Node3D.new()
-	screw.head.name = "CoverScrew%d" % (screw.index + 1)
-	cover.add_child(screw.head)
-	disc.reparent(screw.head, false)
-	disc.position = Vector3.DOWN * head_height * 0.5
-	for size in [Vector3(0.0023, 0.0001, 0.00045), Vector3(0.00045, 0.0001, 0.0023)]:
-		_game.add_box(screw.head, Vector3.ZERO, size, Color("85969c"))
+	head.reparent(holder, true)
+	screw.point = head.position
+	screw.head = head
 	screws.append(screw)
 	var point := Vector3(screw.point.x, -0.0038, screw.point.z)
 	_game.board_disc(_holes, point, 0.0026, 0.003, Color("979181"), 0.45)
@@ -117,7 +112,7 @@ func _original() -> Node3D:
 
 
 func seat_pose() -> Transform3D:
-	return _original().global_transform.translated_local(_model_center)
+	return _original().global_transform
 
 
 func tray_pose() -> Transform3D:
@@ -139,6 +134,86 @@ func occupied(index: int) -> bool:
 	return index >= 0 and (index == _grip_hand or index == _peel_hand)
 
 
+func is_held(hand := -1) -> bool:
+	return _grip_hand >= 0 and (hand < 0 or hand == _grip_hand)
+
+
+## A cover picked up from its mounting holes must clear them vertically first.
+func needs_lift() -> bool:
+	return is_held() and not _lifted
+
+
+func hand_pose_for(cover_pose: Transform3D) -> Transform3D:
+	return cover_pose * _offset.affine_inverse()
+
+
+## Include blocked targets the player can still point at. Refit can be attempted
+## from the tray, with the actual release checked again against the hand pose.
+func cover_targets() -> Array[Dictionary]:
+	var targets: Array[Dictionary] = []
+	if is_held():
+		targets.append(_target(&"park_m2_cover", tray_pose()))
+		if _location == Location.TRAY:
+			targets.append(_target(&"refit_m2_cover", seat_pose(), _refit_blocker()))
+		return targets
+	if liner_tab.visible:
+		var tab_pose := Transform3D(tray_pose().basis, liner_tab.global_position)
+		var blocker := Blocker.NONE
+		if not removed():
+			blocker = Blocker.PARK_COVER if _screws_released() else Blocker.LOOSEN_SCREWS
+		targets.append(_target(&"peel_m2_film", tab_pose, blocker))
+	if _location == Location.TRAY:
+		targets.append(_target(&"pick_m2_cover_from_tray", cover.global_transform))
+	elif screws.all(func(s: Fasteners.Fastener) -> bool: return s.depth <= SCREW_ACTION_DEPTH):
+		var blocker := Blocker.NONE if _screws_released() else Blocker.LOOSEN_SCREWS
+		targets.append(_target(&"lift_m2_cover", cover.global_transform, blocker))
+	return targets
+
+
+func can_drive() -> bool:
+	return _location != Location.TRAY and not is_held() and not _game.powered and _game.board_accepts_components() and _session.part_id != &"board"
+
+
+func screw_targets() -> Array[Dictionary]:
+	var targets: Array[Dictionary] = []
+	if can_drive():
+		for index in screws.size():
+			targets.append(screw_target(index))
+	return targets
+
+
+func screw_target(index: int) -> Dictionary:
+	var screw := screws[index]
+	var factory := _location == Location.FACTORY
+	var tight := screw.complete()
+	return {
+		"index": index,
+		"pos": screw.contact_point(),
+		"normal": screw.outward(),
+		"ratio": screw.depth / maxf(0.0001, screw.travel),
+		"loosen_by_default": factory or tight,
+		"needs_turn": screw.depth > SCREW_ACTION_DEPTH if factory else not tight,
+		"loose": screw.depth == 0.0,
+		"tight": tight,
+	}
+
+
+func _target(action: StringName, pose: Transform3D, blocker := Blocker.NONE) -> Dictionary:
+	return {"action": action, "pose": pose, "available": blocker == Blocker.NONE, "blocker": blocker}
+
+
+func _refit_blocker() -> Blocker:
+	if not liner_peeled:
+		return Blocker.PEEL_FILM
+	if not _game.ssd_fastened or not _game.installed.has(&"ssd"):
+		return Blocker.LOCK_SSD
+	return Blocker.NONE
+
+
+func _screws_released() -> bool:
+	return screws.all(func(s: Fasteners.Fastener) -> bool: return s.depth == 0.0)
+
+
 func reset() -> void:
 	_location = Location.FACTORY
 	_tray_reversed = false
@@ -148,21 +223,9 @@ func reset() -> void:
 	clear_contacts()
 
 
-## Classic insertion exposes the SSD. Closing its lock also refits the cover.
-func apply_classic_ssd(locked: bool) -> void:
-	_location = Location.REFITTED if locked else Location.TRAY
-	if locked:
-		liner_peeled = true
-	for screw in screws:
-		screw.depth = screw.travel if locked else 0.0
-	clear_contacts()
-
-
 func clear_contacts() -> void:
 	_grip_hand = -1
 	_peel_hand = -1
-	_engaged = null
-	_driver_hand = -1
 	_lifted = false
 	_entered = false
 	_tab_lifted = false
@@ -170,22 +233,13 @@ func clear_contacts() -> void:
 	_sync()
 
 
-func set_mode(enabled: bool) -> void:
-	_enabled = enabled
-	clear_contacts()
-
-
 func _sync() -> void:
-	_source.visible = not _enabled
-	_installed.visible = not _enabled and _game.ssd_fastened
-	visible = _enabled
-	cover.visible = _enabled
-	_holes.visible = _enabled and (_location == Location.TRAY or _lifted)
+	_holes.visible = _location == Location.TRAY or _lifted
 	var original := _original()
 	var board := original.get_parent() as Node3D
 	if _holes.get_parent() != board:
 		_holes.reparent(board, false)
-	_holes.transform = original.transform.translated_local(_model_center)
+	_holes.transform = original.transform
 	var on_board := _location != Location.TRAY and _grip_hand < 0
 	var parent: Node3D = board if on_board else self
 	if cover.get_parent() != parent:
@@ -202,9 +256,7 @@ func _sync() -> void:
 
 
 func tick() -> void:
-	if not _enabled:
-		return
-	if not _game.board_accepts_components() or _game.powered or _game.installed.has(&"cooler") or _session.part_id == &"board":
+	if not _game.board_accepts_components() or _game.powered or _session.part_id == &"board":
 		clear_contacts()
 		return
 	_sync()
@@ -221,7 +273,6 @@ func tick() -> void:
 			_update_peel(index, hand)
 		elif not _session.hand_busy(index) and not _session.tools.occupied(index):
 			_begin(index, hand)
-	_update_driver()
 	_sync()
 
 
@@ -240,8 +291,8 @@ func _begin(index: int, hand: Dictionary) -> void:
 	var p := cover.to_local(pose.origin)
 	if p.distance_to(Vector3(clampf(p.x, -0.037, 0.037), 0, 0)) > 0.015:
 		return
-	if _location != Location.TRAY and not screws.all(func(s: Fasteners.Fastener) -> bool: return is_zero_approx(s.depth)):
-		_report(index, "先用驱动器压住两颗螺钉，分别逆时针旋松三圈。", 0.0)
+	if _location != Location.TRAY and not _screws_released():
+		_report(index, "先将电动螺丝刀对准两颗螺钉，分别反转至停机。", 0.0)
 		return
 	_grip_hand = index
 	_offset = pose.affine_inverse() * cover.global_transform
@@ -253,12 +304,19 @@ func _begin(index: int, hand: Dictionary) -> void:
 func _update_hold(index: int, hand: Dictionary) -> void:
 	var wanted: Transform3D = hand.pose * _offset
 	var seat := seat_pose()
-	var local := seat.affine_inverse() * wanted
+	var inverse := seat.affine_inverse()
+	var local := inverse * wanted
+	if not _lifted and not _clears_mount(local):
+		wanted = seat.translated_local(Vector3.UP * clampf(local.origin.y, 0.0, 0.011))
+	var receivers: Array[Node3D] = []
+	# Once both holes are aligned, allow the cover to rest on their guide collars.
+	if _entered and _aligned_holes(local) and local.origin.y >= -0.002 and local.origin.y <= 0.022:
+		receivers.append(_holes)
+	cover.global_transform = _session.collision.move_volume(cover, wanted, _carry_volumes, receivers)
+	var accepted := cover.global_transform
+	local = inverse * accepted
 	if not _lifted:
-		_lifted = local.origin.y >= 0.012 and Vector2(local.origin.x, local.origin.z).length() <= 0.007 and local.basis.y.y > 0.985
-		if not _lifted:
-			wanted = seat.translated_local(Vector3.UP * clampf(local.origin.y, 0.0, 0.011))
-	cover.global_transform = wanted
+		_lifted = _clears_mount(local)
 	var aligned := _aligned_holes(local)
 	if not aligned or local.origin.y < -0.002 or local.origin.y > 0.022:
 		_entered = false
@@ -266,24 +324,29 @@ func _update_hold(index: int, hand: Dictionary) -> void:
 		_entered = true
 	if hand.grip:
 		return
-	var tray_gap := tray_pose().affine_inverse() * wanted
+	var tray_gap := tray_pose().affine_inverse() * accepted
 	var rests_on_cradle := tray_gap.basis.y.y > 0.952 and absf(tray_gap.basis.x.x) > 0.952
+	var refit_blocker := _refit_blocker()
 	if _lifted and tray_gap.origin.length() < 0.013 and rests_on_cradle:
 		if tray_gap.basis.x.x < 0:
 			_tray_reversed = not _tray_reversed
 		_location = Location.TRAY
 		_report(index, "散热盖已停放。" if liner_peeled else "散热盖已停放。捏住金色膜舌，沿蓝膜长边揭除。", 0.2)
-	elif _location == Location.TRAY and liner_peeled and _game.ssd_fastened and _game.installed.has(&"ssd") and _entered and aligned and absf(local.origin.y) <= 0.002:
+	elif _location == Location.TRAY and refit_blocker == Blocker.NONE and _entered and aligned and absf(local.origin.y) <= 0.002:
 		_location = Location.REFITTED
-		_report(index, "盖板两端已入孔。压住两颗螺钉，分别顺时针拧紧三圈。", 0.24)
+		_report(index, "盖板两端已入孔。对准两颗螺钉，分别正转至停机。", 0.24)
 	else:
 		var hint := "翻面放进 M.2_1 托位，导热垫朝上。"
 		if _location == Location.TRAY:
-			hint = "先揭下导热垫离型膜。" if not liner_peeled else "先锁住固态硬盘，再从孔位正上方放平盖板。"
+			hint = "先揭下导热垫离型膜。" if refit_blocker == Blocker.PEEL_FILM else "先锁住固态硬盘，再从孔位正上方放平盖板。"
 		_report(index, hint, 0.0)
 	_grip_hand = -1
 	_lifted = false
 	_entered = false
+
+
+func _clears_mount(local: Transform3D) -> bool:
+	return local.origin.y >= 0.012 and Vector2(local.origin.x, local.origin.z).length() <= 0.007 and local.basis.y.y > 0.985
 
 
 func _aligned_holes(local: Transform3D) -> bool:
@@ -331,49 +394,20 @@ func _set_film(distance: float, lift: float) -> void:
 		_flap.scale.x = span.length() / 0.010
 
 
-func _update_driver() -> void:
-	var index: int = _session.tools.driver_hand
-	if index < 0 or _location == Location.TRAY or _grip_hand >= 0:
-		_engaged = null
-		return
-	var hand: Dictionary = _session.hands[index]
-	if hand.frozen or not hand.active or not hand.grip or not hand.press:
-		_engaged = null
-		return
-	var pose: Transform3D = hand.pose
-	var tip := pose * Fasteners.DRIVER_TIP_OFFSET
-	var target: Fasteners.Fastener
+func drive_target(tip: Vector3, outward: Vector3) -> Fasteners.Fastener:
+	if not can_drive():
+		return null
 	for screw in screws:
-		if _session.tools._touches(screw, tip, pose.basis.z.normalized()):
-			target = screw
-			break
-	if target == null or target != _engaged or _driver_hand != index:
-		_engaged = target
-		_driver_hand = index
-		_previous = pose
-		return
-	var turn := Profiles.screw_turn(_previous.basis.x, pose.basis.x, target.outward())
-	var step := _previous.origin.distance_to(pose.origin)
-	_previous = pose
-	if step > Fasteners.MAX_HAND_STEP or absf(turn) > deg_to_rad(40.0):
-		_engaged = null
-		return
-	var before := target.depth
-	target.depth = clampf(before - turn / TAU * target.pitch, 0.0, target.travel)
-	# Metres: a normal slow wrist movement can advance less than 10 μm.
-	# Use the same sub-micrometre end tolerance in both directions.
-	if target.travel - target.depth < 0.0000001:
-		target.depth = target.travel
-	elif target.depth < 0.0000001:
-		target.depth = 0.0
-	if before == target.depth:
-		return
+		if _session.tools._touches(screw, tip, outward):
+			return screw
+	return null
+
+
+func report_drive(index: int, target: Fasteners.Fastener) -> void:
 	if target.depth == 0.0:
 		_report(index, "M.2 盖螺钉 %d 已旋松，螺钉留在盖上。" % (target.index + 1), 0.28)
 	elif target.complete():
 		_report(index, "M.2 散热盖已固定。" if replaced() else "M.2 盖螺钉 %d 已拧紧。" % (target.index + 1), 0.32)
-	elif floori(before / target.pitch) != floori(target.depth / target.pitch):
-		_session.feedback.emit(index, 0.09)
 
 
 func _report(index: int, message: String, strength: float) -> void:

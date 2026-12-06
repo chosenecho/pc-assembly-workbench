@@ -7,23 +7,23 @@
       "id": "service-glove-r",
       "blender_xyz_bounds_mm": [
         [
-          -78.91,
-          42.41
+          -77.01,
+          42.13
         ],
         [
-          -32.0,
-          168.37
+          -18.0,
+          167.8
         ],
         [
-          -22.47,
-          15.13
+          -22.89,
+          18.98
         ]
       ],
       "editable_objects": 25,
       "glb_nodes": 41,
-      "triangles": 11900,
-      "embedded_images": 1,
-      "md5": "c9e3062dce43da020ab45f2b86c8a66e",
+      "triangles": 13624,
+      "embedded_images": 0,
+      "md5": "3a64cbc690757f3bc4bdc5ae4664d941",
       "representative_mesh_audit": {
         "verdict": "pass",
         "checked": [
@@ -31,7 +31,7 @@
         ],
         "totals": {
           "objects": 1,
-          "tris": 11900,
+          "tris": 13624,
           "boundary_edges": 0,
           "nonmanifold_edges": 0,
           "degenerate_faces": 0,
@@ -48,29 +48,29 @@
         },
         "reason": ""
       },
-      "roundtrip_bounds_max_error_mm": 0.0046
+      "roundtrip_bounds_max_error_mm": 0.0041
     },
     {
       "id": "service-glove-l",
       "blender_xyz_bounds_mm": [
         [
-          -42.39,
-          78.91
+          -42.13,
+          77.01
         ],
         [
-          -31.99,
-          168.37
+          -18.0,
+          167.8
         ],
         [
-          -22.49,
-          15.13
+          -22.89,
+          18.98
         ]
       ],
       "editable_objects": 25,
       "glb_nodes": 41,
-      "triangles": 11900,
-      "embedded_images": 1,
-      "md5": "e6d806ad650c4a50fb463819a122fab2",
+      "triangles": 13624,
+      "embedded_images": 0,
+      "md5": "d289f9aecde4342312074c220c931897",
       "representative_mesh_audit": {
         "verdict": "pass",
         "checked": [
@@ -78,7 +78,7 @@
         ],
         "totals": {
           "objects": 1,
-          "tris": 11900,
+          "tris": 13624,
           "boundary_edges": 0,
           "nonmanifold_edges": 0,
           "degenerate_faces": 0,
@@ -95,7 +95,7 @@
         },
         "reason": ""
       },
-      "roundtrip_bounds_max_error_mm": 0.0047
+      "roundtrip_bounds_max_error_mm": 0.0041
     },
     {
       "id": "post-monitor-24",

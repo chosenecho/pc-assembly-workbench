@@ -5,23 +5,73 @@ extends Node3D
 ##  - 3D orbit workbench camera (RMB drag orbit, WASD/MMB pan, wheel zoom, 1-4 presets, F focus)
 ##  - Context-aware hover targeting & 3D highlight markers
 ##  - Automatic single/dual-hand choreography for every physical assembly step
-##  - Hold-LMB continuous screwdriver turning (auto tighten/loosen, Shift+LMB reverses)
+##  - Hold LMB to align and run the electric driver; Shift selects the opposite direction
 
+const WorkOrder := preload("res://workbench/work_order.gd")
 const OrbitCamera := preload("res://input/desktop/precision_orbit_camera.gd")
 const Profiles := preload("res://assembly/precision_profiles.gd")
 const Fasteners := preload("res://assembly/mounts/precision_fasteners.gd")
 const CoolerMount := preload("res://assembly/mounts/precision_cooler_mount.gd")
 const M2Cover := preload("res://assembly/mounts/precision_m2_cover.gd")
 const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
+const DimmOperation := preload("res://assembly/mounts/dimm_operation.gd")
 
-const CONTROLS: String = "左键 拿起/安装/批量抓螺丝/按住拧螺丝（Shift+左键单拿或反向） · 右键短按 放下 · G 放回背包螺丝\n右键拖拽 旋转视角 · WASD/中键 平移 · Q/E 旋转 · 滚轮 缩放 · F 聚焦 · 1-4 视角 · Tab 接触点"
+const CONTROLS: String = "左键 拿起/安装/批量抓螺丝 · 按住左键 启动电动螺丝刀 · Shift+左键 单拿或反向 · 右键短按 放下 · G 放回背包螺丝\n右键拖拽 旋转视角 · WASD/中键 平移 · Q/E 转视角 · 方向键 转内存/插头 · 滚轮 缩放 · F 聚焦 · 1-4 视角 · Tab 接触点"
 
 const REST_BASIS := Basis(Vector3.RIGHT, -PI * 0.5)
 const PARK_LEFT := Transform3D(REST_BASIS, Vector3(-1.35, 1.18, 0.52))
 const PARK_RIGHT := Transform3D(REST_BASIS, Vector3(0.95, 1.18, 0.52))
 const MAX_TARGET_MARKERS := 12
+const Glove := preload("res://assembly/hands/glove_visual.gd")
+const REACH_TIME := 0.19
+const WITHDRAW_TIME := 0.20
+const CPU_RELEASE_TIME := 0.11
+# A two-handed lift starts and finishes with both arms reaching in from the sides.
+const PSU_REACH_TIME := 0.39
+const PSU_SUPPORT_DELAY := 0.050
+const PSU_CARRY_HEIGHT := 0.084
+const PSU_RAIL_OVERLAP := 0.035
+
+const DRIVER_NEUTRAL_ROLL := PI * 0.76
+const DRIVER_APPROACH_CLEARANCE := 0.014
+const DRIVER_RETREAT_CLEARANCE := 0.008
+const DRIVER_ALIGN_TIME := 0.16
+const DRIVER_APPROACH_TIME := 0.09
+const DRIVER_RETREAT_TIME := 0.085
 
 enum Btn { NONE = 0, PINCH = 1, GRIP = 2, PRESS = 4 }
+enum DrivePhase { IDLE, ALIGN, APPROACH, WORK, RETREAT }
+
+
+## Draw in viewport pixels so the slot and its label remain legible at bench scale.
+class DimmSlotGuide extends Node2D:
+	const BADGE_SIZE := Vector2(74, 24)
+	var target: Dictionary = {}
+	var hovered := false
+
+	func _draw() -> void:
+		if target.is_empty():
+			return
+		var start: Vector2 = target.slot_start
+		var end: Vector2 = target.slot_end
+		var badge: Rect2 = target.badge
+		var ink := Color("172027")
+		var accent := Color("5fe7ff") if hovered else Color("f5c767")
+		if target.kind == &"blocked":
+			accent = Color("c5c9c9")
+		var foot := (start + end) * 0.5
+		var edge := Vector2(clampf(foot.x, badge.position.x, badge.end.x), badge.get_center().y)
+		draw_line(foot, edge, ink, 3.0, true)
+		draw_line(foot, edge, accent, 1.0, true)
+		draw_line(start, end, ink, 5.0, true)
+		draw_line(start, end, accent, 2.5, true)
+		for point: Vector2 in [start, end]:
+			draw_circle(point, 3.0, ink, true, -1.0, true)
+			draw_circle(point, 2.0, accent, true, -1.0, true)
+		draw_rect(badge, ink)
+		draw_rect(badge, accent, false, 1.5)
+		draw_string(ThemeDB.fallback_font, badge.position + Vector2(0, 17), target.socket,
+			HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 15, accent)
 
 
 class Hand:
@@ -30,6 +80,13 @@ class Hand:
 	var grip := false
 	var press := false
 	var active := true
+	var reach: Dictionary = {}
+	var last_contact: Dictionary = {}
+	var withdrawal := 0.0
+	var cpu_release := 0.0
+	var bench_pinch := false
+	var bench_yaw := 0.0
+	var bench_support := false
 
 	func set_buttons(mask: int) -> void:
 		pinch = bool(mask & Btn.PINCH)
@@ -59,15 +116,15 @@ var _step_start_right := Transform3D.IDENTITY
 var _step_elapsed := 0.0
 var _step_held := 0
 
-# Continuous screwdriver driving state
-var _driving := false
+# The current click owns the target and the direction until released or canceled.
 var _drive_target: Dictionary = {}
-var _drive_dir := -1.0 # -1 tighten (CW), +1 loosen (CCW)
-const DRIVER_NEUTRAL_ROLL := PI * 0.76
-const DRIVER_HALF_STROKE := PI / 4.0 # A Phillips bit can re-seat a quarter turn back.
-var _drive_roll := 0.0
-var _drive_returning := false
-var _drive_engaged := false
+var _drive_reverse := false
+var _drive_phase := DrivePhase.IDLE
+var _drive_elapsed := 0.0
+var _drive_start_pose := Transform3D.IDENTITY
+var _drive_route: Array[Transform3D] = []
+var _drive_retreat_distance := 0.0
+var _driver_wrap := -1.0
 
 # Precision backpack (stores multiple screws & small fasteners on player)
 var _bag_board_screws: Array[BoardScrew] = []
@@ -78,6 +135,7 @@ var _markers_root: Node3D
 var _hover_marker: Node3D
 var _hover_ring_mat: StandardMaterial3D
 var _target_markers: Array[Node3D] = []
+var _dimm_slot_guide: DimmSlotGuide
 var _pulse_time := 0.0
 
 
@@ -97,22 +155,31 @@ func start(session: Node3D, workbench: Node3D) -> void:
 	_refresh_hover()
 
 
-func stop() -> void:
-	_clear_actions()
-	_restore_all_bag_items()
-	orbit.stop()
-	if is_instance_valid(_markers_root):
-		_markers_root.visible = false
-	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
-
-
 func release_pointer_buttons() -> void:
-	_lmb_down = false
-	_stop_driving()
+	_stop_driving(true)
+	if is_instance_valid(_dimm_slot_guide):
+		_dimm_slot_guide.hide()
+	if is_instance_valid(_session):
+		_session.dimm.interrupt()
 	orbit.release_pointer_buttons()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		release_pointer_buttons()
+	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_lmb_down = false
+
+
+func _input(event: InputEvent) -> void:
+	# A GUI control can consume release before the workbench's _unhandled_input.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		_lmb_down = false
+		_stop_driving()
+
+
 func on_reset() -> void:
+	_stop_driving(true)
 	_clear_actions()
 	_bag_board_screws.clear()
 	_bag_cooler_pieces.clear()
@@ -132,7 +199,7 @@ func is_close_view() -> bool:
 
 
 func is_busy() -> bool:
-	return not _active_step.is_empty() or not _queue.is_empty()
+	return not _active_step.is_empty() or not _queue.is_empty() or _session.dimm.busy()
 
 
 func sample(delta: float = 1.0 / 60.0) -> void:
@@ -143,9 +210,23 @@ func sample(delta: float = 1.0 / 60.0) -> void:
 	if is_instance_valid(_workbench) and _workbench.has_method(&"update_contact_detail"):
 		_workbench.call(&"update_contact_detail")
 
-	if is_busy():
+	for hand in _hands:
+		hand.reach = {}
+		hand.cpu_release = 0.0
+		hand.bench_pinch = false
+		hand.bench_yaw = 0.0
+		hand.bench_support = false
+	_driver_wrap = -1.0
+	var driver_enabled: bool = _workbench.reset_hold_elapsed < 0.0 and not _workbench.powered
+	if not driver_enabled and not _drive_target.is_empty():
+		_stop_driving(true)
+	if _drive_phase == DrivePhase.RETREAT:
+		_step_driver_retreat(delta)
+	elif is_busy():
+		if _session.dimm.accepts_slot_click():
+			_refresh_hover()
 		_step_queue(delta)
-	elif _driving:
+	elif not _drive_target.is_empty():
 		_step_driving(delta)
 	else:
 		_refresh_hover()
@@ -155,6 +236,67 @@ func sample(delta: float = 1.0 / 60.0) -> void:
 	for index in _hands.size():
 		var hand := _hands[index]
 		_session.call(&"set_hand", index, hand.palm, hand.pinch, hand.grip, hand.press, hand.active)
+	var driving := not _drive_target.is_empty() and _drive_phase != DrivePhase.RETREAT
+	var direction := int(_drive_reverse) if driving else -1
+	_session.set_driver_input(1, direction, false, driver_enabled)
+
+
+func driver_wrap_override() -> float:
+	return _driver_wrap
+
+
+## Only the displayed glove follows this arc. Sampled palms and button edges
+## still reach the precision session through set_hand on the same tick.
+func part_hand_visual(index: int, input: Dictionary, on_part: bool, delta: float) -> Dictionary:
+	if index >= _hands.size():
+		return input
+	var hand := _hands[index]
+	if hand.bench_pinch or (on_part and _session.part_id == &"standoff"):
+		var pose: Transform3D = input.pose
+		pose.basis = Basis(Vector3.UP, hand.bench_yaw) * pose.basis
+		return input.merged({"pose": pose, "bench_pinch": true, "pregrasp": not input.pinch}, true)
+	if hand.bench_support:
+		return input.merged({"bench_support": true, "pregrasp": not input.press}, true)
+	if on_part:
+		if input.get("brace", false):
+			input = input.merged({"psu_ear": true}, true)
+		if input.get("grip_style") == &"cpu_pinch" and hand.cpu_release > 0.0:
+			input = input.duplicate()
+			input.cpu_release = hand.cpu_release
+		hand.last_contact = input if input.has("grip_style") or input.get("brace", false) else {}
+		hand.withdrawal = 0.0
+		return input
+	if not hand.reach.is_empty():
+		hand.last_contact = {}
+		return input.merged(hand.reach, true)
+	if hand.last_contact.is_empty():
+		return input
+	var style: StringName = hand.last_contact.get("grip_style", &"")
+	var returning_psu := style == &"psu_cradle" and not hand.last_contact.has("grip_departure")
+	var duration := PSU_REACH_TIME if returning_psu else WITHDRAW_TIME
+	# A staged CPU release has already opened the pads at the support point.
+	var open_time := 0.0
+	if style == &"driver_handle" or (style == &"cpu_pinch" and not hand.last_contact.has("cpu_release")):
+		open_time = Glove.CONTACT_TIME
+	if not input.active or input.grip or input.pinch or input.press or hand.withdrawal >= duration + open_time:
+		hand.last_contact = {}
+		return input
+	hand.withdrawal += delta
+	var frame: Transform3D = hand.last_contact.pose
+	var path := smoothstep(0.0, WITHDRAW_TIME, hand.withdrawal - open_time)
+	var outward: Vector3 = hand.last_contact.get("grip_outward", frame.basis.z.slide(Vector3.UP))
+	var departure: Vector3 = hand.last_contact.get("grip_departure", Vector3.UP * 0.084 + outward * 0.045)
+	if returning_psu:
+		departure = outward * 0.055 + Vector3.UP * 0.012
+	if hand.last_contact.get("brace", false):
+		departure = frame.basis.y * 0.082 + frame.basis.z.slide(Vector3.UP) * 0.05
+	var lifted := departure * path
+	if returning_psu:
+		lifted += _psu_rest_offset(index) * smoothstep(0.09, duration, hand.withdrawal)
+	var visual := hand.last_contact.duplicate()
+	visual.pose = frame.translated(lifted)
+	visual.pregrasp = true
+	return visual
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -165,6 +307,8 @@ func handle_input(event: InputEvent) -> bool:
 	if cam_result == "consumed":
 		if event is InputEventMouseMotion:
 			_pointer = (event as InputEventMouseMotion).position
+		if orbit.is_dragging() and not _drive_target.is_empty():
+			_stop_driving(true)
 		return true
 	if cam_result == "right_click":
 		_handle_right_click()
@@ -178,10 +322,11 @@ func handle_input(event: InputEvent) -> bool:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			_pointer = mb.position
+			var new_press := mb.pressed and not _lmb_down
 			_lmb_down = mb.pressed
-			if mb.pressed:
+			if new_press and not orbit.is_dragging():
 				_handle_left_click(mb.shift_pressed)
-			else:
+			elif not mb.pressed:
 				_stop_driving()
 			return true
 		return false
@@ -189,6 +334,11 @@ func handle_input(event: InputEvent) -> bool:
 	if event is InputEventKey:
 		var ke := event as InputEventKey
 		var key: Key = ke.physical_keycode if ke.physical_keycode != KEY_NONE else ke.keycode
+		if _session.dimm.desktop_active() and key in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
+			if ke.pressed and not ke.echo:
+				var angle := PI * 0.5 if key in [KEY_RIGHT, KEY_DOWN] else -PI * 0.5
+				_session.dimm.turn_held(key in [KEY_LEFT, KEY_RIGHT], angle)
+			return true
 		if _session.cable_id != &"" and not is_busy() and key in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
 			if ke.pressed:
 				var camera := _viewport.get_camera_3d()
@@ -208,7 +358,10 @@ func handle_input(event: InputEvent) -> bool:
 						return_one_from_bag()
 					return true
 				KEY_ESCAPE:
-					_handle_right_click()
+					if _drive_target.is_empty():
+						_handle_right_click()
+					else:
+						_stop_driving(true)
 					return true
 				KEY_1, KEY_2, KEY_3, KEY_4:
 					set_view_preset(key - KEY_1)
@@ -219,16 +372,23 @@ func handle_input(event: InputEvent) -> bool:
 
 
 func readout() -> String:
+	if _session.dimm.phase == DimmOperation.Phase.INSPECTING:
+		return _session.dimm.readout()
+	if _session.dimm.accepts_slot_click() and not _hotspots.is_empty() and _hotspots[0].has("socket"):
+		return _hotspots[0].prompt
+	if _session.dimm.busy():
+		return _session.dimm.readout()
 	if is_busy():
 		var action_name: String = _active_step.get("label", "正在执行...")
 		if not action_name.is_empty():
 			return action_name
-	if _driving and not _drive_target.is_empty():
-		var verb := "拧松" if _drive_dir > 0.0 else "拧紧"
-		var pct := _screw_progress_text(_drive_target)
-		return "正在%s %s%s（松开左键停止）" % [verb, _drive_target.get("name", "螺丝"), pct]
+	if not _drive_target.is_empty():
+		return _driver_readout()
 	if not _hover.is_empty():
 		return _hover.get("prompt", "")
+	if _session.part_id != &"" or _session.cable_id != &"":
+		if not _hotspots.is_empty() and _hotspots[0].kind == &"blocked":
+			return _hotspots[0].prompt
 	var held_desc := _held_summary()
 	if not held_desc.is_empty():
 		return "手持：%s · 移动到高亮位置左键安装 · 右键短按放回" % held_desc
@@ -240,7 +400,7 @@ func readout() -> String:
 # =============================================================================
 
 func _handle_left_click(shift_pressed: bool) -> void:
-	if is_busy() or _driving:
+	if (is_busy() and not _session.dimm.accepts_slot_click()) or not _drive_target.is_empty():
 		return
 	_refresh_hover()
 	if _hover.is_empty():
@@ -278,13 +438,13 @@ func _handle_left_click(shift_pressed: bool) -> void:
 		&"m2_lock":
 			_queue_m2_lock()
 		&"peel_m2_film":
-			_queue_peel_m2_film()
+			_queue_peel_m2_film(_hover.pose)
 		&"pick_m2_cover":
-			_queue_pick_m2_cover()
+			_queue_pick_m2_cover(_hover.pose, _hover.from_tray)
 		&"park_m2_cover":
-			_queue_park_m2_cover()
+			_queue_park_m2_cover(_hover.pose)
 		&"refit_m2_cover":
-			_queue_refit_m2_cover()
+			_queue_refit_m2_cover(_hover.pose)
 		&"pick_cooler_piece":
 			_queue_pick_cooler_piece(_hover.piece)
 		&"bag_cooler_pieces":
@@ -309,11 +469,15 @@ func _handle_left_click(shift_pressed: bool) -> void:
 			_queue_disconnect_cable(_hover.cable_id)
 		&"remove_gpu":
 			_queue_remove_gpu()
+		&"remove_mount":
+			_queue_remove_mount(_hover.part_id)
+		&"remove_dimm":
+			_session.dimm.begin_pick(_hover.part_id, true)
 
 
 func _handle_right_click() -> void:
-	if _driving:
-		_stop_driving()
+	if _session.dimm.desktop_active():
+		_session.dimm.cancel()
 		return
 	if is_busy():
 		return
@@ -337,15 +501,17 @@ func _focus_current() -> void:
 
 
 func _clear_actions() -> void:
+	for hand in _hands:
+		hand.reach = {}
+		hand.last_contact = {}
 	_queue.clear()
 	_active_step = {}
-	_driving = false
 	_drive_target = {}
-	_drive_returning = false
-	_drive_engaged = false
-	_lmb_down = false
+	_drive_phase = DrivePhase.IDLE
 	_hover = {}
 	_hotspots.clear()
+	if is_instance_valid(_dimm_slot_guide):
+		_dimm_slot_guide.hide()
 
 
 func _held_summary() -> String:
@@ -356,13 +522,13 @@ func _held_summary() -> String:
 	if _session.cable_id != &"":
 		return "%s线头" % _workbench.CONNECTIONS[_session.cable_id][0]
 	if _session.tools.driver_hand >= 0:
-		return "十字螺丝刀"
+		return "电动螺丝刀"
 	if not _session.tools.held_screws.is_empty():
 		var screw: BoardScrew = _session.tools.held_screws.values()[0]
 		return "主板螺丝 #%02d" % screw.serial
 	if _session.controls.paste_in_hand():
 		return "硅脂针管 (NT-H1)"
-	if _session.controls.m2_cover._grip_hand >= 0:
+	if _session.controls.m2_cover.is_held():
 		return "M.2 散热盖"
 	var cm: Node3D = _session.controls.cooler_mount
 	for idx in 2:
@@ -399,23 +565,19 @@ func _collect_hotspots() -> Array[Dictionary]:
 		var id: StringName = _session.part_id
 		var mount: Transform3D = _session.mount_pose()
 		var part: Dictionary = _workbench.parts[id]
+		if DimmOperation.supports(id):
+			if _session.dimm.accepts_slot_click():
+				list.append(_dimm_slot_hotspot(id))
+			return list
 		var size: Vector3 = part.size
 		var hit_r := clampf(maxf(size.x, maxf(size.y, size.z)) * 0.55, 0.028, 0.16)
 		var hint := "[左键] 安装 %s 到 %s · [右键] 放回" % [part.label, part.socket]
-		if id == &"ssd" and not _session.controls.shield_parked:
-			hint = "%s（需先取下 M.2 散热盖 · [右键] 放回）" % part.socket
-		elif id in [&"ram_a", &"ram_b"] and not _session.ram_both_clips_open(id):
-			var ends: Array = _session.ram_clip_ends.get(id, [false, false])
-			var opened := int(bool(ends[0])) + int(bool(ends[1]))
-			hint = "%s（需先掰开两侧卡扣：已开 %d/2 · [右键] 放回）" % [part.socket, opened]
-		elif id == &"gpu" and not _session.pcie_clip_open:
-			hint = "%s（需先按下打开显卡插槽卡扣 · [右键] 放回）" % part.socket
-		elif id == &"cooler" and not _session.controls.cooler_mount.ready_for_cooler():
-			hint = "CPU 扣具（需先换装 NH-D15S 扣具 · [右键] 放回）"
-		elif id == &"cooler" and not _session.controls.paste_applied:
-			hint = "CPU 扣具（需先涂抹 5 点硅脂 · [右键] 放回）"
+		var issue := WorkOrder.held_part_issue(_workbench, id)
+		if not issue.is_empty():
+			hint = "手持%s · %s · [右键] 放回" % [part.label, issue]
 		list.append({
-			"kind": &"install_part",
+			"kind": &"install_part" if issue.is_empty() else &"blocked",
+			"message": issue,
 			"part_id": id,
 			"pos": mount.origin,
 			"normal": (mount.basis * (_session.profile.axis as Vector3)).normalized(),
@@ -423,7 +585,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"min_px": 48.0,
 			"max_px": 140.0,
 			"priority": 3,
-			"is_destination": true,
+			"is_destination": issue.is_empty(),
 			"focus_dist": clampf(hit_r * 4.5, 0.30, 0.72),
 			"prompt": hint,
 		})
@@ -433,8 +595,13 @@ func _collect_hotspots() -> Array[Dictionary]:
 	if _session.cable_id != &"":
 		var id: StringName = _session.cable_id
 		var end_node: Node3D = _workbench.cable_ports[id].end
+		var issue := WorkOrder.held_cable_issue(_workbench, id)
+		var hint := "%s · 移动鼠标平移 · 方向键转动插头 · 左键安装" % _workbench.CONNECTIONS[id][0]
+		if not issue.is_empty():
+			hint = "%s · [右键] 放回线头" % issue
 		list.append({
-			"kind": &"connect_cable",
+			"kind": &"connect_cable" if issue.is_empty() else &"blocked",
+			"message": issue,
 			"cable_id": id,
 			"pos": end_node.global_position,
 			"normal": Vector3.UP,
@@ -442,9 +609,9 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"min_px": 40.0,
 			"max_px": 96.0,
 			"priority": 4,
-			"is_destination": true,
+			"is_destination": issue.is_empty(),
 			"focus_dist": 0.34,
-			"prompt": "%s · 移动鼠标平移 · 方向键转动插头 · 左键安装" % _workbench.CONNECTIONS[id][0],
+			"prompt": hint,
 		})
 		return list
 
@@ -471,29 +638,37 @@ func _collect_hotspots() -> Array[Dictionary]:
 		return list
 
 	# 4) Holding M.2 cover
-	var m2: Node3D = _session.controls.m2_cover
-	if m2._grip_hand >= 0:
-		var tray_p: Transform3D = m2.tray_pose()
+	var m2: M2Cover = _session.controls.m2_cover
+	if m2.is_held():
+		var park: Dictionary
+		var refit: Dictionary
+		for target in m2.cover_targets():
+			match target.action:
+				&"park_m2_cover": park = target
+				&"refit_m2_cover": refit = target
 		list.append({
-			"kind": &"park_m2_cover",
-			"pos": tray_p.origin,
+			"kind": park.action,
+			"pose": park.pose,
+			"pos": park.pose.origin,
 			"normal": Vector3.UP,
 			"hit_radius": 0.048,
 			"min_px": 44.0,
 			"max_px": 110.0,
 			"priority": 3,
-			"is_destination": m2._location != M2Cover.Location.TRAY or not m2.liner_peeled,
+			"is_destination": refit.is_empty() or refit.blocker == M2Cover.Blocker.PEEL_FILM,
 			"focus_dist": 0.34,
 			"prompt": "[左键] 翻面停放到 M.2_1 托位 · [右键] 取消",
 		})
-		if m2._location == M2Cover.Location.TRAY:
-			var seat_p: Transform3D = m2.seat_pose()
-			var ready: bool = m2.liner_peeled and _workbench.ssd_fastened and _workbench.installed.has(&"ssd")
-			var msg := "[左键] 装回 M.2 散热盖 · [右键] 放回托位" if ready else "M.2_1 盖位（%s · [右键] 放回托位）" % ("需先揭除蓝膜" if not m2.liner_peeled else "需先装好并锁紧 M.2 固态硬盘")
+		if not refit.is_empty():
+			var ready: bool = refit.available
+			var blocker := "需先揭除蓝膜" if refit.blocker == M2Cover.Blocker.PEEL_FILM else "需先装好并锁紧 M.2 固态硬盘"
+			var msg := "[左键] 装回 M.2 散热盖 · [右键] 放回托位" if ready else "M.2_1 盖位（%s · [右键] 放回托位）" % blocker
 			list.append({
-				"kind": &"refit_m2_cover",
-				"pos": seat_p.origin,
-				"normal": seat_p.basis.y.normalized(),
+				"kind": refit.action if ready else &"blocked",
+				"message": msg,
+				"pose": refit.pose,
+				"pos": refit.pose.origin,
+				"normal": (refit.pose as Transform3D).basis.y.normalized(),
 				"hit_radius": 0.048,
 				"min_px": 44.0,
 				"max_px": 110.0,
@@ -592,9 +767,10 @@ func _collect_hotspots() -> Array[Dictionary]:
 				})
 		return list
 
-	# 7) Holding screwdriver -> collect all accessible screws!
+	# 7) Holding the electric driver
 	if _session.tools.driver_hand >= 0:
-		_collect_screw_hotspots(list, true)
+		if not _workbench.powered:
+			_collect_screw_hotspots(list, true)
 		list.append({
 			"kind": &"park_driver",
 			"pos": _session.tools.driver_rest.origin,
@@ -605,7 +781,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"priority": 1,
 			"is_destination": false,
 			"focus_dist": 0.45,
-			"prompt": "[左键/右键] 放回十字螺丝刀",
+			"prompt": "[左键/右键] 放回电动螺丝刀",
 		})
 		return list
 
@@ -635,7 +811,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 		"max_px": 86.0,
 		"priority": 3,
 		"focus_dist": 0.40,
-		"prompt": "[左键] 拿起 十字螺丝刀",
+		"prompt": "[左键] 拿起 电动螺丝刀",
 	})
 	list.append({
 		"kind": &"pick_paste",
@@ -698,7 +874,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 	# Board controls (AM5 latch, dual DIMM clips, PCIe clip, M.2 lock, M.2 cover & liner)
 	var board_ready: bool = _workbench.board_accepts_components()
 	var board_idx := 1 if _workbench.installed.has(&"board") else 0
-	if _workbench.precision_board_available() and not _workbench.installed.has(&"gpu") and not _session.pcie_clip_open:
+	if _workbench.installed.has(&"board") and not _workbench.installed.has(&"gpu") and not _session.pcie_clip_open:
 		list.append({
 			"kind": &"pcie_clip",
 			"pos": _session.controls.gpu_latch_position(),
@@ -738,7 +914,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 					"prompt": "[左键] 压下并扣紧 AM5 压杆",
 				})
 		for id: StringName in _session.controls.clips:
-			if _workbench.installed.has(id):
+			if not _session.dimm.clip_issue(id).is_empty():
 				continue
 			var pair: Array = _session.controls.clips[id][board_idx]
 			for end_index in pair.size():
@@ -766,7 +942,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 		if _workbench.installed.has(&"ssd") and not _workbench.ssd_fastened:
 			list.append({
 				"kind": &"m2_lock",
-				"pos": _workbench.ssd_lock.global_position,
+				"pos": _session.controls.ssd_lock_grip(),
 				"normal": Vector3.UP,
 				"hit_radius": 0.016,
 				"min_px": 30.0,
@@ -777,45 +953,54 @@ func _collect_hotspots() -> Array[Dictionary]:
 			})
 
 	# M.2 cover & blue film tab
-	if m2.liner_tab.visible:
-		list.append({
-			"kind": &"peel_m2_film",
-			"pos": m2.liner_tab.global_position,
-			"normal": Vector3.UP,
-			"hit_radius": 0.015,
-			"min_px": 30.0,
-			"max_px": 64.0,
-			"priority": 5,
-			"focus_dist": 0.26,
-			"prompt": "[左键] 捏住金色膜舌，揭除 M.2 蓝色离型膜",
-		})
-	if m2._location == M2Cover.Location.TRAY:
-		list.append({
-			"kind": &"pick_m2_cover",
-			"pos": m2.cover.global_position,
-			"normal": Vector3.UP,
-			"hit_radius": 0.032,
-			"min_px": 30.0,
-			"max_px": 70.0,
-			"priority": 3,
-			"focus_dist": 0.30,
-			"prompt": "[左键] 拿起 M.2 散热盖" if m2.liner_peeled else "[左键] 拿起 M.2 散热盖（建议先揭除蓝色离型膜）",
-		})
-	elif _m2_screws_free(m2):
-		list.append({
-			"kind": &"pick_m2_cover",
-			"pos": m2.cover.global_position,
-			"normal": m2.cover.global_basis.y.normalized(),
-			"hit_radius": 0.036,
-			"min_px": 34.0,
-			"max_px": 76.0,
-			"priority": 4,
-			"focus_dist": 0.30,
-			"prompt": "[左键] 取下 M.2 散热盖",
-		})
+	var film_on_tray := false
+	for target in m2.cover_targets():
+		var pose: Transform3D = target.pose
+		match target.action:
+			&"peel_m2_film":
+				film_on_tray = target.available
+				var hint := "[左键] 捏住金色膜舌，揭除 M.2 蓝色离型膜"
+				if target.blocker == M2Cover.Blocker.LOOSEN_SCREWS:
+					hint = "先用电动螺丝刀松开 M.2 散热盖的两颗螺钉。"
+				elif target.blocker == M2Cover.Blocker.PARK_COVER:
+					hint = "取下 M.2 散热盖，翻面放入托位后即可揭膜。"
+				list.append({
+					"kind": target.action if film_on_tray else &"blocked",
+					"message": hint,
+					"pose": pose,
+					"pos": pose.origin,
+					"normal": Vector3.UP,
+					"hit_radius": 0.015,
+					"min_px": 30.0,
+					"max_px": 64.0,
+					"priority": 5 if film_on_tray else 2,
+					"focus_dist": 0.26,
+					"prompt": hint,
+				})
+			&"lift_m2_cover", &"pick_m2_cover_from_tray":
+				var from_tray: bool = target.action == &"pick_m2_cover_from_tray"
+				var hint := "[左键] 取下 M.2 散热盖"
+				if from_tray:
+					hint = "[左键] 拿起 M.2 散热盖（建议先揭除蓝色离型膜）" if film_on_tray else "[左键] 拿起 M.2 散热盖"
+				elif not target.available:
+					hint = "先将两颗 M.2 散热盖螺钉完全松开。"
+				list.append({
+					"kind": &"pick_m2_cover" if target.available else &"blocked",
+					"message": hint,
+					"from_tray": from_tray,
+					"pose": pose,
+					"pos": pose.origin,
+					"normal": Vector3.UP if from_tray else pose.basis.y.normalized(),
+					"hit_radius": 0.032 if from_tray else 0.036,
+					"min_px": 30.0 if from_tray else 34.0,
+					"max_px": 70.0 if from_tray else 76.0,
+					"priority": 3 if from_tray else 4,
+					"focus_dist": 0.30,
+					"prompt": hint,
+				})
 
 	# Cooler mount kit pieces (when board secured in case and cooler not yet installed)
-	if _workbench.precision_board_available() and not _workbench.installed.has(&"cooler"):
+	if _workbench.installed.has(&"board") and not _workbench.installed.has(&"cooler"):
 		for piece in cm._pieces:
 			if not cm._can_pick(piece):
 				continue
@@ -923,6 +1108,19 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"prompt": "[左键] 拿起 %s（%s）" % [part.label, "双手自动协同" if spec.dual else "单手"],
 		})
 
+	for id: StringName in DimmOperation.IDS:
+		if not _workbench.installed.has(id):
+			continue
+		var model: Node3D = _workbench.slot_nodes[id].model
+		var issue: String = _session.dimm.removal_issue(id)
+		list.append({
+			"kind": &"remove_dimm", "part_id": id, "model": model,
+			"box_size": _workbench.parts[id].size, "pos": model.global_position,
+			"normal": Vector3.UP, "hit_radius": 0.04, "min_px": 32.0, "max_px": 110.0,
+			"priority": 2, "focus_dist": 0.36,
+			"prompt": "[左键] 拔出 %s" % _workbench.parts[id].label if issue.is_empty() else issue,
+		})
+
 	# Cables (start ports to connect, end ports to disconnect)
 	for id: StringName in _workbench.cable_ports:
 		var attached: bool = _workbench.connected.has(id)
@@ -941,6 +1139,19 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"priority": 4,
 			"focus_dist": 0.34,
 			"prompt": "[左键] 拔出 %s" % wire_name if attached else "[左键] 拿起 %s 线头" % wire_name,
+		})
+
+	for id: StringName in [&"fan", &"cooler"]:
+		if not _workbench.installed.has(id):
+			continue
+		var model: Node3D = _workbench.slot_nodes[id].model
+		var issue: String = _session.mount_removal_issue(id)
+		list.append({
+			"kind": &"remove_mount" if issue.is_empty() else &"blocked", "part_id": id,
+			"box_size": _workbench.parts[id].size, "model": model, "pos": model.global_position,
+			"normal": Vector3.UP, "hit_radius": 0.035, "min_px": 22.0, "max_px": 86.0,
+			"priority": 2, "focus_dist": 0.35, "message": issue,
+			"prompt": "[左键] 取下%s" % _workbench.parts[id].label if issue.is_empty() else issue,
 		})
 
 	# GPU removal (when installed, cable unplugged, bracket screw loosened)
@@ -975,7 +1186,7 @@ func _collect_screw_hotspots(list: Array[Dictionary], with_driver: bool) -> void
 					"kind": &"drive_screw",
 					"screw_system": &"fastener",
 					"fastener": entry,
-					"default_dir": 1.0 if done else -1.0,
+					"default_reverse": done,
 					"need_action": not done,
 					"name": name,
 					"pos": entry.contact_point(),
@@ -986,7 +1197,7 @@ func _collect_screw_hotspots(list: Array[Dictionary], with_driver: bool) -> void
 					"priority": 4 if not done else 2,
 					"is_destination": not done,
 					"focus_dist": 0.26,
-					"prompt": _screw_prompt(name, entry.depth / maxf(0.0001, entry.travel), not done, false),
+					"prompt": _screw_prompt(name, entry.depth / maxf(0.0001, entry.travel), done),
 				})
 			elif not done:
 				list.append({
@@ -998,75 +1209,75 @@ func _collect_screw_hotspots(list: Array[Dictionary], with_driver: bool) -> void
 					"max_px": 44.0,
 					"priority": 3,
 					"focus_dist": 0.28,
-					"prompt": "%s（需先左键拿起十字螺丝刀）" % name,
-					"message": "先左键拿起工作台上的十字螺丝刀，再按住左键拧紧螺丝。",
+					"prompt": "%s（需先左键拿起电动螺丝刀）" % name,
+					"message": "先左键拿起工作台上的电动螺丝刀，再按住左键拧紧螺丝。",
 				})
 
 	# 2) M.2 Cover captive screws
-	var m2: Node3D = _session.controls.m2_cover
-	if m2._location != M2Cover.Location.TRAY and m2._grip_hand < 0:
-		for s: Fasteners.Fastener in m2.screws:
-			var wants_loosen: bool = (m2._location == M2Cover.Location.FACTORY) or (m2._location == M2Cover.Location.REFITTED and s.complete())
-			var need: bool = (m2._location == M2Cover.Location.FACTORY and s.depth > 0.00001) or (m2._location == M2Cover.Location.REFITTED and not s.complete())
-			var name := "M.2 散热盖螺钉 %d" % (s.index + 1)
-			if with_driver:
-				list.append({
-					"kind": &"drive_screw",
-					"screw_system": &"m2_cover",
-					"fastener": s,
-					"default_dir": 1.0 if wants_loosen else -1.0,
-					"need_action": need,
-					"name": name,
-					"pos": s.contact_point(),
-					"normal": s.outward(),
-					"hit_radius": 0.011,
-					"min_px": 26.0,
-					"max_px": 54.0,
-					"priority": 4 if need else 2,
-					"is_destination": need,
-					"focus_dist": 0.24,
-					"prompt": _screw_prompt(name, s.depth / maxf(0.0001, s.travel), need, wants_loosen),
-				})
-			elif need:
-				list.append({
-					"kind": &"blocked",
-					"pos": s.contact_point(),
-					"normal": s.outward(),
-					"hit_radius": 0.010,
-					"min_px": 22.0,
-					"max_px": 44.0,
-					"priority": 3,
-					"focus_dist": 0.26,
-					"prompt": "%s（需先左键拿起十字螺丝刀）" % name,
-					"message": "先左键拿起工作台上的十字螺丝刀，再按住左键旋动 M.2 盖螺钉。",
-				})
+	var m2: M2Cover = _session.controls.m2_cover
+	for screw in m2.screw_targets():
+		var wants_loosen: bool = screw.loosen_by_default
+		var need: bool = screw.needs_turn
+		var name := "M.2 散热盖螺钉 %d" % (screw.index + 1)
+		if with_driver:
+			list.append({
+				"kind": &"drive_screw",
+				"screw_system": &"m2_cover",
+				"screw_index": screw.index,
+				"default_reverse": wants_loosen,
+				"need_action": need,
+				"name": name,
+				"pos": screw.pos,
+				"normal": screw.normal,
+				"hit_radius": 0.011,
+				"min_px": 26.0,
+				"max_px": 54.0,
+				"priority": 4 if need else 2,
+				"is_destination": need,
+				"focus_dist": 0.24,
+				"prompt": _screw_prompt(name, screw.ratio, wants_loosen),
+			})
+		elif need:
+			list.append({
+				"kind": &"blocked",
+				"pos": screw.pos,
+				"normal": screw.normal,
+				"hit_radius": 0.010,
+				"min_px": 22.0,
+				"max_px": 44.0,
+				"priority": 3,
+				"focus_dist": 0.26,
+				"prompt": "%s（需先左键拿起电动螺丝刀）" % name,
+				"message": "先左键拿起工作台上的电动螺丝刀，再按住左键旋动 M.2 盖螺钉。",
+			})
 
 	# 3) Cooler mount kit screws (stock loosen / kit tighten)
 	var cm: Node3D = _session.controls.cooler_mount
-	if _workbench.precision_board_available() and not _workbench.installed.has(&"cooler"):
-		for screw in cm._stock_screws + cm._kit_screws:
-			if screw.state != CoolerMount.State.ON_BOARD:
+	if _workbench.installed.has(&"board") and not _workbench.installed.has(&"cooler"):
+		for screw: CoolerMount.Piece in cm._stock_screws + cm._kit_screws:
+			var need := screw.state == CoolerMount.State.ON_BOARD
+			if not need and not (with_driver and screw.state in [CoolerMount.State.LOOSE, CoolerMount.State.FIXED]):
 				continue
-			var loosening: bool = screw.kind == CoolerMount.Kind.STOCK_SCREW
-			var pos: Vector3 = cm._board_pose(screw).origin
-			var normal: Vector3 = cm._board.global_basis.y.normalized()
+			var loosening := (screw.kind == CoolerMount.Kind.STOCK_SCREW) == need
+			var pos := screw.fastener.contact_point()
+			var normal := screw.fastener.outward()
 			if with_driver:
 				list.append({
 					"kind": &"drive_screw",
 					"screw_system": &"cooler_kit",
 					"piece": screw,
-					"default_dir": 1.0 if loosening else -1.0,
-					"need_action": true,
+					"default_reverse": loosening,
+					"need_action": need,
 					"name": screw.label,
 					"pos": pos,
 					"normal": normal,
 					"hit_radius": 0.010,
 					"min_px": 26.0,
 					"max_px": 54.0,
-					"priority": 5,
-					"is_destination": true,
+					"priority": 5 if need else 2,
+					"is_destination": need,
 					"focus_dist": 0.24,
-					"prompt": _screw_prompt(screw.label, screw.turn / CoolerMount.TURN_REQUIRED, true, loosening),
+					"prompt": _screw_prompt(screw.label, screw.turn / CoolerMount.TURN_REQUIRED, loosening),
 				})
 			else:
 				list.append({
@@ -1078,8 +1289,8 @@ func _collect_screw_hotspots(list: Array[Dictionary], with_driver: bool) -> void
 					"max_px": 44.0,
 					"priority": 3,
 					"focus_dist": 0.26,
-					"prompt": "%s（需先左键拿起十字螺丝刀）" % screw.label,
-					"message": "先左键拿起十字螺丝刀，再按住左键%s%s。" % ["拧松" if loosening else "拧紧", screw.label],
+					"prompt": "%s（需先左键拿起电动螺丝刀）" % screw.label,
+					"message": "先左键拿起电动螺丝刀，再按住左键%s%s。" % ["拧松" if loosening else "拧紧", screw.label],
 				})
 
 	# 4) Installed component mount fasteners (cooler, gpu, psu, fan)
@@ -1098,7 +1309,7 @@ func _collect_screw_hotspots(list: Array[Dictionary], with_driver: bool) -> void
 					"kind": &"drive_screw",
 					"screw_system": &"fastener",
 					"fastener": entry,
-					"default_dir": 1.0 if done else -1.0,
+					"default_reverse": done,
 					"need_action": not done,
 					"name": name,
 					"pos": entry.contact_point(),
@@ -1109,7 +1320,7 @@ func _collect_screw_hotspots(list: Array[Dictionary], with_driver: bool) -> void
 					"priority": 4 if (not done or gpu_can_loosen) else 2,
 					"is_destination": not done,
 					"focus_dist": 0.28,
-					"prompt": _screw_prompt(name, entry.depth / maxf(0.0001, entry.travel), not done, done),
+					"prompt": _screw_prompt(name, entry.depth / maxf(0.0001, entry.travel), done),
 				})
 			elif not done:
 				list.append({
@@ -1121,29 +1332,87 @@ func _collect_screw_hotspots(list: Array[Dictionary], with_driver: bool) -> void
 					"max_px": 44.0,
 					"priority": 3,
 					"focus_dist": 0.28,
-					"prompt": "%s（需先左键拿起十字螺丝刀）" % name,
-					"message": "先左键拿起十字螺丝刀，再按住左键拧紧%s。" % name,
+					"prompt": "%s（需先左键拿起电动螺丝刀）" % name,
+					"message": "先左键拿起电动螺丝刀，再按住左键拧紧%s。" % name,
 				})
 
 
-func _screw_prompt(screw_name: String, ratio: float, needed: bool, wants_loosen: bool) -> String:
+func _driver_direction_text(reverse: bool) -> String:
+	return "反转拧松" if reverse else "正转拧紧"
+
+
+func _screw_prompt(screw_name: String, ratio: float, reverse: bool) -> String:
 	var pct := roundi(clampf(ratio, 0.0, 1.0) * 100.0)
-	if not needed:
-		return "%s（已就位 · [按住左键/Shift+左键] 反向拧动 · [右键] 放下螺丝刀）" % screw_name
-	if wants_loosen:
-		return "[按住左键] 拧松 %s（%d%%） · [Shift+左键] 反向" % [screw_name, pct]
-	return "[按住左键] 拧紧 %s（%d%%） · [Shift+左键] 反向" % [screw_name, pct]
+	return "%s（%d%%） · [按住左键] %s · [Shift+按住左键] %s" % [screw_name, pct, _driver_direction_text(reverse), _driver_direction_text(not reverse)]
+
+
+func _driver_readout() -> String:
+	var direction := _driver_direction_text(_drive_reverse)
+	var target: String = _drive_target.name
+	if _drive_phase != DrivePhase.WORK:
+		return "正在对准 %s · %s" % [target, direction]
+	var action := "启动中"
+	match _session.tools.driver_stop_reason:
+		&"tight": action = "已拧紧"
+		&"loose": action = "已拧松"
+		&"alternate": action = "到达交替紧固上限，请换另一侧"
+		&"alignment": action = "批头已脱离螺槽"
+		&"obstructed": action = "工具受阻，请移开挡住螺槽的部件"
+		&"interrupted": action = "已停机"
+		&"direction": action = "该方向已到位"
+	var release := "松开左键后可再次启动"
+	if _session.tools.driver_running:
+		action = "运行中"
+		release = "松开左键停机"
+	return "%s%s · %s · %s · %s" % [target, _screw_progress_text(_drive_target), direction, action, release]
 
 
 func _screw_progress_text(target: Dictionary) -> String:
 	match target.get("screw_system"):
-		&"fastener", &"m2_cover":
+		&"fastener":
 			var f: Fasteners.Fastener = target.fastener
 			return "（%d%%）" % roundi(clampf(f.depth / maxf(0.0001, f.travel), 0.0, 1.0) * 100.0)
+		&"m2_cover":
+			var screw: Dictionary = _session.controls.m2_cover.screw_target(target.screw_index)
+			return "（%d%%）" % roundi(clampf(screw.ratio, 0.0, 1.0) * 100.0)
 		&"cooler_kit":
 			var p = target.piece
 			return "（%d%%）" % roundi(clampf(p.turn / CoolerMount.TURN_REQUIRED, 0.0, 1.0) * 100.0)
 	return ""
+
+
+func _dimm_slot_hotspot(id: StringName) -> Dictionary:
+	var board_index := int(_workbench.installed.has(&"board"))
+	var start: Vector3 = _session.controls.clip_tip_position(id, board_index, 0)
+	var end: Vector3 = _session.controls.clip_tip_position(id, board_index, 1)
+	var part: Dictionary = _workbench.parts[id]
+	var issue: String = _session.dimm.desktop_installation_issue(id)
+	var target := {
+		"kind": &"install_part" if issue.is_empty() else &"blocked", "part_id": id,
+		"pos": (start + end) * 0.5, "is_destination": true, "focus_dist": 0.36,
+		"socket": part.socket, "message": issue,
+		"prompt": "手持%s · 点击亮起的 %s 槽或槽名安装 · 右键放回" % [part.label, part.socket] if issue.is_empty() else issue,
+	}
+	var camera := _viewport.get_camera_3d()
+	if camera == null or camera.is_position_behind(start) or camera.is_position_behind(end):
+		return target
+	var a := camera.unproject_position(start)
+	var b := camera.unproject_position(end)
+	if not _viewport.get_visible_rect().intersects(Rect2(a, b - a).abs().grow(2.0)):
+		return target
+	var middle := (a + b) * 0.5
+	var other_id: StringName = &"ram_b" if id == &"ram_a" else &"ram_a"
+	var other_start := camera.unproject_position(_session.controls.clip_tip_position(other_id, board_index, 0))
+	var other_end := camera.unproject_position(_session.controls.clip_tip_position(other_id, board_index, 1))
+	var neighbor := Geometry2D.get_closest_point_to_segment(middle, other_start, other_end)
+	# A1/B1 sit halfway between or next to the working slots. Leave their rails clear.
+	target.slot_radius = maxf(2.0, middle.distance_to(neighbor) * 0.32)
+	target.slot_start = a
+	target.slot_end = b
+	var size := DimmSlotGuide.BADGE_SIZE
+	var badge_x := maxf(a.x, b.x) + 12.0 if middle.x >= neighbor.x else minf(a.x, b.x) - 12.0 - size.x
+	target.badge = Rect2(Vector2(badge_x, middle.y - size.y * 0.5), size)
+	return target
 
 
 func _pick_hotspot(list: Array[Dictionary]) -> Dictionary:
@@ -1162,6 +1431,12 @@ func _pick_hotspot(list: Array[Dictionary]) -> Dictionary:
 	var best_score := INF
 
 	for h in list:
+		if h.has("socket"):
+			if h.has("slot_start"):
+				var closest := Geometry2D.get_closest_point_to_segment(_pointer, h.slot_start, h.slot_end)
+				if _pointer.distance_to(closest) <= float(h.slot_radius) or (h.badge as Rect2).has_point(_pointer):
+					return h
+			continue
 		var pos: Vector3 = h.pos
 		if cam.is_position_behind(pos):
 			continue
@@ -1179,6 +1454,9 @@ func _pick_hotspot(list: Array[Dictionary]) -> Dictionary:
 			continue
 
 		var prio: int = int(h.get("priority", 1))
+		# The visible module under the pointer wins over a nearby clip's pick halo.
+		if box_hit and h.kind == &"pick_part" and DimmOperation.supports(h.part_id):
+			prio = 4
 		var score := screen_dist * 0.65 if box_hit else screen_dist
 		if prio > best_prio or (prio == best_prio and score < best_score):
 			best_prio = prio
@@ -1205,13 +1483,6 @@ func _cooler_slot_open(cm: Node3D, piece, slot: int) -> bool:
 	return true
 
 
-func _m2_screws_free(m2: Node3D) -> bool:
-	for s in m2.screws:
-		if s.depth > 0.00001:
-			return false
-	return true
-
-
 # =============================================================================
 # Idle / Carry Hand Tracking (Smooth visual hands following cursor)
 # =============================================================================
@@ -1222,8 +1493,12 @@ func _update_idle_or_carry(delta: float) -> void:
 
 	# Carrying a PC part (single or dual hand)
 	if _session.part_id != &"" and is_instance_valid(_session.item):
-		var target_item := _desired_carry_part_pose(cam)
-		_set_part_hand_poses(target_item, alpha)
+		if _session.dimm.desktop_active():
+			# Keep both hands and the DIMM at the pickup until the player chooses a socket.
+			for hand in _hands:
+				hand.set_buttons(Btn.NONE)
+		else:
+			_set_part_hand_poses(_desired_carry_part_pose(cam), alpha)
 		return
 
 	# Carrying a cable plug
@@ -1237,6 +1512,8 @@ func _update_idle_or_carry(delta: float) -> void:
 			var offset := _project_cursor(cam, socket.y) - socket
 			target_pos = socket + offset.limit_length(0.033) + Vector3.UP * 0.022
 		_hands[0].palm = _hands[0].palm.interpolate_with(PARK_LEFT, alpha)
+		if _session.item.global_position.distance_to(target_pos) > 0.08:
+			target_pos.y = maxf(target_pos.y, 1.23)
 		_hands[1].palm = _hands[1].palm.interpolate_with(Transform3D(_cable_palm_basis, target_pos), alpha)
 		return
 
@@ -1250,14 +1527,12 @@ func _update_idle_or_carry(delta: float) -> void:
 		return
 
 	# Carrying M.2 cover
-	var m2: Node3D = _session.controls.m2_cover
-	if m2._grip_hand == 1:
+	var m2: M2Cover = _session.controls.m2_cover
+	if m2.is_held(1):
 		var cover_pose := Transform3D(Basis.IDENTITY, _project_cursor(cam, 0.96))
-		if not _hover.is_empty() and _hover.get("kind") == &"park_m2_cover":
-			cover_pose = m2.tray_pose().translated(Vector3.UP * 0.016)
-		elif not _hover.is_empty() and _hover.get("kind") == &"refit_m2_cover":
-			cover_pose = m2.seat_pose().translated(Vector3.UP * 0.016)
-		var hand_goal: Transform3D = cover_pose * m2._offset.affine_inverse()
+		if _hover.get("kind") in [&"park_m2_cover", &"refit_m2_cover"]:
+			cover_pose = (_hover.pose as Transform3D).translated(Vector3.UP * 0.016)
+		var hand_goal := m2.hand_pose_for(cover_pose)
 		_hands[0].palm = _hands[0].palm.interpolate_with(PARK_LEFT, alpha)
 		_hands[1].palm = _hands[1].palm.interpolate_with(hand_goal, alpha)
 		return
@@ -1271,6 +1546,7 @@ func _update_idle_or_carry(delta: float) -> void:
 			piece_pose = Transform3D(Basis.IDENTITY, _hover.pos + Vector3.UP * 0.018)
 		elif not _hover.is_empty() and _hover.get("kind") == &"place_cooler_piece":
 			piece_pose = Transform3D(Basis.IDENTITY, _hover.pos + Vector3.UP * 0.018)
+		piece_pose.origin.y = maxf(piece_pose.origin.y, 1.20)
 		var hand_goal: Transform3D = piece_pose * hold.offset.affine_inverse()
 		_hands[0].palm = _hands[0].palm.interpolate_with(PARK_LEFT, alpha)
 		_hands[1].palm = _hands[1].palm.interpolate_with(hand_goal, alpha)
@@ -1288,10 +1564,8 @@ func _update_idle_or_carry(delta: float) -> void:
 	# Holding screwdriver
 	if _session.tools.driver_hand == 1:
 		var driver_goal := Transform3D(_basis_with_z(Vector3.UP, DRIVER_NEUTRAL_ROLL), _project_cursor(cam, 0.98) + Vector3.UP * (-Fasteners.DRIVER_TIP_OFFSET.z))
-		if not _hover.is_empty() and _hover.get("kind") == &"drive_screw":
-			var outward: Vector3 = _hover.normal
-			var basis := _basis_with_z(outward, DRIVER_NEUTRAL_ROLL + _drive_roll)
-			driver_goal = Transform3D(basis, _hover.pos + outward * (-Fasteners.DRIVER_TIP_OFFSET.z + 0.014))
+		if _hover.get("kind") == &"drive_screw":
+			driver_goal = _driver_pose(_hover.pos, _hover.normal, DRIVER_APPROACH_CLEARANCE)
 		_hands[0].palm = _hands[0].palm.interpolate_with(PARK_LEFT, alpha)
 		_hands[1].palm = _hands[1].palm.interpolate_with(driver_goal, alpha)
 		return
@@ -1310,9 +1584,10 @@ func _update_idle_or_carry(delta: float) -> void:
 func _desired_carry_part_pose(cam: Camera3D) -> Transform3D:
 	var mount: Transform3D = _session.mount_pose()
 	if not _hover.is_empty() and _hover.get("kind") == &"install_part":
-		var axis: Vector3 = (mount.basis * (_session.profile.axis as Vector3)).normalized()
-		if _session.part_id == &"psu":
+		# Large parts need the lift and turn in the install sequence before approaching the case.
+		if _session.part_id in [&"psu", &"gpu"]:
 			return _session.item.global_transform
+		var axis: Vector3 = (mount.basis * (_session.profile.axis as Vector3)).normalized()
 		return Transform3D(_session.item.global_basis, mount.origin + axis * (float(_session.profile.travel) + 0.065))
 	var half_y: float = (_workbench.parts[_session.part_id].size as Vector3).y * 0.5
 	var pos := _project_cursor(cam, 0.96 + half_y)
@@ -1355,89 +1630,151 @@ func _project_cursor(cam: Camera3D, height: float) -> Vector3:
 
 
 # =============================================================================
-# Continuous Screwdriver Turning
+# Electric Driver Alignment and Axial Follow
 # =============================================================================
 
 func _begin_driving(target: Dictionary, shift_pressed: bool) -> void:
-	if _session.tools.driver_hand != 1:
+	if _session.tools.driver_hand != 1 or _workbench.powered or _workbench.reset_hold_elapsed >= 0.0:
 		return
-	_driving = true
-	_drive_target = target
-	_drive_dir = float(target.get("default_dir", -1.0))
-	if shift_pressed:
-		_drive_dir = -_drive_dir
-	_drive_engaged = false
+	_drive_target = target.duplicate()
+	_drive_reverse = bool(target.default_reverse) != shift_pressed
+	if _drive_phase != DrivePhase.RETREAT:
+		_start_drive_phase(DrivePhase.ALIGN)
 
 
-func _stop_driving() -> void:
-	if not _driving:
+func _start_drive_phase(phase: DrivePhase) -> void:
+	_drive_phase = phase
+	_drive_elapsed = 0.0
+	_drive_start_pose = _session.tools.driver.global_transform
+	if phase == DrivePhase.ALIGN:
+		_drive_route.clear()
+
+
+func _stop_driving(interrupted := false) -> void:
+	if interrupted and is_instance_valid(_session):
+		_session.tools.suspend_driver()
+	if _drive_target.is_empty():
 		return
-	_driving = false
+	var head: Vector3 = _drive_target.pos
 	_drive_target = {}
-	_drive_returning = false
-	_drive_engaged = false
-	if _hands.size() == 2:
-		_hands[1].press = false
+	_hands[1].press = false
+	if _drive_phase == DrivePhase.RETREAT:
+		return
+	var was_pressed := _drive_phase == DrivePhase.WORK
+	var was_approaching := _drive_phase == DrivePhase.APPROACH
+	_drive_phase = DrivePhase.IDLE
+	if _session.tools.driver_hand != 1 or not (was_pressed or was_approaching):
+		return
+	var palm := _hands[1].palm
+	var gap := (palm * Fasteners.DRIVER_TIP_OFFSET - head).dot(palm.basis.z)
+	_drive_retreat_distance = DRIVER_RETREAT_CLEARANCE if was_pressed else maxf(0.0, DRIVER_RETREAT_CLEARANCE - gap)
+	if _drive_retreat_distance > 0.0:
+		_start_drive_phase(DrivePhase.RETREAT)
+
+
+func _step_driver_retreat(delta: float) -> void:
+	if _session.tools.driver_hand != 1:
+		_drive_target = {}
+		_drive_phase = DrivePhase.IDLE
+		return
+	_drive_elapsed += delta
+	var lift := _drive_retreat_distance * smoothstep(0.0, DRIVER_RETREAT_TIME, _drive_elapsed)
+	_hands[1].palm = _drive_start_pose.translated(_drive_start_pose.basis.z * lift)
+	_hands[1].set_buttons(Btn.GRIP)
+	if _drive_elapsed >= DRIVER_RETREAT_TIME:
+		_start_drive_phase(DrivePhase.IDLE if _drive_target.is_empty() else DrivePhase.ALIGN)
+
+
+func _driver_pose(point: Vector3, outward: Vector3, gap: float) -> Transform3D:
+	var basis := _basis_with_z(outward, DRIVER_NEUTRAL_ROLL)
+	return Transform3D(basis, point + outward * gap - basis * Fasteners.DRIVER_TIP_OFFSET)
+
+
+func _plan_driver_approach(approach: Transform3D) -> void:
+	var tools = _session.tools
+	var side_entry := absf(approach.basis.z.y) < 0.3
+	var direct: Transform3D = _session.collision.move_volume(tools.driver, approach, tools.driver_volumes)
+	if not side_entry and direct.is_equal_approx(approach):
+		_drive_route.append(approach)
+		return
+	# First withdraw sideways if leaving a screw on the rear panel. Lift and
+	# rotate above the hardware before lowering at the next screw's approach axis.
+	var start := _drive_start_pose
+	var top := maxf(maxf(start.origin.y, approach.origin.y), 1.26)
+	if absf(start.basis.z.y) < 0.3:
+		start = start.translated(start.basis.z * 0.065)
+		_drive_route.append(start)
+	start.origin.y = top
+	_drive_route.append(start)
+	var entry := approach
+	if absf(approach.basis.z.y) < 0.3:
+		entry = entry.translated(entry.basis.z * 0.065)
+	var above := entry
+	above.origin.y = top
+	_drive_route.append(above)
+	_drive_route.append(entry)
+	if not entry.is_equal_approx(approach):
+		_drive_route.append(approach)
+
+
+func _driver_contact() -> Dictionary:
+	match _drive_target.screw_system:
+		&"fastener":
+			var f: Fasteners.Fastener = _drive_target.fastener
+			if not _workbench.installed.has(f.part) or not is_instance_valid(f.anchor) or not is_instance_valid(f.head):
+				return {}
+			if f.part == &"board":
+				if _workbench.occupied_screw_holes.get(f.index) != f.screw:
+					return {}
+			elif not _session.tools.mount_fasteners.get(f.part, []).has(f):
+				return {}
+			return {"pos": f.contact_point(), "normal": f.outward()}
+		&"m2_cover":
+			for screw in _session.controls.m2_cover.screw_targets():
+				if screw.index == _drive_target.screw_index:
+					return screw
+		&"cooler_kit":
+			var piece: CoolerMount.Piece = _drive_target.piece
+			if _workbench.installed.has(&"board") and not _workbench.installed.has(&"cooler") and is_instance_valid(piece.model) and piece.state in [CoolerMount.State.ON_BOARD, CoolerMount.State.LOOSE, CoolerMount.State.FIXED]:
+				return {"pos": piece.fastener.contact_point(), "normal": piece.fastener.outward()}
+	return {}
 
 
 func _step_driving(delta: float) -> void:
-	if not _lmb_down or _session.tools.driver_hand != 1 or _drive_target.is_empty():
-		_stop_driving()
+	if not _lmb_down or _session.tools.driver_hand != 1:
+		_stop_driving(true)
+		return
+	var contact := _driver_contact()
+	if contact.is_empty():
+		_stop_driving(true)
 		return
 
-	var contact_pt := Vector3.ZERO
-	var outward := Vector3.UP
-	var finished := false
-	match _drive_target.get("screw_system"):
-		&"fastener":
-			var f: Fasteners.Fastener = _drive_target.fastener
-			if not is_instance_valid(f.anchor):
-				_stop_driving()
-				return
-			contact_pt = f.contact_point()
-			outward = f.outward()
-			finished = f.complete() if _drive_dir < 0.0 else is_zero_approx(f.depth)
-		&"m2_cover":
-			var f: Fasteners.Fastener = _drive_target.fastener
-			contact_pt = f.contact_point()
-			outward = f.outward()
-			finished = f.complete() if _drive_dir < 0.0 else is_zero_approx(f.depth)
-		&"cooler_kit":
-			var piece = _drive_target.piece
-			var cm: Node3D = _session.controls.cooler_mount
-			if piece.state != CoolerMount.State.ON_BOARD:
-				_stop_driving()
-				return
-			contact_pt = cm._board_pose(piece).origin
-			outward = cm._board.global_basis.y.normalized()
-			finished = piece.state != CoolerMount.State.ON_BOARD
-
-	if finished:
-		_stop_driving()
-		return
-
-	if not _drive_engaged:
-		# Snap cleanly onto screw head with press = true so session locks contact on first tick
-		_drive_engaged = true
-		var b := _basis_with_z(outward, DRIVER_NEUTRAL_ROLL + _drive_roll)
-		_hands[1].palm = Transform3D(b, contact_pt + outward * (-Fasteners.DRIVER_TIP_OFFSET.z))
-		_hands[1].set_buttons(Btn.GRIP | Btn.PRESS)
-		return
-
-	# Apply torque over a comfortable quarter-turn. Lift the Phillips bit clear
-	# of the recess while the wrist returns, then re-seat for the next stroke.
-	var turning_back := _drive_returning
-	var limit := _drive_dir * DRIVER_HALF_STROKE * (-1.0 if turning_back else 1.0)
-	var angular_speed := deg_to_rad(420.0 if turning_back else 330.0)
-	_drive_roll = move_toward(_drive_roll, limit, minf(angular_speed * delta, deg_to_rad(24.0)))
-	var basis := _basis_with_z(outward, DRIVER_NEUTRAL_ROLL + _drive_roll)
-	var lift := 0.003 if turning_back else 0.0
-	_hands[1].palm = Transform3D(basis, contact_pt + outward * (lift - Fasteners.DRIVER_TIP_OFFSET.z))
-	_hands[1].set_buttons(Btn.GRIP if turning_back else Btn.GRIP | Btn.PRESS)
-	if is_equal_approx(_drive_roll, limit):
-		_drive_returning = not turning_back
-		if turning_back:
-			_drive_engaged = false
+	var head: Vector3 = contact.pos
+	var outward: Vector3 = contact.normal
+	_drive_target.pos = head
+	_drive_elapsed += delta
+	var hand := _hands[1]
+	hand.set_buttons(Btn.GRIP)
+	match _drive_phase:
+		DrivePhase.ALIGN:
+			if _drive_route.is_empty():
+				_plan_driver_approach(_driver_pose(head, outward, DRIVER_APPROACH_CLEARANCE))
+			var progress := smoothstep(0.0, DRIVER_ALIGN_TIME, _drive_elapsed)
+			hand.palm = _drive_start_pose.interpolate_with(_drive_route.front(), progress)
+			if _drive_elapsed >= DRIVER_ALIGN_TIME:
+				_drive_start_pose = _drive_route.pop_front()
+				_drive_elapsed = 0.0
+				if _drive_route.is_empty():
+					_start_drive_phase(DrivePhase.APPROACH)
+		DrivePhase.APPROACH:
+			var progress := smoothstep(0.0, DRIVER_APPROACH_TIME, _drive_elapsed)
+			hand.palm = _driver_pose(head, outward, lerpf(DRIVER_APPROACH_CLEARANCE, 0.0, progress))
+			if _drive_elapsed >= DRIVER_APPROACH_TIME:
+				hand.press = true
+				_start_drive_phase(DrivePhase.WORK)
+		DrivePhase.WORK:
+			hand.palm = _driver_pose(head, outward, 0.0)
+			hand.press = true
 
 
 # =============================================================================
@@ -1472,6 +1809,10 @@ func _step_queue(delta: float) -> void:
 		if _queue.is_empty():
 			return
 		_active_step = _queue.pop_front()
+		if (_active_step.get("cpu_socket_release", false) and not _session.cpu_resting) or (_active_step.get("after_install", false) and (_session.part_id != &"" or _session.cable_id != &"")):
+			_active_step = {}
+			_queue.clear()
+			return
 		if _active_step.has("part_pose"):
 			if _session.part_id == &"" or _session.primary < 0:
 				_active_step = {}
@@ -1494,8 +1835,8 @@ func _step_queue(delta: float) -> void:
 				_active_step["rb"] = _active_step.pb
 			_active_step["is_dual_part"] = (s >= 0)
 			_active_step["start_item"] = _hands[p].palm * _session.hold_offset
-		_step_start_left = _hands[0].palm
-		_step_start_right = _hands[1].palm
+		_step_start_left = _accepted_palm(0)
+		_step_start_right = _accepted_palm(1)
 		_step_elapsed = 0.0
 		_step_held = 0
 
@@ -1508,6 +1849,9 @@ func _step_queue(delta: float) -> void:
 		var start_item: Transform3D = _active_step.start_item
 		var goal_item: Transform3D = _active_step.part_pose
 		var cur_item: Transform3D = start_item.interpolate_with(goal_item, ease_t)
+		if _active_step.has("part_pivot"):
+			var pivot: Vector3 = _active_step.part_pivot
+			cur_item.origin = (start_item * pivot).lerp(goal_item * pivot, ease_t) - cur_item.basis * pivot
 		var p_pose: Transform3D = cur_item * _session.hold_offset.affine_inverse()
 		var s_pose: Transform3D = _session.grip_target(cur_item, _session.secondary_pad)
 		if _session.primary == 0:
@@ -1520,8 +1864,34 @@ func _step_queue(delta: float) -> void:
 		_hands[0].palm = _step_start_left.interpolate_with(_active_step.left, ease_t)
 		_hands[1].palm = _step_start_right.interpolate_with(_active_step.right, ease_t)
 
+	if _active_step.has("reach"):
+		for side: int in _active_step.reach:
+			var open_hand: Dictionary = _active_step.reach[side].duplicate()
+			var contact: Transform3D = open_hand.pose
+			var clearance: Vector3 = open_hand.get("grip_outward", Vector3.UP) * float(open_hand.grip_approach)
+			var outward: Vector3 = open_hand.get("grip_outward", contact.basis.z.slide(Vector3.UP))
+			var above := Vector3.UP * 0.075 + outward * 0.070
+			var remaining := 0.0 if _active_step.get("reach_at_pad", false) else 1.0 - ease_t
+			if side == 1 and _active_step.has("right_reach_remaining"):
+				var range_remaining: Vector2 = _active_step.right_reach_remaining
+				remaining = lerpf(range_remaining.x, range_remaining.y, ease_t)
+			var offset := clearance + above * remaining
+			if open_hand.grip_style == &"psu_cradle":
+				offset += _psu_rest_offset(side) * smoothstep(0.15, 1.0, remaining)
+			open_hand.pose = contact.translated(offset)
+			open_hand.pregrasp = true
+			_hands[side].reach = open_hand
+	if _active_step.has("bench_pinch"):
+		var pinch_hand := _hands[int(_active_step.bench_pinch)]
+		pinch_hand.bench_pinch = true
+		pinch_hand.bench_yaw = _active_step.get("bench_yaw", 0.0)
+	_hands[0].bench_support = _active_step.get("bench_support", false)
 	_hands[0].set_buttons(int(_active_step.lb))
 	_hands[1].set_buttons(int(_active_step.rb))
+	if _active_step.has("cpu_release_hand"):
+		_hands[int(_active_step.cpu_release_hand)].cpu_release = ease_t
+	if _active_step.has("driver_wrap"):
+		_driver_wrap = t if _active_step.driver_wrap else 0.0
 
 	if t >= 1.0:
 		_step_held += 1
@@ -1534,16 +1904,47 @@ func _step_queue(delta: float) -> void:
 # =============================================================================
 
 func _queue_release_all() -> void:
-	_stop_driving()
+	if _session.dimm.desktop_active():
+		_session.dimm.cancel()
+		return
+	_stop_driving(true)
 	_queue.clear()
 	_active_step = {}
+	# Return a loose component to the spot that clear_hold() reveals when the
+	# buttons open. Keep a guided insertion or removal at its current engagement.
+	if _session.part_id != &"" and not _session.pending_removal and not _session.guide_entered and not _session.cpu_resting and not _session.standoff_engaged and not _session.ssd_socket_engaged and (not _session.profile.dual or _session.secondary >= 0):
+		var source: Transform3D = _session.pickup_pose
+		var held: Transform3D = _session.item.global_transform
+		var above := source
+		var return_height := PSU_CARRY_HEIGHT if _session.part_id == &"psu" else 0.080
+		above.origin.y = maxf(source.origin.y + return_height, held.origin.y)
+		var raised := held
+		raised.origin.y = above.origin.y
+		var primary_button := _hands[_session.primary].buttons_mask()
+		var secondary_button := Btn.GRIP if _session.secondary >= 0 else Btn.NONE
+		var label := "将%s放回桌垫..." % _workbench.parts[_session.part_id].label
+		_push_part_step(raised, primary_button, secondary_button, 0.10, 1, label)
+		_push_part_step(above, primary_button, secondary_button, 0.24, 1, label)
+		if _session.part_id == &"psu":
+			_queue_psu_tip(source, false, label)
+			# The mat has the weight. Release the steadying hand, then the cradle.
+			_push_part_step(source, primary_button, Btn.NONE, 0.09, 1, label)
+		else:
+			_push_part_step(source, primary_button, secondary_button, 0.18, 3, label)
+			if _session.part_id == &"cpu":
+				_push_part_step(source, Btn.PINCH, Btn.NONE, CPU_RELEASE_TIME, 1, label)
+				_queue.back().cpu_release_hand = _session.primary
+		_push_part_step(source, Btn.NONE, Btn.NONE, 0.0, 1, label)
+		var retreat_time := PSU_REACH_TIME if _session.part_id == &"psu" else WITHDRAW_TIME
+		_push_step(PARK_LEFT, Btn.NONE, PARK_RIGHT, Btn.NONE, retreat_time, 1, label)
+		return
 	# If holding screwdriver, drop it cleanly back onto desk rest area
 	if _session.tools.driver_hand == 1:
 		var rest := _driver_pickup_pose(_session.tools.driver_rest)
-		_push_step(PARK_LEFT, Btn.NONE, rest.translated(Vector3.UP * 0.14), Btn.GRIP, 0.18, 1, "放回十字螺丝刀...")
-		_push_step(PARK_LEFT, Btn.NONE, rest, Btn.GRIP, 0.17, 1, "放回十字螺丝刀...")
-		_push_step(PARK_LEFT, Btn.NONE, rest, Btn.NONE, 0.0, 1, "放回十字螺丝刀...")
-		_push_step(PARK_LEFT, Btn.NONE, rest.translated(Vector3.UP * 0.04), Btn.NONE, 0.06, 1)
+		_push_step(PARK_LEFT, Btn.NONE, rest.translated(Vector3.UP * 0.14), Btn.GRIP, 0.18, 1, "放回电动螺丝刀...")
+		_push_step(PARK_LEFT, Btn.NONE, rest, Btn.GRIP, 0.17, 4, "放回电动螺丝刀...")
+		_push_step(PARK_LEFT, Btn.NONE, rest, Btn.NONE, 0.0, 1, "放回电动螺丝刀...")
+		_push_step(PARK_LEFT, Btn.NONE, PARK_RIGHT, Btn.NONE, WITHDRAW_TIME + Glove.CONTACT_TIME, 1)
 		return
 	_push_step(_hands[0].palm, Btn.NONE, _hands[1].palm, Btn.NONE, 0.0, 2, "已松手")
 	_push_step(PARK_LEFT, Btn.NONE, _hands[1].palm.translated(Vector3.UP * 0.03), Btn.NONE, 0.06, 1)
@@ -1567,12 +1968,16 @@ func _driver_pickup_pose(rest: Transform3D) -> Transform3D:
 func _queue_pick_driver() -> void:
 	var grab := _driver_pickup_pose(_session.tools.driver.global_transform)
 	var lifted := grab.translated(Vector3.UP * 0.14)
-	_drive_roll = 0.0
-	_push_step(PARK_LEFT, Btn.NONE, grab.translated(Vector3.UP * 0.05), Btn.NONE, 0.10, 1, "拿起十字螺丝刀...")
-	_push_step(PARK_LEFT, Btn.NONE, grab, Btn.NONE, 0.06, 1, "拿起十字螺丝刀...")
-	_push_step(PARK_LEFT, Btn.NONE, grab, Btn.GRIP, 0.0, 1, "拿起十字螺丝刀...")
-	_push_step(PARK_LEFT, Btn.NONE, lifted, Btn.GRIP, 0.15, 1)
-	_push_step(PARK_LEFT, Btn.NONE, Transform3D(_basis_with_z(Vector3.UP, DRIVER_NEUTRAL_ROLL), lifted.origin), Btn.GRIP, 0.20, 1)
+	var reach: Dictionary = _session.tools.driver_visual_hand({}, 1)
+	reach.grip_approach = 0.0
+	_push_step(PARK_LEFT, Btn.NONE, grab, Btn.NONE, 0.17, 1, "拿起电动螺丝刀...")
+	_queue.back().reach = {1: reach}
+	_push_step(PARK_LEFT, Btn.NONE, grab, Btn.GRIP, Glove.CONTACT_TIME, 1, "拿起电动螺丝刀...")
+	_queue.back().driver_wrap = false
+	_push_step(PARK_LEFT, Btn.NONE, lifted, Btn.GRIP, 0.24, 1, "抬起电动螺丝刀...")
+	_queue.back().driver_wrap = false
+	_push_step(PARK_LEFT, Btn.NONE, Transform3D(_basis_with_z(Vector3.UP, DRIVER_NEUTRAL_ROLL), lifted.origin), Btn.GRIP, 0.22, 1, "转握电动螺丝刀...")
+	_queue.back().driver_wrap = true
 
 
 func _queue_pick_paste() -> void:
@@ -1592,6 +1997,9 @@ func _queue_apply_paste(site_index: int) -> void:
 	var hand_pos := tip_target + Vector3.UP * 0.044
 	var above := Transform3D(REST_BASIS, hand_pos + Vector3.UP * 0.014)
 	var contact := Transform3D(REST_BASIS, hand_pos)
+	var current: Transform3D = _session.controls.paste_tool.global_transform
+	if current.origin.distance_to(above.origin) > 0.09:
+		_queue_accessory_transfer(current, above, Transform3D.IDENTITY, Btn.GRIP, "点涂硅脂...")
 	_push_step(PARK_LEFT, Btn.NONE, above, Btn.GRIP, 0.06, 1, "点涂硅脂...")
 	_push_step(PARK_LEFT, Btn.NONE, contact, Btn.GRIP, 0.04, 1, "点涂硅脂...")
 	_push_step(PARK_LEFT, Btn.NONE, contact, Btn.GRIP | Btn.PRESS, 0.0, 2, "点涂硅脂...")
@@ -1621,13 +2029,19 @@ func _queue_seat_board_screw(hole_index: int) -> void:
 	_push_step(PARK_LEFT, Btn.NONE, above, Btn.NONE, 0.05, 1)
 
 
+func _mark_bench_pinch(first_step: int, side := 1) -> void:
+	for i in range(first_step, _queue.size()):
+		_queue[i].bench_pinch = side
+
+
 func _queue_am5_latch() -> void:
+	var first_step := _queue.size()
 	var tip: Vector3 = _session.controls.lever_tip()
 	var latch: Node3D = _workbench.latch_target
 	var grab := Transform3D(REST_BASIS, tip)
 	if not _workbench.cpu_latch_open:
-		var unhook := Transform3D(REST_BASIS, tip + latch.global_basis * Vector3(-0.006, 0.0, 0.0))
-		var lifted := Transform3D(REST_BASIS, tip + latch.global_basis * Vector3(-0.006, 0.018, 0.0))
+		var unhook := Transform3D(REST_BASIS, tip + latch.global_basis * Vector3(0.006, 0.0, 0.0))
+		var lifted := Transform3D(REST_BASIS, tip + latch.global_basis * Vector3(0.006, 0.018, 0.0))
 		_push_step(PARK_LEFT, Btn.NONE, grab.translated(Vector3.UP * 0.02), Btn.NONE, 0.06, 1, "打开 AM5 压杆...")
 		_push_step(PARK_LEFT, Btn.NONE, grab, Btn.NONE, 0.03, 1, "打开 AM5 压杆...")
 		_push_step(PARK_LEFT, Btn.NONE, grab, Btn.PINCH, 0.0, 1, "打开 AM5 压杆...")
@@ -1635,17 +2049,19 @@ func _queue_am5_latch() -> void:
 		_push_step(PARK_LEFT, Btn.NONE, lifted, Btn.PINCH, 0.10, 2, "打开 AM5 压杆...")
 		_push_step(PARK_LEFT, Btn.NONE, lifted.translated(Vector3.UP * 0.02), Btn.NONE, 0.05, 1)
 	else:
-		var pushed := Transform3D(REST_BASIS, tip + latch.global_basis * Vector3(0.002, -0.016, 0.0))
+		var pushed := Transform3D(REST_BASIS, tip + latch.global_basis * Vector3(-0.002, -0.016, 0.0))
 		_push_step(PARK_LEFT, Btn.NONE, grab.translated(Vector3.UP * 0.02), Btn.NONE, 0.06, 1, "扣紧 AM5 压杆...")
 		_push_step(PARK_LEFT, Btn.NONE, grab, Btn.NONE, 0.03, 1, "扣紧 AM5 压杆...")
 		_push_step(PARK_LEFT, Btn.NONE, grab, Btn.PINCH, 0.0, 1, "扣紧 AM5 压杆...")
 		_push_step(PARK_LEFT, Btn.NONE, pushed, Btn.PINCH, 0.10, 2, "扣紧 AM5 压杆...")
 		_push_step(PARK_LEFT, Btn.NONE, pushed.translated(Vector3.UP * 0.03), Btn.NONE, 0.05, 1)
+	_mark_bench_pinch(first_step)
 
 
 func _queue_dimm_clip(_id: StringName, clip: Node3D, side: float = 1.0) -> void:
 	if not is_instance_valid(clip):
 		return
+	var first_step := _queue.size()
 	var tip_pos := clip.to_global(Vector3(0.0, 0.0055, 0.0))
 	var start := Transform3D(REST_BASIS, tip_pos)
 	var pushed := Transform3D(REST_BASIS, tip_pos + clip.global_basis * Vector3(0.0, 0.0, side * 0.009))
@@ -1653,7 +2069,13 @@ func _queue_dimm_clip(_id: StringName, clip: Node3D, side: float = 1.0) -> void:
 	_push_step(PARK_LEFT, Btn.NONE, start, Btn.NONE, 0.03, 1, "掰开 DIMM 卡扣...")
 	_push_step(PARK_LEFT, Btn.NONE, start, Btn.PINCH, 0.0, 1, "掰开 DIMM 卡扣...")
 	_push_step(PARK_LEFT, Btn.NONE, pushed, Btn.PINCH, 0.06, 2, "掰开 DIMM 卡扣...")
-	_push_step(PARK_LEFT, Btn.NONE, pushed.translated(Vector3.UP * 0.02), Btn.NONE, 0.05, 1)
+	_push_step(PARK_LEFT, Btn.NONE, pushed.translated(Vector3.UP * 0.02), Btn.NONE, 0.08, 1)
+	_mark_bench_pinch(first_step)
+	# Approach diagonally from the open end of the slot.
+	var outward := (pushed.origin - start.origin).normalized()
+	var yaw := atan2(outward.x - 0.65, outward.z)
+	for i in range(first_step, _queue.size()):
+		_queue[i].bench_yaw = yaw
 
 
 func _queue_pcie_clip() -> void:
@@ -1778,7 +2200,7 @@ func _bag_cooler_pieces_action(clicked_piece, grab_all: bool) -> void:
 
 
 func return_one_from_bag() -> void:
-	if is_busy() or _driving:
+	if is_busy() or not _drive_target.is_empty():
 		return
 	if not _bag_cooler_pieces.is_empty():
 		var piece = _bag_cooler_pieces.pop_back()
@@ -1793,7 +2215,7 @@ func return_one_from_bag() -> void:
 
 
 func return_all_from_bag() -> void:
-	if is_busy() or _driving or bag_is_empty():
+	if is_busy() or not _drive_target.is_empty() or bag_is_empty():
 		return
 	var count := bag_total_count()
 	_restore_all_bag_items()
@@ -1877,29 +2299,34 @@ func _queue_place_cooler_from_bag(kind: int, hole: int) -> void:
 
 
 func _queue_m2_lock() -> void:
+	var first_step := _queue.size()
 	var lock: Vector3 = _workbench.ssd_lock.global_position
 	var ssd_model: Node3D = _workbench.slot_nodes[&"ssd"].model
 	var tail: Vector3 = ssd_model.to_global(Vector3(0.035, 0.002, 0.0))
 	var left_tail := Transform3D(REST_BASIS, tail)
-	var r_start := Transform3D(REST_BASIS, lock + Vector3.RIGHT * 0.008)
+	# Grip the raised thumb fin near its outer end, above the drive and its post.
+	var fin: Vector3 = _session.controls.ssd_lock_grip()
+	var r_start := Transform3D(REST_BASIS, fin)
 	_push_step(left_tail.translated(Vector3.UP * 0.02), Btn.NONE, r_start.translated(Vector3.UP * 0.02), Btn.NONE, 0.06, 1, "锁紧 M.2 尾端...")
 	_push_step(left_tail, Btn.PRESS, r_start, Btn.NONE, 0.03, 1, "锁紧 M.2 尾端...")
 	_push_step(left_tail, Btn.PRESS, r_start, Btn.PINCH, 0.0, 1, "锁紧 M.2 尾端...")
-	# Smooth arc around lock center (0 -> PI/2, angle >= 1.22 rad)
+	# Follow the actual fin from the open quarter-turn to its flat, locked pose.
 	for i in range(1, 7):
-		var a := (PI * 0.52) * float(i) / 6.0
-		var pt := lock + Vector3(cos(a), 0.0, -sin(a)) * 0.008
+		var a := -PI * 0.5 * float(i) / 6.0
+		var pt := lock + (fin - lock).rotated(ssd_model.global_basis.y.normalized(), a)
 		_push_step(left_tail, Btn.PRESS, Transform3D(REST_BASIS, pt), Btn.PINCH, 0.025, 1, "锁紧 M.2 尾端...")
-	_push_step(PARK_LEFT, Btn.NONE, Transform3D(REST_BASIS, lock + Vector3.UP * 0.03), Btn.NONE, 0.06, 1)
+	_push_step(left_tail.translated(Vector3.UP * 0.055), Btn.NONE, Transform3D(REST_BASIS, lock + Vector3.UP * 0.04), Btn.NONE, 0.08, 1)
+	_mark_bench_pinch(first_step)
+	for i in range(first_step, _queue.size()):
+		_queue[i].bench_support = true
+		# Approach from the PCIe side, leaving the populated DIMMs behind the wrist.
+		_queue[i].bench_yaw = PI
 
 
-func _queue_peel_m2_film() -> void:
-	var m2: Node3D = _session.controls.m2_cover
-	var tab: Vector3 = m2.liner_tab.global_position
-	var tray: Transform3D = m2.tray_pose()
-	var grab := Transform3D(REST_BASIS, tab)
-	var lifted := Transform3D(REST_BASIS, tab - tray.basis.y * 0.007)
-	var pulled := Transform3D(REST_BASIS, tab - tray.basis.y * 0.008 + tray.basis.x * 0.072)
+func _queue_peel_m2_film(tab: Transform3D) -> void:
+	var grab := Transform3D(REST_BASIS, tab.origin)
+	var lifted := Transform3D(REST_BASIS, tab.origin - tab.basis.y * 0.007)
+	var pulled := Transform3D(REST_BASIS, tab.origin - tab.basis.y * 0.008 + tab.basis.x * 0.072)
 	_push_step(PARK_LEFT, Btn.NONE, grab.translated(Vector3.UP * 0.02), Btn.NONE, 0.06, 1, "揭除蓝色离型膜...")
 	_push_step(PARK_LEFT, Btn.NONE, grab, Btn.NONE, 0.03, 1, "揭除蓝色离型膜...")
 	_push_step(PARK_LEFT, Btn.NONE, grab, Btn.PINCH, 0.0, 1, "揭除蓝色离型膜...")
@@ -1908,40 +2335,53 @@ func _queue_peel_m2_film() -> void:
 	_push_step(PARK_LEFT, Btn.NONE, pulled.translated(Vector3.UP * 0.03), Btn.NONE, 0.05, 1)
 
 
-func _queue_pick_m2_cover() -> void:
-	var m2: Node3D = _session.controls.m2_cover
-	var cover_pose: Transform3D = m2.cover.global_transform
-	var lift_pose := cover_pose.translated(cover_pose.basis.y * 0.018)
-	if m2._location == M2Cover.Location.TRAY:
-		lift_pose = cover_pose.translated(Vector3.UP * 0.025)
+func _queue_pick_m2_cover(cover_pose: Transform3D, from_tray: bool) -> void:
+	var lift_pose := cover_pose.translated(Vector3.UP * 0.025 if from_tray else cover_pose.basis.y * 0.018)
 	_push_step(PARK_LEFT, Btn.NONE, cover_pose.translated(Vector3.UP * 0.025), Btn.NONE, 0.06, 1, "拿起 M.2 散热盖...")
 	_push_step(PARK_LEFT, Btn.NONE, cover_pose, Btn.NONE, 0.03, 1, "拿起 M.2 散热盖...")
 	_push_step(PARK_LEFT, Btn.NONE, cover_pose, Btn.GRIP, 0.0, 2, "拿起 M.2 散热盖...")
 	_push_step(PARK_LEFT, Btn.NONE, lift_pose, Btn.GRIP, 0.08, 2, "拿起 M.2 散热盖...")
 
 
-func _queue_park_m2_cover() -> void:
-	var m2: Node3D = _session.controls.m2_cover
-	var offset_inv: Transform3D = m2._offset.affine_inverse()
-	var tray: Transform3D = m2.tray_pose()
-	var above := tray.translated(Vector3.UP * 0.022) * offset_inv
-	var seat := tray * offset_inv
-	if not m2._lifted:
-		var lift: Transform3D = m2.seat_pose().translated_local(Vector3.UP * 0.016) * offset_inv
+func _queue_park_m2_cover(tray: Transform3D) -> void:
+	var m2: M2Cover = _session.controls.m2_cover
+	var above := m2.hand_pose_for(tray.translated(Vector3.UP * 0.022))
+	var seat := m2.hand_pose_for(tray)
+	if m2.needs_lift():
+		var lift := m2.hand_pose_for(m2.seat_pose().translated_local(Vector3.UP * 0.016))
 		_push_step(PARK_LEFT, Btn.NONE, lift, Btn.GRIP, 0.08, 2, "竖直提起 M.2 散热盖...")
-	_push_step(PARK_LEFT, Btn.NONE, above, Btn.GRIP, 0.14, 1, "翻面停放 M.2 散热盖...")
+	_queue_accessory_transfer(m2.cover.global_transform, tray, m2.hand_pose_for(Transform3D.IDENTITY), Btn.GRIP, "翻面停放 M.2 散热盖...")
+	_push_step(PARK_LEFT, Btn.NONE, above, Btn.GRIP, 0.10, 1, "翻面停放 M.2 散热盖...")
 	_push_step(PARK_LEFT, Btn.NONE, seat, Btn.GRIP, 0.08, 2, "翻面停放 M.2 散热盖...")
 	_push_step(PARK_LEFT, Btn.NONE, seat, Btn.NONE, 0.0, 2, "翻面停放 M.2 散热盖...")
 	_push_step(PARK_LEFT, Btn.NONE, above, Btn.NONE, 0.06, 1)
 
 
-func _queue_refit_m2_cover() -> void:
-	var m2: Node3D = _session.controls.m2_cover
-	var offset_inv: Transform3D = m2._offset.affine_inverse()
-	var seat_pose: Transform3D = m2.seat_pose()
-	var approach := seat_pose.translated_local(Vector3.UP * 0.010) * offset_inv
-	var seat := seat_pose * offset_inv
-	_push_step(PARK_LEFT, Btn.NONE, approach, Btn.GRIP, 0.14, 2, "对孔装回 M.2 散热盖...")
+func _accepted_palm(index: int) -> Transform3D:
+	var hand := _hands[index]
+	if _session.cable_id != &"" and _session.primary == index:
+		return Transform3D(hand.palm.basis, _session.item.global_position)
+	var cooler_mount: Node3D = _session.controls.cooler_mount
+	if cooler_mount.occupied(index):
+		return cooler_mount.held_hand_pose(index)
+	return hand.palm
+
+
+func _queue_accessory_transfer(current: Transform3D, target: Transform3D, grip: Transform3D, buttons: int, label: String) -> void:
+	var raised := current
+	raised.origin.y = maxf(raised.origin.y, 1.20)
+	var above := target
+	above.origin.y = raised.origin.y
+	_push_step(PARK_LEFT, Btn.NONE, raised * grip, buttons, 0.18, 1, label)
+	_push_step(PARK_LEFT, Btn.NONE, above * grip, buttons, 0.22, 1, label)
+
+
+func _queue_refit_m2_cover(seat_pose: Transform3D) -> void:
+	var m2: M2Cover = _session.controls.m2_cover
+	var approach := m2.hand_pose_for(seat_pose.translated_local(Vector3.UP * 0.010))
+	var seat := m2.hand_pose_for(seat_pose)
+	_queue_accessory_transfer(m2.cover.global_transform, seat_pose, m2.hand_pose_for(Transform3D.IDENTITY), Btn.GRIP, "对孔装回 M.2 散热盖...")
+	_push_step(PARK_LEFT, Btn.NONE, approach, Btn.GRIP, 0.10, 2, "对孔装回 M.2 散热盖...")
 	_push_step(PARK_LEFT, Btn.NONE, seat, Btn.GRIP, 0.08, 2, "对孔装回 M.2 散热盖...")
 	_push_step(PARK_LEFT, Btn.NONE, seat, Btn.NONE, 0.0, 2, "对孔装回 M.2 散热盖...")
 	_push_step(PARK_LEFT, Btn.NONE, approach, Btn.NONE, 0.06, 1)
@@ -1956,6 +2396,9 @@ func _queue_pick_cooler_piece(piece) -> void:
 	_push_step(PARK_LEFT, Btn.NONE, pose, Btn.NONE, 0.03, 1, "拿起 %s..." % piece.label)
 	_push_step(PARK_LEFT, Btn.NONE, pose, btn, 0.0, 2, "拿起 %s..." % piece.label)
 	_push_step(PARK_LEFT, Btn.NONE, lift, btn, 0.08, 2, "拿起 %s..." % piece.label)
+	if piece.state == CoolerMount.State.TRAY:
+		lift.origin.y = 1.20
+		_push_step(PARK_LEFT, Btn.NONE, lift, btn, 0.18, 2, "拿起 %s..." % piece.label)
 
 
 func _queue_park_cooler_piece(piece, slot: int) -> void:
@@ -1973,6 +2416,7 @@ func _queue_park_cooler_piece(piece, slot: int) -> void:
 	var target_pose := Transform3D(Basis.IDENTITY, target_pos)
 	var above := target_pose.translated(Vector3.UP * 0.020) * offset_inv
 	var seat := target_pose * offset_inv
+	_queue_accessory_transfer(piece.model.global_transform, target_pose, offset_inv, btn, "收纳 %s..." % piece.label)
 	_push_step(PARK_LEFT, Btn.NONE, above, btn, 0.12, 1, "收纳 %s..." % piece.label)
 	_push_step(PARK_LEFT, Btn.NONE, seat, btn, 0.06, 2, "收纳 %s..." % piece.label)
 	_push_step(PARK_LEFT, Btn.NONE, seat, Btn.NONE, 0.0, 2, "收纳 %s..." % piece.label)
@@ -1994,13 +2438,43 @@ func _queue_place_cooler_piece(piece, hole: int) -> void:
 		target_pose = cm._board.global_transform * Transform3D(Basis.IDENTITY, cm._hole_position(hole, y_h))
 	var approach := target_pose.translated_local(Vector3.UP * 0.010) * offset_inv
 	var seat := target_pose * offset_inv
+	_queue_accessory_transfer(piece.model.global_transform, target_pose, offset_inv, btn, "安装 %s..." % piece.label)
 	_push_step(PARK_LEFT, Btn.NONE, approach, btn, 0.12, 2, "安装 %s..." % piece.label)
 	_push_step(PARK_LEFT, Btn.NONE, seat, btn, 0.07, 2, "安装 %s..." % piece.label)
 	_push_step(PARK_LEFT, Btn.NONE, seat, Btn.NONE, 0.0, 2, "安装 %s..." % piece.label)
 	_push_step(PARK_LEFT, Btn.NONE, approach, Btn.NONE, 0.05, 1)
 
 
+func _psu_rest_offset(side: int) -> Vector3:
+	var camera_axes := _viewport.get_camera_3d().global_basis
+	var sideways := camera_axes.x * (-1.0 if side == 0 else 1.0)
+	return sideways * 0.205 + camera_axes.z.slide(Vector3.UP).normalized() * 0.095
+
+
+func _open_contact(side: int, id: StringName, pad: int) -> Dictionary:
+	var fitted: Dictionary = _session.part_visual_hand(side, pad, false, id)
+	var contact := {"pose": fitted.pose, "grip_style": fitted.grip_style,
+		"grip_thickness": fitted.get("grip_thickness", 0.0016), "grip_approach": 0.0 if id == &"cpu" else fitted.grip_approach}
+	if fitted.has("grip_outward"):
+		contact.grip_outward = fitted.grip_outward
+	return contact
+
+
+func _queue_psu_tip(flat: Transform3D, raising: bool, label: String) -> void:
+	var size: Vector3 = _workbench.parts[&"psu"].size
+	var edge := Vector3(-size.x * 0.5, -size.y * 0.5, 0.0)
+	var roll := Basis(Vector3.BACK, deg_to_rad(13.0))
+	var tipped := flat * Transform3D(roll, edge - roll * edge)
+	if not raising:
+		_push_part_step(tipped, Btn.GRIP, Btn.GRIP, 0.34, 1, label)
+	_push_part_step(tipped if raising else flat, Btn.GRIP, Btn.GRIP, 0.20, 1 if raising else 3, label)
+	_queue.back().part_pivot = edge
+
+
 func _queue_pick_part(id: StringName) -> void:
+	if DimmOperation.supports(id):
+		_session.dimm.begin_pick(id)
+		return
 	var visual: Node3D = _workbench.source_nodes[id].model
 	var pose: Transform3D = visual.global_transform
 	var part: Dictionary = _workbench.parts[id]
@@ -2018,25 +2492,63 @@ func _queue_pick_part(id: StringName) -> void:
 			var swap := p0
 			p0 = p1
 			p1 = swap
-		_push_step(p0.translated(Vector3.UP * 0.03), Btn.NONE, p1.translated(Vector3.UP * 0.03), Btn.NONE, 0.06, 1, label)
-		_push_step(p0, Btn.NONE, p1, Btn.NONE, 0.03, 1, label)
-		_push_step(p0, btn, p1, Btn.NONE, 0.0, 1, label)
-		_push_step(p0, btn, p1, btn, 0.0, 1 if id == &"board" else 2, label)
-		_push_step(p0.translated(Vector3.UP * 0.067), btn, p1.translated(Vector3.UP * 0.067), btn, 0.15, 1, label)
-		if id in [&"ram_a", &"ram_b"]:
-			# Clear the mat before moving the thumb under the spreader.
-			_push_step(p0.translated(Vector3.UP * 0.067), btn, p1.translated(Vector3.UP * 0.067), btn, 0.11, 1, label)
+		var left_pad := Profiles.closest_pad(pose, spec.pads, p0.origin, spec.radius)
+		var right_pad := Profiles.closest_pad(pose, spec.pads, p1.origin, spec.radius)
+		var right_reach := _open_contact(1, id, right_pad)
+		var is_psu := id == &"psu"
+		var reach_duration := PSU_REACH_TIME - PSU_SUPPORT_DELAY if is_psu else REACH_TIME
+		var right_pregrasp := p1
+		if is_psu:
+			right_pregrasp.origin += Vector3.UP * 0.012
+		_push_step(p0, Btn.NONE, right_pregrasp, Btn.NONE, reach_duration, 1, label)
+		_queue.back().reach = {0: _open_contact(0, id, left_pad), 1: right_reach}
+		if is_psu:
+			_queue.back().right_reach_remaining = Vector2(1.0, 0.18)
+		_push_step(p0, btn, p1, Btn.NONE, PSU_SUPPORT_DELAY if is_psu else 0.0, 1, label)
+		_queue.back().reach = {1: right_reach}
+		_queue.back().reach_at_pad = true
+		if is_psu:
+			_queue.back().right_reach_remaining = Vector2(0.18, 0.0)
+		var close_time := Glove.CONTACT_TIME + 0.045
+		_push_step(p0, btn, p1, btn, close_time, 1, label)
+		if is_psu:
+			# Leave the far lower edge on the mat while the near hand rolls in.
+			_queue_psu_tip(pose, true, label)
+			_push_part_step(pose.translated(Vector3.UP * PSU_CARRY_HEIGHT), btn, btn, 0.40, 1, label)
+		else:
+			var lift := Vector3.UP * 0.067
+			_push_step(p0.translated(lift), btn, p1.translated(lift), btn, 0.15, 1, label)
 	else:
 		var p0 := pose * Transform3D(Profiles.grip_frame(id, 0), spec.pads[0])
+		var first_step := _queue.size()
 		if id == &"standoff":
 			p0.basis = REST_BASIS
-		_push_step(PARK_LEFT, Btn.NONE, p0.translated(Vector3.UP * 0.03), Btn.NONE, 0.06, 1, label)
-		_push_step(PARK_LEFT, Btn.NONE, p0, Btn.NONE, 0.03, 1, label)
-		_push_step(PARK_LEFT, Btn.NONE, p0, btn, 0.0, 2, label)
-		_push_step(PARK_LEFT, Btn.NONE, p0.translated(Vector3.UP * 0.045), btn, 0.08, 1, label)
+			_push_step(PARK_LEFT, Btn.NONE, p0.translated(Vector3.UP * 0.165), Btn.NONE, 0.22, 1, label)
+			_push_step(PARK_LEFT, Btn.NONE, p0.translated(Vector3.UP * 0.045), Btn.NONE, 0.12, 1, label)
+		_push_step(PARK_LEFT, Btn.NONE, p0, Btn.NONE, 0.07 if id == &"standoff" else REACH_TIME, 1, label)
+		if id != &"standoff":
+			_queue.back().reach = {1: _open_contact(1, id, 0)}
+		var close_time := Glove.CONTACT_TIME + (0.0 if id == &"cpu" else 0.045)
+		var contact_frames := 3 if id == &"cpu" else 1
+		_push_step(PARK_LEFT, Btn.NONE, p0, btn, close_time, contact_frames, label)
+		_push_step(PARK_LEFT, Btn.NONE, p0.translated(Vector3.UP * 0.045), btn, 0.15 if id == &"cpu" else 0.08, 1, label)
+		if id == &"standoff":
+			_mark_bench_pinch(first_step)
+
+
+func _queue_part_clearance(approach: Transform3D, primary: int, secondary: int, height: float, label: String) -> void:
+	var raised: Transform3D = _session.item.global_transform
+	raised.origin.y = maxf(raised.origin.y, approach.origin.y + height)
+	var above := approach
+	above.origin.y = raised.origin.y
+	_push_part_step(raised, primary, secondary, 0.15, 1, label)
+	_push_part_step(above, primary, secondary, 0.22, 1, label)
 
 
 func _queue_install_part() -> void:
+	if DimmOperation.supports(_session.part_id):
+		_session.dimm.begin_install()
+		return
 	var id: StringName = _session.part_id
 	if id == &"" or _session.primary < 0:
 		return
@@ -2051,21 +2563,26 @@ func _queue_install_part() -> void:
 		var tilt := Basis(Vector3.BACK, deg_to_rad(25.0))
 		var approach_25 := mount * Transform3D(tilt, pivot - tilt * pivot + Vector3(0.006, 0.0, 0.0))
 		var engaged_25 := mount * Transform3D(tilt, pivot - tilt * pivot)
+		_queue_part_clearance(approach_25, Btn.PINCH, Btn.NONE, 0.075, label)
 		_push_part_step(approach_25, Btn.PINCH, Btn.NONE, 0.12, 2, "以 25° 对准 M.2 接口...")
 		_push_part_step(engaged_25, Btn.PINCH, Btn.NONE, 0.08, 2, "沿板面插入 M.2 金手指...")
 		_push_part_step(mount, Btn.PINCH, Btn.NONE, 0.12, 2, "压平 M.2 尾端...")
 		_push_part_step(mount, Btn.PINCH | Btn.PRESS, Btn.NONE, 0.0, 2, "压平 M.2 尾端...")
 		_push_step(PARK_LEFT, Btn.NONE, Transform3D(REST_BASIS, mount.origin + Vector3.UP * 0.04), Btn.NONE, 0.06, 1)
+		_queue.back().after_install = true
 		return
 
 	# Special case 2: Standoff (approach -> engage -> 2 full clockwise turns)
 	if id == &"standoff":
+		var first_step := _queue.size()
 		var approach := mount.translated(Vector3.UP * (float(spec.travel) + 0.005))
+		_queue_part_clearance(approach, Btn.PINCH, Btn.NONE, 0.23, label)
 		_push_part_step(approach, Btn.PINCH, Btn.NONE, 0.10, 2, "对准铜柱孔...")
 		_push_part_step(mount, Btn.PINCH, Btn.NONE, 0.06, 2, "拧紧备用铜柱...")
 		# After standoff_engaged triggers, turn_standoff() reads primary hand rotation around UP!
 		var p_idx: int = _session.primary
 		var total_steps := 32
+		var visual_yaw := 0.0
 		for i in range(1, total_steps + 1):
 			var angle := -deg_to_rad(24.0) * float(i)
 			var rot_basis := Basis(Vector3.UP, angle) * REST_BASIS
@@ -2074,22 +2591,42 @@ func _queue_install_part() -> void:
 				_push_step(hp, Btn.PINCH, PARK_RIGHT, Btn.NONE, 0.0, 1, "拧紧备用铜柱...")
 			else:
 				_push_step(PARK_LEFT, Btn.NONE, hp, Btn.PINCH, 0.0, 1, "拧紧备用铜柱...")
-		_push_step(PARK_LEFT, Btn.NONE, Transform3D(REST_BASIS, mount.origin + Vector3.UP * 0.04), Btn.NONE, 0.06, 1)
+			# The screw turns continuously while the wrist works through a short arc.
+			visual_yaw = sin(angle) * deg_to_rad(17.0) - angle
+			_queue.back().bench_yaw = visual_yaw
+		var upright: Basis = _queue.back().left.basis if p_idx == 0 else _queue.back().right.basis
+		var withdrawal := Transform3D(upright, mount.origin + Vector3.UP * 0.05)
+		if p_idx == 0:
+			_push_step(withdrawal, Btn.NONE, PARK_RIGHT, Btn.NONE, 0.08, 1)
+		else:
+			_push_step(PARK_LEFT, Btn.NONE, withdrawal, Btn.NONE, 0.08, 1)
+		_queue.back().bench_yaw = visual_yaw
+		_queue.back().after_install = true
+		_mark_bench_pinch(first_step, p_idx)
 		return
 
-	# Special case 3: CPU (approach -> rest on socket -> release pinch to drop in)
-	if id == &"cpu":
-		var approach := mount.translated(Vector3.UP * (float(spec.travel) + 0.005))
-		_push_part_step(approach, Btn.PINCH, Btn.NONE, 0.12, 2, label)
-		_push_part_step(mount, Btn.PINCH, Btn.NONE, 0.10, 2, label)
-		_push_part_step(mount, Btn.NONE, Btn.NONE, 0.0, 2, "松开放入 CPU...")
-		_push_step(PARK_LEFT, Btn.NONE, Transform3D(REST_BASIS, mount.origin + Vector3.UP * 0.04), Btn.NONE, 0.06, 1)
-		return
-
-	# Standard single-hand or dual-hand axial insertion (board, ram_a, ram_b, cooler, gpu, psu, fan)
 	var axis: Vector3 = (mount.basis * (spec.axis as Vector3)).normalized()
 	var travel: float = float(spec.travel)
-	var approach := Transform3D(mount.basis, mount.origin + axis * (travel + 0.006))
+	# The fan descends through the gap between the rail and the cooler brackets.
+	var approach := mount.translated(axis * (travel if id == &"fan" else travel + 0.006))
+	if id == &"cpu":
+		var raised: Transform3D = _session.item.global_transform
+		raised.origin.y = maxf(raised.origin.y, 1.12)
+		var above := approach
+		above.origin.y = raised.origin.y
+		_push_part_step(raised, Btn.PINCH, Btn.NONE, 0.12, 1, label)
+		_push_part_step(above, Btn.PINCH, Btn.NONE, 0.16, 1, label)
+		_push_part_step(approach, Btn.PINCH, Btn.NONE, 0.12, 2, label)
+		_push_part_step(mount, Btn.PINCH, Btn.NONE, 0.10, 2, label)
+		_push_part_step(mount, Btn.PINCH, Btn.NONE, CPU_RELEASE_TIME, 1, "张开指腹，露出 CPU 对位角...")
+		_queue.back().cpu_release_hand = _session.primary
+		_queue.back().cpu_socket_release = true
+		_push_part_step(mount, Btn.NONE, Btn.NONE, 0.0, 1, "松开放入 CPU...")
+		_push_step(PARK_LEFT, Btn.NONE, Transform3D(REST_BASIS, mount.origin + axis * 0.04), Btn.NONE, WITHDRAW_TIME, 1)
+		return
+
+	# Standard single-hand or dual-hand axial insertion.
+
 	var hold_btn := Btn.GRIP
 	var seat_btn := Btn.GRIP | (Btn.PRESS if bool(spec.press) else Btn.NONE)
 	var sec_hold := Btn.GRIP if bool(spec.dual) else Btn.NONE
@@ -2097,8 +2634,9 @@ func _queue_install_part() -> void:
 
 	if id == &"psu":
 		# Lift before rolling; carry above loose parts, then lower outside the rear panel.
-		var entry := mount.translated(axis * (float(_workbench.parts[id].size.x) + 0.008))
-		var raised_entry := entry.translated(Vector3.UP * 0.170)
+		var entry := mount.translated(axis * (float(_workbench.parts[id].size.x) + 0.022))
+		var raised_entry := entry
+		raised_entry.origin.y = 1.26
 		var lifted: Transform3D = _session.item.global_transform
 		lifted.origin.y = maxf(lifted.origin.y, raised_entry.origin.y)
 		_push_part_step(lifted, hold_btn, sec_hold, 0.16, 2, label)
@@ -2111,21 +2649,48 @@ func _queue_install_part() -> void:
 			_queue_regrip(staging, pad_left % 2, pad_right, 1, pad_right % 2)
 		_push_part_step(raised_entry, hold_btn, sec_hold, 0.23, 2, "将风扇朝向底部滤网...")
 		_push_part_step(entry, hold_btn, sec_hold, 0.18, 2, "对准机箱后方开口...")
-	elif id in [&"board", &"gpu"]:
+		# The leading end overlaps the runners before the ear grips push the rest in.
+		var supported := entry.translated(-axis * (PSU_RAIL_OVERLAP + 0.008))
+		_push_part_step(supported, hold_btn, sec_hold, 0.21, 5, "让导轨接住电源...")
+		_push_part_step(approach, hold_btn, sec_hold, 0.23, 1, "沿导轨推入电源...")
+		_push_part_step(mount, hold_btn, sec_hold, 0.15, 3, label)
+		_push_step(PARK_LEFT, Btn.NONE, PARK_RIGHT, Btn.NONE, WITHDRAW_TIME, 1)
+		_queue.back().after_install = true
+		return
+	elif id in [&"board", &"gpu", &"cooler", &"fan"]:
+		var raised: Transform3D = _session.item.global_transform
+		raised.origin.y = maxf(raised.origin.y, 1.26)
+		_push_part_step(raised, hold_btn, sec_hold, 0.18, 1, label)
+	if id in [&"board", &"gpu"]:
 		var left: int = _session.primary_pad if _session.primary == 0 else _session.secondary_pad
 		var right: int = _session.secondary_pad if _session.primary == 0 else _session.primary_pad
 		if (_session.grip_target(mount, left).origin as Vector3).x > (_session.grip_target(mount, right).origin as Vector3).x:
 			# A half-turn reverses the ends. Take the free rim before handing the
 			# far end over, so both hands stay on their own side at the socket.
 			var turning: Transform3D = _session.item.global_transform.interpolate_with(approach, 0.50)
-			turning.origin.y = maxf(turning.origin.y, mount.origin.y + 0.18)
+			turning.origin.y = maxf(turning.origin.y, 1.26)
+			# Complete the regrip at transport height before lowering into the opening.
 			_push_part_step(turning, hold_btn, sec_hold, 0.25, 2, label)
 			_queue_regrip(turning, left, right, 0, 2)
 			_queue_regrip(turning, 2, right, 1, left)
 			_queue_regrip(turning, 2, left, 0, right)
+	if id in [&"board", &"gpu", &"cooler", &"fan"]:
+		var above := approach
+		above.origin.y = maxf(_session.item.global_position.y, 1.26)
+		if id == &"board":
+			# Clear the rear fan and chassis rim before sliding the I/O shield into its opening.
+			var entry := mount.translated(Vector3.UP * travel)
+			var inside := entry.translated(Vector3.RIGHT * 0.030)
+			above.origin.x = inside.origin.x
+			_push_part_step(above, hold_btn, sec_hold, 0.25, 1, label)
+			_push_part_step(inside, hold_btn, sec_hold, 0.22, 2, "将主板降到铜柱上方…")
+			approach = entry
+		else:
+			_push_part_step(above, hold_btn, sec_hold, 0.25, 1, label)
 	_push_part_step(approach, hold_btn, sec_hold, 0.20, 2, label)
 	_push_part_step(mount, seat_btn, sec_seat, 0.10, 2, label)
 	_push_step(PARK_LEFT, Btn.NONE, Transform3D(REST_BASIS, mount.origin + axis * 0.05), Btn.NONE, 0.08, 1)
+	_queue.back().after_install = true
 
 
 ## Keep one hand on the part while the other clears the lip and takes its next pad.
@@ -2160,10 +2725,24 @@ func _queue_connect_cable(id: StringName) -> void:
 	var above := Transform3D(REST_BASIS, end_pos + Vector3.UP * 0.012)
 	var seat := Transform3D(REST_BASIS, end_pos)
 	var label := "连接 %s..." % _workbench.CONNECTIONS[id][0]
+	var raised := Transform3D(REST_BASIS, _session.item.global_position)
+	raised.origin.y = maxf(raised.origin.y, 1.23)
+	var over_port := above
+	over_port.origin.y = raised.origin.y
+	_push_step(PARK_LEFT, Btn.NONE, raised, Btn.PINCH, 0.12, 1, label)
+	if id == &"cpu_fan":
+		# The tower fins overhang CPU_FAN. Descend beyond their board-edge side,
+		# then slide the plug beneath the fins before the normal axial insertion.
+		var outside := Vector3.FORWARD * 0.032
+		_push_step(PARK_LEFT, Btn.NONE, over_port.translated(outside), Btn.PINCH, 0.18, 1, label)
+		_push_step(PARK_LEFT, Btn.NONE, above.translated(outside), Btn.PINCH, 0.18, 1, label)
+	else:
+		_push_step(PARK_LEFT, Btn.NONE, over_port, Btn.PINCH, 0.18, 1, label)
 	_push_step(PARK_LEFT, Btn.NONE, above, Btn.PINCH, 0.10, 2, label)
 	_push_step(PARK_LEFT, Btn.NONE, seat, Btn.PINCH, 0.06, 1, label)
 	_push_step(PARK_LEFT, Btn.NONE, seat, Btn.PINCH | Btn.PRESS, 0.0, 2, label)
 	_push_step(PARK_LEFT, Btn.NONE, above.translated(Vector3.UP * 0.025), Btn.NONE, 0.06, 1)
+	_queue.back().after_install = true
 
 
 func _queue_disconnect_cable(id: StringName) -> void:
@@ -2176,6 +2755,23 @@ func _queue_disconnect_cable(id: StringName) -> void:
 	_push_step(PARK_LEFT, Btn.NONE, seat, Btn.PINCH | Btn.PRESS, 0.0, 2, label)
 	_push_step(PARK_LEFT, Btn.NONE, pulled, Btn.PINCH | Btn.PRESS, 0.10, 2, label)
 	_push_step(PARK_LEFT, Btn.NONE, pulled.translated(Vector3.UP * 0.025), Btn.NONE, 0.06, 1)
+
+
+func _queue_remove_mount(id: StringName) -> void:
+	var pose: Transform3D = _workbench.slot_nodes[id].model.global_transform
+	var spec := Profiles.part(id, _workbench.parts[id].size)
+	var right := pose * Transform3D(Profiles.grip_frame(id, 0), spec.pads[0])
+	var left := pose * Transform3D(Profiles.grip_frame(id, 1), spec.pads[1]) if spec.dual else PARK_LEFT
+	var left_button := Btn.GRIP if spec.dual else Btn.NONE
+	var label := "取下%s…" % _workbench.parts[id].label
+	_push_step(left, Btn.NONE, right, Btn.NONE, REACH_TIME, 1, label)
+	_push_step(left, Btn.NONE, right, Btn.GRIP, 0.0, 1, label)
+	_push_step(left, left_button, right, Btn.GRIP, Glove.CONTACT_TIME, 1, label)
+	var offset: Vector3 = pose.basis * spec.axis * float(spec.travel)
+	_push_step(left.translated(offset) if spec.dual else left, left_button, right.translated(offset), Btn.GRIP, 0.12, 2, label)
+	offset += Vector3.UP * 0.16
+	_push_step(left.translated(offset) if spec.dual else left, left_button, right.translated(offset), Btn.GRIP, 0.18, 1, label)
+	_push_step(PARK_LEFT, Btn.NONE, PARK_RIGHT, Btn.NONE, WITHDRAW_TIME, 1)
 
 
 func _queue_remove_gpu() -> void:
@@ -2214,6 +2810,10 @@ func _ensure_markers() -> void:
 	_markers_root = Node3D.new()
 	_markers_root.name = "DesktopPrecisionMarkers"
 	add_child(_markers_root)
+	_dimm_slot_guide = DimmSlotGuide.new()
+	_dimm_slot_guide.name = "DimmSlotGuide"
+	add_child(_dimm_slot_guide)
+	_dimm_slot_guide.hide()
 
 	_hover_ring_mat = StandardMaterial3D.new()
 	_hover_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -2265,7 +2865,14 @@ func _update_markers() -> void:
 	for m in _target_markers:
 		m.hide()
 	_hover_marker.hide()
-	if is_busy() or _driving:
+	if _session.dimm.accepts_slot_click() and not _hotspots.is_empty() and _hotspots[0].has("slot_start"):
+		_dimm_slot_guide.target = _hotspots[0]
+		_dimm_slot_guide.hovered = not _hover.is_empty()
+		_dimm_slot_guide.show()
+		_dimm_slot_guide.queue_redraw()
+		return
+	_dimm_slot_guide.hide()
+	if _session.dimm.desktop_active() or is_busy() or not _drive_target.is_empty():
 		return
 
 	var pulse := 1.0 + 0.14 * sin(_pulse_time * 5.2)

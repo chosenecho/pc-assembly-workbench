@@ -19,7 +19,6 @@ const OBJECTS := {
 	&"fan_front_top": {"label": "前上 Aspect 140 mm PWM", "kind": "原配进风扇", "location": "前面板内侧，上方风扇位", "model_id": "fractal.north.aspect140.bundled"},
 	&"fan_front_bottom": {"label": "前下 Aspect 140 mm PWM", "kind": "原配进风扇", "location": "前面板内侧，下方风扇位", "model_id": "fractal.north.aspect140.bundled"},
 	&"fan_cpu": {"label": "中央 NF-A15 HS-PWM", "kind": "散热塔风扇", "location": "NH-D15S 两组鳍片之间"},
-	&"radiator": {"label": "Liquid Freezer III 360 冷排样件", "kind": "布局样件", "location": "机箱前框试装位", "model_id": "arctic.liquid.freezer.iii.360"},
 
 	# CPU socket, memory slots and the primary M.2 mount.
 	&"rear_io": {"label": "主板后置 I/O 挡板", "kind": "定位件", "location": "主板接口侧，对准机箱后窗"},
@@ -46,7 +45,7 @@ const OBJECTS := {
 	&"board_tray": {"label": "ATX 主板托盘", "kind": "安装位", "location": "机箱内，平放时朝上"},
 	&"standoff": {"label": "North 备用铜柱", "kind": "紧固件", "location": "从附件区移至 ATX 托盘指定空孔", "model_id": "fractal.north.mainboard_standoff"},
 	&"standoff_hole": {"label": "待补铜柱孔", "kind": "安装孔", "location": "ATX 托盘上，对应主板缺支撑的一孔"},
-	&"board_screws": {"label": "North 主板螺丝组（8 颗）", "kind": "紧固件组", "location": "从主板螺丝格逐颗移至八个铜柱孔", "model_id": "fractal.north.mainboard_screw", "asset_id": "north_6_32_pan_5"},
+	&"board_screws": {"label": "North 主板螺丝组（9 颗）", "kind": "紧固件组", "location": "从主板螺丝格逐颗移至九个铜柱孔", "model_id": "fractal.north.mainboard_screw", "asset_id": "north_6_32_pan_5"},
 	&"am5_backplate": {"label": "AM5 原配背板", "kind": "承托件", "location": "CPU 插座正下方，主板背面", "asset_id": "am5-backplate"},
 	&"stock_rail_top": {"label": "原厂上扣条", "kind": "原厂扣具", "location": "CPU 插座上方一排", "asset_id": "am5-stock-rail-upper"},
 	&"stock_rail_bottom": {"label": "原厂下扣条", "kind": "原厂扣具", "location": "CPU 插座下方一排", "asset_id": "am5-stock-rail-lower"},
@@ -105,8 +104,8 @@ const OBJECTS := {
 
 	# Case preparation, external connections and delivery objects.
 	&"build_sheet": {"label": "本机配置工单", "kind": "工单", "location": "工作台资料区，列有本次整机配置"},
-	&"tool_roll": {"label": "装机工具卷", "kind": "工具", "location": "工作台工具区，内有螺丝刀、批头和扎带"},
-	&"driver": {"label": "十字螺丝刀", "kind": "工具", "location": "防静电垫后排的工具位", "asset_id": "ph2-long-driver"},
+	&"tool_roll": {"label": "装机工具卷", "kind": "工具", "location": "工作台工具区，内有批头和扎带"},
+	&"driver": {"label": "ED-02 电动螺丝刀", "kind": "工具", "location": "防静电垫后排的工具位"},
 	&"screw_tray": {"label": "分格螺丝盘", "kind": "收纳件", "location": "工作台附件区，按主板、M.2 和扣具分格", "asset_id": "magnetic-parts-tray"},
 	&"esd_mat": {"label": "防静电工作垫", "kind": "工位", "location": "主板和零件下方的平整工作面", "asset_id": "esd-bench-mat"},
 	&"ties": {"label": "理线扎带", "kind": "耗材", "location": "从工具卷取出，用于托盘背面的束线点", "asset_id": "nylon-cable-tie"},
@@ -150,11 +149,11 @@ const STEPS := [
 		"objects": [&"build_sheet", &"case", &"board", &"cpu", &"ram_a", &"ram_b", &"ssd", &"cooler", &"gpu", &"psu", &"fan", &"fan_front_top", &"fan_front_bottom"],
 	}, {
 		"title": "给长显卡留出前方空间", "kind": "action",
-		"detail": "从侧面看 PCI_E1 到前框的通道。此配置用塔式风冷，保留前框两只风扇。若前方占着冷排样件，先撤回样件，再看显卡远端能否放下。显卡顶边插头朝玻璃，合板前还要单独检查这处空间。",
-		"objects": [&"gpu", &"radiator", &"case", &"cooler", &"fan_front_top", &"fan_front_bottom", &"glass_panel"],
+		"detail": "从侧面看 PCI_E1 到前框的通道。此配置用塔式风冷，保留前框两只风扇。选出能容纳这张显卡的通道。显卡顶边插头朝玻璃，合板前还要单独检查这处空间。",
+		"objects": [&"gpu", &"case", &"cooler", &"fan_front_top", &"fan_front_bottom", &"glass_panel"],
 	}, {
 		"title": "铺好工作垫，分好工具", "kind": "action",
-		"detail": "在平稳、明亮的台面铺好防静电垫，给平躺的机箱留出位置。展开工具卷，检查十字批头是否贴合螺头，给 M.2 小螺钉选合适的批头。把机箱螺丝、M.2 件和塔式扣具分格，扎带放在手边。",
+		"detail": "在平稳、明亮的台面铺好防静电垫，给平躺的机箱留出位置。找到工具位上的电动螺丝刀。实机装配前检查批头是否贴合螺头，给 M.2 小螺钉选合适的批头。把机箱螺丝、M.2 件和塔式扣具分格，扎带放在手边。",
 		"objects": [&"esd_mat", &"tool_roll", &"screw_tray", &"driver", &"ties"],
 	}, {
 		"title": "断开交流电源和外设", "kind": "action",
@@ -192,7 +191,7 @@ const STEPS := [
 		"objects": [&"cpu", &"am5_frame", &"am5_lever", &"socket_cap"],
 	}, {
 		"title": "打开 DIMMA2 两端卡扣", "kind": "live",
-		"detail": "从 CPU 向外找到第二槽，读丝印 DIMMA2。演示中先后向外拨开上端和下端的卡扣，让两端导槽都露出来。实物只拨可活动的扣。拿起内存 A，让金手指朝向插槽。",
+		"detail": "从 CPU 向外数，第二条长槽就是 DIMMA2。用鼠标点垫上的内存 A，再点亮起的 A2 长槽，两端卡扣会在压入前自动打开。用手柄或在实机上操作时，先向外拨开可活动的卡扣。",
 		"objects": [&"dimm_a2", &"a2_latch_top", &"a2_latch_bottom", &"ram_a"],
 	}, {
 		"title": "将第一条 16 GB 内存压入 A2", "kind": "live",
@@ -200,11 +199,11 @@ const STEPS := [
 		"objects": [&"ram_a", &"dimm_a2", &"a2_latch_top", &"a2_latch_bottom"],
 	}, {
 		"title": "将第二条 16 GB 内存装入 B2", "kind": "live",
-		"detail": "从 CPU 数到第四槽，读 DIMMB2。拨开两端卡扣，将内存 B 的缺口对键，两端一起压到底，再看卡扣是否回到条身缺口。俯视时 A2、B2 各有一条，两条之间隔着一个空槽。",
+		"detail": "从 CPU 数到第四槽，读 DIMMB2。用鼠标点内存 B，再点亮起的 B2 长槽。用手柄时，拨开卡扣，把缺口对准槽键，再压下两端。装好后两端卡扣合上，A2、B2 之间隔着一个空槽。",
 		"objects": [&"ram_b", &"dimm_b2", &"b2_latch_top", &"b2_latch_bottom", &"ram_a"],
 	}, {
 		"title": "取下 M.2_1 散热盖", "kind": "live",
-		"detail": "找到 PCI_E1 上方的长盖。用十字批头先后压住两端螺钉，逆时针旋松，两端都能抬起后再放下工具。握长边竖直提盖，翻面放入托位，让导热垫朝上。若一头提不动，回查那端的螺钉。",
+		"detail": "找到 PCI_E1 上方的长盖。用电动螺丝刀反转松开两端螺钉。桌面按住左键对位并运行，Shift + 左键可反转推荐方向。头显先对准螺槽再按住扳机或 Select。松开停机后换向，Touch 持工具的左手按 Y、右手按 B，Index 按持工具手的 B。Simple 用空手指向拨键再按 Select。两端都松开后放回工具，握长边竖直提盖，翻面放入托位，让导热垫朝上。若一头提不动，回查那端的螺钉。",
 		"objects": [&"m2_cover", &"m2_screw_1", &"m2_screw_2", &"driver", &"m2_cradle"],
 	}, {
 		"title": "揭下盖内的导热垫保护膜", "kind": "live",
@@ -216,7 +215,7 @@ const STEPS := [
 		"objects": [&"ssd", &"m2_socket", &"m2_latch"],
 	}, {
 		"title": "锁住盘尾，复装散热盖", "kind": "live",
-		"detail": "一手压平 SSD 尾端，另一手转动旋扣盖住半圆缺口，松手确认盘尾仍贴平。从托位拿回盖板，翻成导热垫朝下，两端一起对孔。两颗盖螺钉各自起牙，再轮流顺时针拧到盖板贴平。",
+		"detail": "一手压平 SSD 尾端，另一手转动旋扣盖住半圆缺口，松手确认盘尾仍贴平。从托位拿回盖板，翻成导热垫朝下，两端一起对孔。用电动螺丝刀正转，让两颗盖螺钉各自起牙，再轮流拧到盖板贴平。",
 		"objects": [&"ssd", &"m2_latch", &"m2_cover", &"m2_pad", &"m2_screw_1", &"m2_screw_2", &"driver"],
 	},
 	# 19–23. Transfer the populated board to its case.
@@ -233,12 +232,12 @@ const STEPS := [
 		"detail": "放回工具，双手托住板边，避开 CPU、内存和 M.2 盖。将一体式 I/O 挡板朝向机箱后窗，保持板面水平，把安装孔落到对应铜柱上。从机箱后面看 USB 和网口是否完整露出。",
 		"objects": [&"board", &"rear_io", &"board_tray", &"standoff"],
 	}, {
-		"title": "将八颗主板螺丝放入孔位", "kind": "live",
+		"title": "将九颗主板螺丝放入孔位", "kind": "live",
 		"detail": "透过安装孔确认下方有铜柱，从分格盘取 North 的 #6-32 主板螺丝。先在相距较远的两孔轻轻起牙，看到其他孔也自然对齐，再逐孔放入。若孔偏开，托稳主板重新定位。",
 		"objects": [&"board_screws", &"screw_tray", &"board", &"standoff"],
 	}, {
-		"title": "交错拧紧八个主板固定点", "kind": "live",
-		"detail": "将批头垂直压入十字槽，交替移到相隔较远的固定点，顺时针拧至螺头贴合。观察主板保持平直，再看工作台的紧固计数。八颗都已放入孔后，仍要逐颗检查是否拧紧。",
+		"title": "交错拧紧九个主板固定点", "kind": "live",
+		"detail": "将电动螺丝刀的批头垂直对准十字槽，用正转拧至螺头贴合。松开停机，再移向较远的固定点。观察主板保持平直，再看工作台的紧固计数。九颗都已放入孔后，仍要逐颗检查是否拧紧。",
 		"objects": [&"driver", &"board_screws", &"board"],
 	},
 	# 24–31. Fit the AM5 kit and install the tower.
@@ -248,7 +247,7 @@ const STEPS := [
 		"objects": [&"spacers", &"bridge_top", &"bridge_bottom", &"bridge_screws", &"spring_left", &"spring_right", &"cooler"],
 	}, {
 		"title": "拆下两条原厂塑料扣条", "kind": "live",
-		"detail": "对准 CPU 两侧扣条的四颗螺钉，轮流逆时针旋松，逐颗取出。把上下两条塑料扣条提走，与四颗原厂螺钉一起放进扣具盘原件格。AM5 背板和固定插座的金属压框都留在板上。",
+		"detail": "对准 CPU 两侧扣条的四颗螺钉，用电动螺丝刀反转松开，再逐颗用手取出。把上下两条塑料扣条提走，与四颗原厂螺钉一起放进扣具盘原件格。AM5 背板和固定插座的金属压框都留在板上。",
 		"objects": [&"driver", &"stock_screws", &"stock_rail_top", &"stock_rail_bottom", &"am5_backplate", &"am5_frame"],
 	}, {
 		"title": "在四角分别放好隔柱", "kind": "live",
@@ -256,7 +255,7 @@ const STEPS := [
 		"objects": [&"spacers", &"am5_backplate", &"cpu"],
 	}, {
 		"title": "对向安装两桥，拧紧四颗长螺钉", "kind": "live",
-		"detail": "一条桥跨同一排的两个隔柱。将桥上 CPU 标记朝处理器放平，再放另一排。四颗长螺钉先分别起牙，再交替紧固。查看两桥高度相同、支点牢靠，塔体的两颗弹簧螺钉随后要在这里吃牙。",
+		"detail": "一条桥跨同一排的两个隔柱。将桥上 CPU 标记朝处理器放平，再放另一排。四颗长螺钉先分别起牙，再用电动螺丝刀正转交替紧固。查看两桥高度相同、支点牢靠，塔体的两颗弹簧螺钉随后要在这里吃牙。",
 		"objects": [&"bridge_top", &"bridge_bottom", &"spacers", &"bridge_screws", &"driver"],
 	}, {
 		"title": "清洁塔底与 CPU 接触面", "kind": "action",
@@ -272,7 +271,7 @@ const STEPS := [
 		"objects": [&"cooler", &"cpu", &"bridge_top", &"bridge_bottom", &"spring_left", &"spring_right"],
 	}, {
 		"title": "交替拧紧两颗塔体弹簧螺钉", "kind": "live",
-		"detail": "扶平塔体，左右两颗先各自吃牙，再每边短程轮换，拧至扣具止点。一侧够不到就回松另一侧，重新扶平。检查中央风扇已装回，钢丝扣牢，气流朝后；把风扇引线从扇框外侧引向 CPU_FAN1。",
+		"detail": "扶平塔体，左右两颗先各自吃牙，再用电动螺丝刀正转交替拧紧。游戏提示换边时，松开启动键，移到另一侧再启动。一侧够不到就回松另一侧，重新扶平。检查中央风扇已装回，钢丝扣牢，气流朝后。把风扇引线从扇框外侧引向 CPU_FAN1。",
 		"objects": [&"driver", &"spring_left", &"spring_right", &"cooler", &"fan_cpu", &"fan_clip_left", &"fan_clip_right", &"cpu_fan_lead"],
 	},
 	# 32–38. PSU, rear fan and graphics card.

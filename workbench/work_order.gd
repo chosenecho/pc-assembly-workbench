@@ -7,10 +7,8 @@ const Fasteners := preload("res://assembly/mounts/precision_fasteners.gd")
 const CoolerKit := preload("res://assembly/mounts/precision_cooler_mount.gd")
 const M2Cover := preload("res://assembly/mounts/precision_m2_cover.gd")
 
-enum Stage { BOARD, CPU, MEMORY, STORAGE, COOLER, CASE_PARTS, CABLES, POST }
-const NAMES := ["主板入箱", "处理器", "双通道内存", "M.2 固态盘", "CPU 散热器", "电源、风扇与显卡", "线缆连接", "开机自检"]
-const CLASSIC := [Stage.BOARD, Stage.CPU, Stage.MEMORY, Stage.STORAGE, Stage.COOLER, Stage.CASE_PARTS, Stage.CABLES, Stage.POST]
-const PRECISION := [Stage.CPU, Stage.MEMORY, Stage.STORAGE, Stage.BOARD, Stage.COOLER, Stage.CASE_PARTS, Stage.CABLES, Stage.POST]
+enum Stage { CPU, MEMORY, STORAGE, BOARD, COOLER, CASE_PARTS, CABLES, POST }
+const NAMES := ["处理器", "双通道内存", "M.2 固态盘", "主板入箱", "CPU 散热器", "电源、风扇与显卡", "线缆连接", "开机自检"]
 const CASE_PARTS := [&"psu", &"fan", &"gpu"]
 const PRECISE_INSTALL := {
 	&"standoff": "将铜柱竖直放进空孔，起牙后顺时针拧两圈。",
@@ -32,30 +30,21 @@ const CABLE_SOCKETS := {
 
 
 static func snapshot(game: Node3D) -> Dictionary:
-	var complete: Array[bool] = []
-	for stage: int in CLASSIC:
-		complete.append(game.training_ready and _complete(game, stage))
-	var route: Array = PRECISION if game.precision_enabled else CLASSIC
-	# An early transfer makes unfinished bench tasks inaccessible until the case screws are tight.
-	if game.installed.has(&"board") and not (complete[Stage.CPU] and complete[Stage.MEMORY] and complete[Stage.STORAGE]):
-		route = CLASSIC
-	var steps: Array[String] = []
 	var done: Array[bool] = []
-	for stage: int in route:
-		steps.append(NAMES[stage])
-		done.append(complete[stage])
+	for stage in NAMES.size():
+		done.append(game.training_ready and _complete(game, stage))
 	var current := done.find(false)
 	if current < 0:
-		current = steps.size()
-	var ready: bool = game.missing_for_post().is_empty()
+		current = NAMES.size()
+	var ready: bool = game.training_ready and game.missing_for_post().is_empty() and game.power_switch_connected() and game.manual_training.procedures.complete(52)
 	var action: Dictionary
 	if not game.training_ready:
 		action = _hint("准备工作台", "请稍候，零件与装配位置正在就绪。", game.global_position)
 	elif ready or game.powered:
 		action = _power(game, ready)
 	else:
-		action = _next_action(game, route[current])
-	action.merge({"steps": steps, "done": done, "current": current, "ready": ready, "powered": game.powered})
+		action = _next_action(game, current)
+	action.merge({"steps": NAMES, "done": done, "current": current, "ready": ready, "powered": game.powered, "review_monitor": game.display_has_signal()})
 	return action
 
 
@@ -64,20 +53,20 @@ static func _complete(game: Node3D, stage: int) -> bool:
 		Stage.BOARD: return game.installed.has(&"standoff") and game.precision_board_available()
 		Stage.CPU: return game.installed.has(&"cpu") and not game.cpu_latch_open
 		Stage.MEMORY: return game.installed.has(&"ram_a") and game.installed.has(&"ram_b")
-		Stage.STORAGE: return game.installed.has(&"ssd") and game.ssd_fastened and (not game.precision_enabled or game.precision.controls.shield_replaced)
+		Stage.STORAGE: return game.installed.has(&"ssd") and game.ssd_fastened and game.precision.controls.shield_replaced
 		Stage.COOLER: return _mounted(game, &"cooler")
 		Stage.CASE_PARTS:
 			for id: StringName in CASE_PARTS:
 				if not _mounted(game, id):
 					return false
 			return true
-		Stage.CABLES: return game.connected.has_all(game.CONNECTIONS.keys())
-		Stage.POST: return game.powered
+		Stage.CABLES: return game.connected.has_all(game.CONNECTIONS.keys()) and game.power_switch_connected()
+		Stage.POST: return game.display_has_signal()
 	return false
 
 
 static func _mounted(game: Node3D, id: StringName) -> bool:
-	return game.installed.has(id) and (not game.precision_enabled or game.precision.tools.secured(id))
+	return game.installed.has(id) and game.precision.tools.secured(id)
 
 
 static func _hint(title: String, detail: String, target: Vector3) -> Dictionary:
@@ -87,35 +76,38 @@ static func _hint(title: String, detail: String, target: Vector3) -> Dictionary:
 static func _power(game: Node3D, ready: bool) -> Dictionary:
 	var at: Vector3 = game.to_global(game.POWER_POSITION)
 	if game.powered:
+		if not game.post_passed():
+			return _hint("主板自检未通过", "关机后检查处理器供电、压杆和内存卡扣。", at)
+		if not game.display_has_signal():
+			return _hint("显示器无信号", "检查显卡、电源线、DP 线和显示器输入。外设接线在手册第 52 页。", at)
 		if not ready:
-			return _hint("先关闭电源", "按前面板电源键关机，再完成工单中缺少的操作。", at)
-		return _hint("开机自检通过", "整机已启动。再次按下前面板电源键即可关机检查。", at)
+			return _hint("自检通过 · 工单待复核", "显示器已识别本机硬件。关机后可继续完成装配工单。", at)
+		return _hint("开机自检通过", "按 H 查看工作台显示器，核对 CPU、内存和 SSD。手册第 53 页也可查看。", at)
 	return _hint("按下电源键", "装配和接线已齐备。放下工具，按下机箱前面板电源键，运行开机自检。", at)
 
 
 static func _next_action(game: Node3D, stage: int) -> Dictionary:
-	var part: StringName = game.held_part
-	var cable: StringName = game.selected_cable
-	if game.precision_enabled:
-		var session: Node3D = game.precision
-		part = session.part_id
-		cable = session.cable_id
-		if session.pending_removal:
-			if part == &"gpu":
-				return _hint("取出显卡", "按住 PCIe 卡扣，双手托稳显卡并竖直抬起。", game.slot_nodes[part].model.global_position)
-			return _hint("拔出线头", "握住插头外壳并按住卡扣，沿接口方向拔出。", game.cable_ports[cable].end.global_position)
-		if session.controls.m2_cover._grip_hand >= 0:
-			return _storage(game)
-		var kit: CoolerKit = session.controls.cooler_mount
-		for hold in kit._holds:
-			if hold != null:
-				return _kit_piece(game, kit, hold.piece)
-		if not session.tools.held_screws.is_empty():
-			if game.installed.has(&"board"):
-				return _board_screws(game)
-			return _hint("先放回主板螺丝", "将手中的螺丝放回零件盘，主板入箱后再对准空孔放入。", game.screw_piles[BoardScrew.DEFINITION_ID].global_position)
-		if session.controls.paste_in_hand() and session.controls.board_ready_for_paste() and not session.controls.paste_applied:
-			return _paste(game)
+	var session: Node3D = game.precision
+	var part: StringName = session.part_id
+	var cable: StringName = session.cable_id
+	if session.pending_removal:
+		if part == &"gpu":
+			return _hint("取出显卡", "按住 PCIe 卡扣，双手托稳显卡并竖直抬起。", game.slot_nodes[part].model.global_position)
+		if part != &"":
+			return _hint("取下%s" % game.parts[part].label, "握住部件的接触区，沿安装方向退出固定位置。", game.slot_nodes[part].model.global_position)
+		return _hint("拔出线头", "握住插头外壳并按住卡扣，沿接口方向拔出。", game.cable_ports[cable].end.global_position)
+	if session.controls.m2_cover._grip_hand >= 0:
+		return _storage(game)
+	var kit: CoolerKit = session.controls.cooler_mount
+	for hold in kit._holds:
+		if hold != null:
+			return _kit_piece(game, kit, hold.piece)
+	if not session.tools.held_screws.is_empty():
+		if game.installed.has(&"board"):
+			return _board_screws(game)
+		return _hint("先放回主板螺丝", "将手中的螺丝放回零件盘，主板入箱后再对准空孔放入。", game.screw_piles[BoardScrew.DEFINITION_ID].global_position)
+	if session.controls.paste_in_hand() and session.controls.board_ready_for_paste() and not session.controls.paste_applied:
+		return _paste(game)
 	if part != &"":
 		return _part(game, part, true)
 	if cable != &"":
@@ -136,72 +128,86 @@ static func _next_action(game: Node3D, stage: int) -> Dictionary:
 			for id: StringName in game.CONNECTIONS:
 				if not game.connected.has(id):
 					return _cable(game, id, false)
-	return _hint("检查装配项目", "检查待办项目，再按开机键查看缺项。", game.to_global(game.POWER_POSITION))
+			if not game.power_switch_connected():
+				return _wiring_page(game, 45, "检查前面板开关线", "H 打开接线工位。沿 POWER SW 线找到主板底边的 JFP1。")
+		Stage.POST:
+			if not game.manual_training.procedures.complete(52):
+				return _wiring_page(game, 52, "连接显示器与外部供电", "H 打开外设接线。接好显示器、键盘和交流电源，拨到 I 后回工作台按机箱键。")
+	return _hint("检查装配项目", "按 F5 对照手册复核安装与紧固状态。", game.to_global(game.POWER_POSITION))
+
+
+static func _wiring_page(game: Node3D, page: int, title: String, detail: String) -> Dictionary:
+	var action := _hint(title, detail, game.to_global(game.POWER_POSITION))
+	action.panel_action = true
+	action.manual_page = page
+	return action
 
 
 # Desktop precision exposes a separate cursor mode while holding a tool. In VR,
 # returning the tool also frees a hand for two-handed components.
 static func _free_hands(game: Node3D, title: String, detail: String, at: Vector3) -> Dictionary:
-	if game.precision_enabled:
-		var session: Node3D = game.precision
-		if session.tools.driver_hand >= 0:
-			var release := "将螺丝刀放回工具区" if game.precision_xr else "短按鼠标右键放下螺丝刀"
-			return _hint("放回十字螺丝刀", "%s，再%s。" % [release, title], session.tools.driver_rest.origin)
-		if session.controls.paste_in_hand():
-			var release := "松开硅脂针管" if game.precision_xr else "短按鼠标右键放下针管"
-			return _hint("放回硅脂针管", "%s，再%s。" % [release, title], session.controls.PASTE_HOME)
+	var session: Node3D = game.precision
+	if session.tools.driver_hand >= 0:
+		var release := "将工具放回垫上，松开侧握键或短按 Select" if game.precision_xr else "短按鼠标右键放回工具"
+		return _hint("放回电动螺丝刀", "%s，再%s。" % [release, title], session.tools.driver_rest.origin)
+	if session.controls.paste_in_hand():
+		var release := "松开硅脂针管" if game.precision_xr else "短按鼠标右键放下针管"
+		return _hint("放回硅脂针管", "%s，再%s。" % [release, title], session.controls.PASTE_HOME)
 	return _hint(title, detail, at)
 
 
 static func _drive(game: Node3D, title: String, detail: String, contact: Vector3) -> Dictionary:
 	var tools: Node3D = game.precision.tools
 	if tools.driver_hand < 0:
-		return _free_hands(game, "拿起十字螺丝刀", "从工具区拿起十字螺丝刀，准备%s。" % title, tools.driver.global_position)
-	if not game.precision_xr:
-		detail = detail.trim_suffix("。") + "（按住鼠标左键）。"
-	return _hint(title, detail, contact)
+		var pickup := "在工具位按住侧握键，或短按 Select 拿起工具" if game.precision_xr else "在工具位左键拿起工具"
+		return _free_hands(game, "拿起电动螺丝刀", "%s，准备%s。" % [pickup, title], tools.driver.global_position)
+	var controls := "按住左键对位并运行，松开停机。Shift + 左键反转推荐方向。"
+	if game.precision_xr:
+		controls = "按住扳机或 Select 运行，松开停机。停机时按 Y/B 换向，或用空手指向拨键按 Select。"
+	return _hint(title, detail + controls, contact)
+
+
+static func held_part_issue(game: Node3D, id: StringName) -> String:
+	var session: Node3D = game.precision
+	if id in [&"ram_a", &"ram_b"]:
+		if game.precision_xr:
+			return session.dimm.installation_issue(id)
+		return session.dimm.desktop_installation_issue(id)
+	var issue: String = game.installation_issue(id)
+	if not issue.is_empty():
+		return issue
+	if id == &"gpu" and not session.pcie_clip_open:
+		return "先按开 PCI_E1 的卡扣。"
+	if id == &"ssd" and not session.controls.shield_parked:
+		return "先松开 M.2 散热盖的两颗螺钉，把盖翻面放入托位。"
+	if id == &"cooler" and not session.controls.cooler_mount.ready_for_cooler():
+		return "先换上并拧紧 AM5 散热器扣具。"
+	if id == &"cooler" and not session.controls.paste_applied:
+		return "先在 CPU 顶盖中央和四角点涂硅脂。"
+	return ""
 
 
 static func _part(game: Node3D, id: StringName, held := false) -> Dictionary:
 	var part: Dictionary = game.parts[id]
 	var label: String = part.label
-	var src: Node3D = game.source_nodes[id].target
-	var dst: Node3D = game.slot_nodes[id].target
-	if game.precision_enabled:
-		src = game.source_nodes[id].model
-		dst = game.slot_nodes[id].model
+	var src: Node3D = game.source_nodes[id].model
+	var dst: Node3D = game.slot_nodes[id].model
 	if not held:
 		if game.precision_xr:
 			var grasp := "捏住" if id in [&"cpu", &"ssd", &"standoff"] else "握住"
 			var contact: Vector3 = src.to_global(Profiles.part(id, part.size).pads[0])
 			return _free_hands(game, "拿起%s" % label, "在标记处%s%s，准备装到 %s。" % [grasp, label, part.socket], contact)
 		return _free_hands(game, "拿起%s" % label, "从防静电垫拿起%s，找到 %s。" % [label, part.socket], src.global_position)
-	var issue: String = game.installation_issue(id)
-	if game.precision_enabled and issue.is_empty():
-		var session: Node3D = game.precision
-		if id in [&"ram_a", &"ram_b"] and not session.ram_both_clips_open(id):
-			issue = "先打开 %s 两端的卡扣。" % part.socket
-		elif id == &"gpu" and not session.pcie_clip_open:
-			issue = "先按开 PCI_E1 的卡扣。"
-		elif id == &"ssd" and not session.controls.shield_parked:
-			issue = "先松开 M.2 散热盖的两颗螺钉，把盖翻面放入托位。"
-		elif id == &"cooler" and not session.controls.cooler_mount.ready_for_cooler():
-			issue = "先换上并拧紧 AM5 散热器扣具。"
-		elif id == &"cooler" and not session.controls.paste_applied:
-			issue = "先在 CPU 顶盖中央和四角点涂硅脂。"
+	var issue := held_part_issue(game, id)
+	var session: Node3D = game.precision
 	if not issue.is_empty():
-		if id == &"gpu" and game.radiator_installed:
-			issue = "在普通模式撤下前置冷排样件，给显卡留出空间。"
 		return _hint("先放回%s" % label, "将%s放回防静电垫。%s" % [label, issue], game.source_nodes[id].target.global_position)
-	if game.precision_enabled:
-		var session: Node3D = game.precision
-		if game.precision_xr and session.profile.dual and session.secondary < 0:
-			var support: Vector3 = session.item.to_global(session.profile.pads[1 - session.primary_pad])
-			return _hint("双手托住%s" % label, "保持握持，用另一只手握住标记处，再把零件移向 %s。" % part.socket, support)
-		return _hint("安装%s" % label, PRECISE_INSTALL[id], dst.global_position)
-	if game.held_turn != 0:
-		return _hint("转正%s" % label, "对准%s，用 Q 或 E 转动零件，直到插槽标记变绿。" % part.socket, dst.global_position)
-	return _hint("安装%s" % label, "对准%s，将手中的%s装入。" % [part.socket, label], dst.global_position)
+	if game.precision_xr and session.profile.dual and session.secondary < 0:
+		var support: Vector3 = session.item.to_global(session.profile.pads[1 - session.primary_pad])
+		return _hint("双手托住%s" % label, "保持握持，用另一只手握住标记处，再把零件移向 %s。" % part.socket, support)
+	if not game.precision_xr and id in [&"ram_a", &"ram_b"]:
+		return _hint("点击 %s 插槽" % part.socket, "左键点亮起的长槽即可压入，右键可放回。", dst.global_position)
+	return _hint("安装%s" % label, PRECISE_INSTALL[id], dst.global_position)
 
 
 static func _board(game: Node3D) -> Dictionary:
@@ -228,20 +234,15 @@ static func _board_screws(game: Node3D) -> Dictionary:
 		seated = null
 	var type := BoardScrew.DEFINITION_ID
 	var pile: Node3D = game.screw_piles[type]
-	var in_hand: bool = game.precision_enabled and not game.precision.tools.held_screws.is_empty()
-	var in_bag: bool = not game.precision_enabled and game.screw_inventory.has(type)
-	if game.precision_enabled and not game.precision_xr:
-		in_bag = not game.precision_desktop._bag_board_screws.is_empty()
-	if empty >= 0 and (in_hand or in_bag) and (seated == null or game.precision_enabled and game.precision.tools.driver_hand < 0):
+	var tools: Node3D = game.precision.tools
+	var in_hand: bool = not tools.held_screws.is_empty()
+	var in_bag: bool = not game.precision_xr and not game.precision_desktop._bag_board_screws.is_empty()
+	if empty >= 0 and (in_hand or in_bag) and (seated == null or tools.driver_hand < 0):
 		var hole: Vector3 = game.screw_targets[empty].global_position
-		if not game.precision_enabled and game.selected_screw_type != type:
-			return _hint("选中主板螺丝", "按 F 切换到 #6-32 主板螺丝，再对准空孔。", hole)
 		return _free_hands(game, "放入主板螺丝", "将一颗 #6-32 主板螺丝从正上方放进第 %d 个空孔。" % (empty + 1), hole)
 	if seated != null:
 		var detail := "主板螺丝已紧固 %d/%d。" % [game.fastened_screw_count(), game.screw_targets.size()]
-		if game.precision_enabled:
-			return _drive(game, "拧紧主板螺丝", detail + "压住这颗螺丝的十字槽，顺时针拧紧。", seated.to_global(Vector3.UP * Fasteners.BOARD_HEAD_HEIGHT))
-		return _hint("拧紧主板螺丝", detail + "对准刚入孔的螺丝头，再次操作将它拧紧。", seated.global_position)
+		return _drive(game, "拧紧主板螺丝", detail + "批头对准十字槽，正转拧紧。", seated.to_global(Vector3.UP * Fasteners.BOARD_HEAD_HEIGHT))
 	var pickup := pile.global_position
 	if game.precision_xr:
 		for screw: BoardScrew in game.screw_instances:
@@ -252,7 +253,7 @@ static func _board_screws(game: Node3D) -> Dictionary:
 
 
 static func _cpu(game: Node3D) -> Dictionary:
-	var at: Vector3 = game.precision.controls.lever_tip() if game.precision_enabled else game.latch_target.global_position
+	var at: Vector3 = game.precision.controls.lever_tip()
 	var where := "机箱内" if game.installed.has(&"board") else "防静电垫上"
 	if not game.cpu_latch_open:
 		return _free_hands(game, "抬起 AM5 压杆", "找到%s主板插座边缘的银色压杆，向外拨离挂钩后抬起。" % where, at)
@@ -263,51 +264,49 @@ static func _cpu(game: Node3D) -> Dictionary:
 
 static func _memory(game: Node3D) -> Dictionary:
 	var id := &"ram_b" if game.installed.has(&"ram_a") else &"ram_a"
-	if game.precision_enabled:
-		var board := int(game.installed.has(&"board"))
-		for end in 2:
-			if not game.precision.ram_clip_open(id, end):
-				var slot: String = game.parts[id].socket
-				var end_name := "上端" if end == 0 else "下端"
-				return _free_hands(game, "打开 %s 卡扣" % slot, "向外拨开 %s 的%s卡扣，两端都打开后再拿内存。" % [slot, end_name], game.precision.controls.clip_tip_position(id, board, end))
+	if not game.precision_xr:
+		return _part(game, id)
+	var board := int(game.installed.has(&"board"))
+	for end in 2:
+		if not game.precision.ram_clip_open(id, end):
+			var slot: String = game.parts[id].socket
+			var end_name := "上端" if end == 0 else "下端"
+			return _free_hands(game, "打开 %s 卡扣" % slot, "向外拨开 %s 的%s卡扣，两端都打开后再拿内存。" % [slot, end_name], game.precision.controls.clip_tip_position(id, board, end))
 	return _part(game, id)
 
 
 static func _storage(game: Node3D) -> Dictionary:
-	if game.precision_enabled:
-		var cover: M2Cover = game.precision.controls.m2_cover
-		if cover._grip_hand >= 0:
-			if cover._location == M2Cover.Location.TRAY and cover.liner_peeled and game.ssd_fastened:
-				return _hint("装回 M.2 散热盖", "将导热垫朝下，盖板两端对孔放平后松手。", cover.seat_pose().origin)
-			return _hint("翻面停放散热盖", "竖直提起盖板，翻面放到 M.2_1 托位，让导热垫朝上。", cover.tray_pose().origin)
-		if cover._location == M2Cover.Location.FACTORY:
-			for screw in cover.screws:
-				if not is_zero_approx(screw.depth):
-					return _drive(game, "松开 M.2 盖螺钉", "压住第 %d 颗盖板螺钉，逆时针旋松。两颗都松开后再取盖。" % (screw.index + 1), screw.contact_point())
-			return _free_hands(game, "取下 M.2 散热盖", "握住长边，竖直提起盖板，再翻面放入托位。", cover.cover.global_position)
-		if cover._location == M2Cover.Location.TRAY and not cover.liner_peeled:
-			return _free_hands(game, "揭下导热垫保护膜", "捏起金色膜舌，沿导热垫长边揭到另一端。", cover.liner_tab.global_position)
-		if cover._location == M2Cover.Location.REFITTED:
-			for screw in cover.screws:
-				if not screw.complete():
-					return _drive(game, "拧紧 M.2 盖螺钉", "对准第 %d 颗盖板螺钉，顺时针拧紧。" % (screw.index + 1), screw.contact_point())
-		if game.ssd_fastened:
-			return _free_hands(game, "拿起 M.2 散热盖", "硬盘尾端已锁定。握住托位上的盖板，准备翻面装回。", cover.cover.global_position)
+	var cover: M2Cover = game.precision.controls.m2_cover
+	if cover._grip_hand >= 0:
+		if cover._location == M2Cover.Location.TRAY and cover.liner_peeled and game.ssd_fastened:
+			return _hint("装回 M.2 散热盖", "将导热垫朝下，盖板两端对孔放平后松手。", cover.seat_pose().origin)
+		return _hint("翻面停放散热盖", "竖直提起盖板，翻面放到 M.2_1 托位，让导热垫朝上。", cover.tray_pose().origin)
+	if cover._location == M2Cover.Location.FACTORY:
+		for screw in cover.screws:
+			if not is_zero_approx(screw.depth):
+				return _drive(game, "松开 M.2 盖螺钉", "对准第 %d 颗盖板螺钉，反转拧松。两颗都松开后再取盖。" % (screw.index + 1), screw.contact_point())
+		return _free_hands(game, "取下 M.2 散热盖", "握住长边，竖直提起盖板，再翻面放入托位。", cover.cover.global_position)
+	if cover._location == M2Cover.Location.TRAY and not cover.liner_peeled:
+		return _free_hands(game, "揭下导热垫保护膜", "捏起金色膜舌，沿导热垫长边揭到另一端。", cover.liner_tab.global_position)
+	if cover._location == M2Cover.Location.REFITTED:
+		for screw in cover.screws:
+			if not screw.complete():
+				return _drive(game, "拧紧 M.2 盖螺钉", "对准第 %d 颗盖板螺钉，正转拧紧。" % (screw.index + 1), screw.contact_point())
+	if game.ssd_fastened:
+		return _free_hands(game, "拿起 M.2 散热盖", "硬盘尾端已锁定。握住托位上的盖板，准备翻面装回。", cover.cover.global_position)
 	if not game.installed.has(&"ssd"):
 		return _part(game, &"ssd")
-	var detail := "一手压住固态盘尾端，另一手转动锁扣固定硬盘。" if game.precision_enabled else "对准固态盘尾端的旋转锁扣，将硬盘固定。"
-	return _free_hands(game, "锁住 M.2 尾端", detail, game.ssd_lock.global_position)
+	return _free_hands(game, "锁住 M.2 尾端", "一手压住固态盘尾端，另一手转动锁扣固定硬盘。", game.ssd_lock.global_position)
 
 
 static func _cooler(game: Node3D) -> Dictionary:
 	if game.installed.has(&"cooler"):
 		return _mount_screws(game, &"cooler")
-	if game.precision_enabled:
-		var kit: CoolerKit = game.precision.controls.cooler_mount
-		if not kit.ready_for_cooler():
-			return _kit(game, kit)
-		if not game.precision.controls.paste_applied:
-			return _paste(game)
+	var kit: CoolerKit = game.precision.controls.cooler_mount
+	if not kit.ready_for_cooler():
+		return _kit(game, kit)
+	if not game.precision.controls.paste_applied:
+		return _paste(game)
 	return _part(game, &"cooler")
 
 
@@ -362,9 +361,9 @@ static func _kit_piece(game: Node3D, kit: CoolerKit, piece: CoolerKit.Piece) -> 
 					var at := kit._board.to_global(kit._hole_position(hole, height))
 					return _free_hands(game, "装入%s" % piece.label, "从空孔正上方竖直放入，落到孔位后松手。", at)
 	if piece.kind == CoolerKit.Kind.STOCK_SCREW and piece.state == CoolerKit.State.ON_BOARD:
-		return _drive(game, "松开原厂扣具螺钉", "用批头压住%s，逆时针转三圈。" % piece.label, kit._board_pose(piece).origin)
+		return _drive(game, "松开原厂扣具螺钉", "对准%s，反转拧松。" % piece.label, kit._board_pose(piece).origin)
 	if piece.kind == CoolerKit.Kind.KIT_SCREW and piece.state == CoolerKit.State.ON_BOARD:
-		return _drive(game, "拧紧安装桥螺钉", "对准%s，顺时针转三圈把安装桥固定。" % piece.label, kit._board_pose(piece).origin)
+		return _drive(game, "拧紧安装桥螺钉", "对准%s，正转拧紧。" % piece.label, kit._board_pose(piece).origin)
 	var detail := "握住%s竖直提起，放入原件区。" % piece.label if original else "从扣具托盘拿起%s，对准处理器旁的安装孔。" % piece.label
 	return _free_hands(game, "拿取%s" % piece.label, detail, piece.model.global_position)
 
@@ -372,12 +371,8 @@ static func _kit_piece(game: Node3D, kit: CoolerKit, piece: CoolerKit.Piece) -> 
 static func _case_part(game: Node3D, id: StringName) -> Dictionary:
 	if game.installed.has(id):
 		return _mount_screws(game, id)
-	if id == &"gpu":
-		if game.radiator_installed:
-			var detail := "切回普通模式，操作机箱前部的冷排开关，撤下样件后再安装显卡。" if game.precision_enabled else "操作机箱前部的冷排开关，撤下样件，为显卡留出长度。"
-			return _free_hands(game, "撤下前置冷排样件", detail, game.to_global(game.RADIATOR_POSITION))
-		if game.precision_enabled and not game.precision.pcie_clip_open:
-			return _free_hands(game, "打开显卡插槽卡扣", "按下 PCI_E1 插槽末端的卡扣，再拿起显卡。", game.precision.controls.gpu_latch_position())
+	if id == &"gpu" and not game.precision.pcie_clip_open:
+		return _free_hands(game, "打开显卡插槽卡扣", "按下 PCI_E1 插槽末端的卡扣，再拿起显卡。", game.precision.controls.gpu_latch_position())
 	return _part(game, id)
 
 
@@ -387,18 +382,28 @@ static func _mount_screws(game: Node3D, id: StringName) -> Dictionary:
 		if not screw.complete() and (next == null or screw.depth < next.depth):
 			next = screw
 	var label: String = game.parts[id].label
-	var detail := "对准%s的第 %d 颗固定螺丝，压住批头，顺时针拧紧。" % [label, next.index + 1]
+	var detail := "对准%s的第 %d 颗固定螺丝，正转拧紧。" % [label, next.index + 1]
 	if id == &"cooler":
-		detail = "左右两颗螺丝交替拧紧。先对准标记的一侧，压住批头顺时针转动。"
+		detail = "左右交替拧紧。先对准标记的一侧，正转。"
 	return _drive(game, "固定%s" % label, detail, next.contact_point())
+
+
+static func held_cable_issue(game: Node3D, id: StringName) -> String:
+	var wire: Array = game.CONNECTIONS[id]
+	if id != &"gpu" and not game.installed.has(&"board"):
+		return "先将主板安装到机箱。"
+	if not game.installed.has(wire[3]):
+		return "先安装%s。" % game.parts[wire[3]].label
+	return ""
 
 
 static func _cable(game: Node3D, id: StringName, held: bool) -> Dictionary:
 	var wire: Array = game.CONNECTIONS[id]
 	var ports: Dictionary = game.cable_ports[id]
 	if held:
-		if not game.installed.has(wire[3]):
-			return _hint("先放回线头", "放回%s线头，再安装%s。" % [wire[0], game.parts[wire[3]].label], ports.start.global_position)
+		var issue := held_cable_issue(game, id)
+		if not issue.is_empty():
+			return _hint("先放回线头", "放回%s线头。%s" % [wire[0], issue], ports.start.global_position)
 		return _hint("连接%s" % wire[0], "将插头键位对准%s，沿接口方向推到底。" % CABLE_SOCKETS[id], ports.end.global_position)
 	var source := "电源" if not wire[1].is_empty() else ("散热器" if id == &"cpu_fan" else "后风扇")
 	return _free_hands(game, "拿起%s线头" % wire[0], "从%s一侧拿起线头，找到%s。" % [source, CABLE_SOCKETS[id]], ports.start.global_position)

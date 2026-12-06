@@ -66,14 +66,6 @@ func release_pointer_buttons() -> void:
 	_mmb_down = false
 
 
-func stop() -> void:
-	_active = false
-	release_pointer_buttons()
-	if is_instance_valid(_camera):
-		_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-		_camera.near = 0.035
-
-
 func is_active() -> bool:
 	return _active and is_instance_valid(_camera)
 
@@ -137,6 +129,12 @@ func focus_point(point: Vector3, desired_distance := -1.0) -> void:
 	else:
 		_goal_distance = clampf(minf(_goal_distance, 0.42), 0.22, 0.55)
 	_preset_index = -1
+
+
+func focus_monitor(center: Vector3) -> void:
+	focus_point(center, 0.70)
+	_goal_yaw = 0.0
+	_goal_pitch = deg_to_rad(12.0)
 
 
 func snap_to_goal() -> void:

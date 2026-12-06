@@ -4,6 +4,7 @@ const COOLER := preload("res://assets/precision/noctua_nh_d15s.scn")
 const PSU := preload("res://assets/precision/msi_mpg_a850g_pcie5.scn")
 const FAN := preload("res://assets/precision/arctic_p12_pwm_pst.scn")
 const PartMesh := preload("res://catalog/catalog_part_model.gd").PartMesh
+const Collision := preload("res://assembly/precision_collision.gd")
 const PSU_PLATE_THICKNESS := 0.002
 # ATX12V rear pattern, in the PSU's local height/width plane (metres).
 const PSU_SCREW_YZ := [Vector2(0.037, -0.069), Vector2(-0.027, -0.069), Vector2(0.037, 0.069), Vector2(-0.037, 0.045)]
@@ -17,6 +18,10 @@ static func populate(model: Node3D, id: StringName, size: Vector3) -> bool:
 	var orientation := Basis.IDENTITY
 	var half_height := size.y * 0.5
 	match id:
+		&"standoff":
+			scene = preload("res://assets/assembly_library/mounts/unc_6_32_standoff_65.scn")
+			# The baked origin is the stud tip. Seat the hex shoulder on the tray rim.
+			half_height = 0.0025
 		&"cooler":
 			scene = COOLER
 		&"psu":
@@ -35,13 +40,64 @@ static func populate(model: Node3D, id: StringName, size: Vector3) -> bool:
 	instance.name = "PrecisionKitModel"
 	instance.transform = Transform3D(orientation, orientation * (Vector3.DOWN * half_height))
 	model.add_child(instance)
+	if id == &"cooler":
+		# Turn the SecuFirm crossbar to meet the two studs on this AM5 kit.
+		var crossbar_orientation := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO)
+		for name in ["SecuFirm bridge", "SecuFirm spring screw", "SecuFirm spring screw_001"]:
+			var piece := instance.get_node(name) as Node3D
+			piece.transform = crossbar_orientation * piece.transform
 	if id == &"psu":
 		# Both baked sheet-metal backings cover the terminals. Recess the panels
 		# into the enclosure, keeping the bezels, contacts and outer flanges fixed.
 		(instance.get_node("IEC and switch steel panel") as Node3D).position.z -= 0.0032
 		(instance.get_node("Modular connector face") as Node3D).position.z += 0.0036
 		add_psu_plate(model, size)
+		var rating := MeshInstance3D.new()
+		rating.mesh = preload("res://assets/precision/a850g_side_label.res")
+		rating.name = "RatingLabel"
+		rating.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rating.rotation.y = PI
+		rating.position.z = -size.z * 0.5 - 0.0002
+		model.add_child(rating)
 	return true
+
+
+static func cooler_volumes(model: Node3D, collision: Collision) -> Array[Collision.Volume]:
+	# Use the baked pieces' bounds to retain the steps under each tower and
+	# cover the fan ears and mounting bridge below the fins.
+	var kit := model.get_node("PrecisionKitModel") as Node3D
+	var volumes: Array[Collision.Volume] = []
+	for piece: MeshInstance3D in kit.get_children():
+		var pose := kit.transform * piece.transform
+		match String(piece.name).get_slice("_", 0):
+			"Noctua cooler marking", "Corner fan web", "Motor suspension arm":
+				continue
+			var name when name.begins_with("Nickel-plated heatpipe"):
+				var faces := collision.pose_mesh_faces(pose, piece.mesh.get_faces())
+				_add_heatpipe_volumes(volumes, faces, pose * piece.get_aabb())
+			_:
+				volumes.append(collision.box(pose * piece.get_aabb()))
+	return volumes
+
+
+static func _add_heatpipe_volumes(volumes: Array[Collision.Volume], faces: PackedVector3Array, bounds: AABB) -> void:
+	# Split the pipe at the edges of the contact base so the rising ends leave
+	# room for the AM5 lever and the motherboard heatsinks.
+	var radius := bounds.get_center().length() + bounds.size.length() * 0.5
+	for interval: Vector2 in [Vector2(-INF, -0.020), Vector2(-0.020, 0.020), Vector2(0.020, INF)]:
+		var points := PackedVector3Array()
+		for index in range(0, faces.size(), 3):
+			var a := faces[index]
+			var b := faces[index + 1]
+			var c := faces[index + 2]
+			if maxf(a.z, maxf(b.z, c.z)) < interval.x or minf(a.z, minf(b.z, c.z)) > interval.y:
+				continue
+			points.append(a)
+			points.append(b)
+			points.append(c)
+		var shape := ConvexPolygonShape3D.new()
+		shape.points = points
+		volumes.append(Collision.Volume.new(shape, Transform3D.IDENTITY, radius))
 
 
 static func psu_socket(model: Node3D, housing_name: String) -> Vector3:

@@ -102,7 +102,8 @@ from service_glove import make_glove
 
 def hand(side,mirror):
     label='左' if side=='L' else '右'
-    asset('service-glove-'+side.lower(),label+'手操作薄手套','腕部定位，一体针织外皮随五指屈伸。','腕心为原点，Blender +Y 指向中指，+Z 指向手背。',(mirror*103,-290,25))
+    asset('service-glove-'+side.lower(),label+'手（A 型精密工作手套）','砂色织物、石青掌垫与指套，贴腕袖口配橙色拉片，随五指屈伸。','腕心为原点，Blender +Y 指向中指，+Z 指向手背。',(mirror*103,-290,25))
+    rows[-1]['blend']='service-gloves.blend'
     make_glove(side,group,root)
 
 hand('R',1);hand('L',-1)

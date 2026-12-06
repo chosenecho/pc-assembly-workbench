@@ -18,6 +18,9 @@ const FOAM := Color("51736e")
 const FRAME := Color("354247")
 
 var _training: RefCounted
+var _gpu_covers: Node3D
+var _gpu_covers_in_case: Transform3D
+var _gpu_covers_in_tray: Transform3D
 var _glass: Node3D
 var _steel: Node3D
 var _closed: Transform3D
@@ -26,6 +29,9 @@ var _rack: Node3D
 
 func setup(game: Node3D, training: RefCounted) -> void:
 	_training = training
+	_gpu_covers = game.get_node("FractalNorthChassis/GPUExpansionCovers")
+	_gpu_covers_in_case = _gpu_covers.global_transform
+	_gpu_covers_in_tray = Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(-0.889, 0.878, -0.271))
 	name = "HandbookSidePanels"
 	if not get_parent():
 		game.add_child(self)
@@ -34,6 +40,8 @@ func setup(game: Node3D, training: RefCounted) -> void:
 
 func refresh() -> void:
 	visible = _training != null and _training.active
+	var covers_parked: bool = not visible or _training.game.installed.has(&"gpu") or _training.procedures.has_placement(36, &"slot_covers", &"screw_tray")
+	_gpu_covers.global_transform = _gpu_covers_in_tray if covers_parked else _gpu_covers_in_case
 	if not visible:
 		return
 	if not _glass:

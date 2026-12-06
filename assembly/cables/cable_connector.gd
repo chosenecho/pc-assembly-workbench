@@ -19,23 +19,6 @@ const GPU_SPEC := {"scene": GPU, "mate": "MATE_GPU16", "grip": 0.008, "rear": 0.
 const PWM_SPEC := {"scene": PWM, "mate": "MATE_PWM_BOARD", "grip": 0.0042, "rear": 0.0084, "width": 0.01035, "style": &"plug_pwm"}
 const SPECS := {&"board": ATX_SPEC, &"cpu_1": EPS_SPEC, &"cpu_2": EPS_SPEC, &"gpu": GPU_SPEC, &"cpu_fan": PWM_SPEC, &"rear_fan": PWM_SPEC}
 
-## In classic mode the camera is the hand frame. Project the carrying spot in
-## viewport coordinates so changing between perspective and overhead views also
-## keeps a millimetre-scale head in frame without scaling its mesh.
-class ClassicCarry extends Node3D:
-	var cable_id: StringName
-	var fixed_anchor: Vector3
-	var lead: Node3D
-
-	func _process(_delta: float) -> void:
-		var view := get_viewport().get_camera_3d()
-		if not view or not is_visible_in_tree():
-			return
-		var screen := get_viewport().get_visible_rect().size * Vector2(0.70, 0.72)
-		global_transform = Transform3D(view.global_basis * Basis(Vector3.RIGHT, deg_to_rad(-52)), view.project_position(screen, 0.24))
-		const Connector := preload("res://assembly/cables/cable_connector.gd")
-		Connector.route_lead(lead, cable_id, fixed_anchor, global_transform)
-
 static func _extract(scene: PackedScene, mate: String) -> Node3D:
 	var harness := scene.instantiate()
 	var end := harness.find_child(mate, true, false) as Node3D
@@ -54,7 +37,7 @@ static func make(id: StringName) -> Node3D:
 
 static func orientation(id: StringName) -> Basis:
 	if id == &"board":
-		return Basis(Vector3.UP, PI / 2.0)
+		return Basis(Vector3.UP, -PI / 2.0)
 	if id == &"cpu_1" or id == &"cpu_2":
 		return Basis(Vector3.UP, PI) # Face the release levers away from the CPU tower.
 	return Basis.IDENTITY
@@ -86,30 +69,32 @@ static func seated_offset(id: StringName) -> float:
 	var insertion := 0.0042 if is_fan(id) else (0.005 if id == &"gpu" else 0.003)
 	return float(SPECS[id].grip) - insertion
 
+static func lead_radius(id: StringName) -> float:
+	return 0.00115 if is_fan(id) else 0.0028
+
+
 static func new_lead(parent: Node3D, id: StringName) -> Node3D:
 	var lead := Node3D.new()
 	parent.add_child(lead)
 	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 0.00115 if is_fan(id) else 0.0028
+	cylinder.top_radius = lead_radius(id)
 	cylinder.bottom_radius = cylinder.top_radius
 	cylinder.radial_segments = 10
 	cylinder.rings = 0
 	cylinder.height = 1.0
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color("394047")
-	for i in 4:
-		var segment := MeshInstance3D.new()
-		segment.mesh = cylinder
-		segment.material_override = material
-		lead.add_child(segment)
 	var breakout := MultiMeshInstance3D.new()
 	breakout.name = "WireTails"
-	breakout.multimesh = _tails(id)
+	var tails := tail_spans(id)
+	breakout.multimesh = _make_tails(id, tails)
+	breakout.set_meta(&"spans", tails)
 	breakout.material_override = material
 	lead.add_child(breakout)
+	lead.set_meta(&"span_mesh", cylinder)
 	return lead
 
-static func _tails(id: StringName) -> MultiMesh:
+static func tail_spans(id: StringName) -> Array[Transform3D]:
 	# A short straight exit at each real terminal, then a fan-in to the loom.
 	# Instances are authored in grip space once. Only their parent frame follows the hand.
 	var spec: Dictionary = SPECS[id]
@@ -129,6 +114,17 @@ static func _tails(id: StringName) -> MultiMesh:
 	if id == &"gpu":
 		for pin in 4:
 			exits.append(Vector3((pin - 1.5) * 0.00145, 0.0001, 0.00412))
+	var spans: Array[Transform3D] = []
+	for terminal in exits:
+		var exit := terminal - Vector3.UP * 0.0003
+		var stem := exit + Vector3.UP * (0.002 if is_fan(id) else (0.012 if id == &"gpu" else 0.003))
+		var join := Vector3(exit.x * 0.06, rear + (0.010 if is_fan(id) else 0.019), exit.z * 0.15)
+		spans.append(_span(exit, stem))
+		spans.append(_span(stem, join))
+	return spans
+
+
+static func _make_tails(id: StringName, spans: Array[Transform3D]) -> MultiMesh:
 	var wire := CylinderMesh.new()
 	wire.top_radius = 0.00048 if is_fan(id) else 0.00082
 	wire.bottom_radius = wire.top_radius
@@ -138,13 +134,9 @@ static func _tails(id: StringName) -> MultiMesh:
 	var bundle := MultiMesh.new()
 	bundle.transform_format = MultiMesh.TRANSFORM_3D
 	bundle.mesh = wire
-	bundle.instance_count = exits.size() * 2
-	for index in exits.size():
-		var exit := exits[index] - Vector3.UP * 0.0003
-		var stem := exit + Vector3.UP * (0.002 if is_fan(id) else 0.003)
-		var join := Vector3(exit.x * 0.06, rear + (0.010 if is_fan(id) else 0.019), exit.z * 0.15)
-		bundle.set_instance_transform(index * 2, _span(exit, stem))
-		bundle.set_instance_transform(index * 2 + 1, _span(stem, join))
+	bundle.instance_count = spans.size()
+	for index in spans.size():
+		bundle.set_instance_transform(index, spans[index])
 	return bundle
 
 static func _span(a: Vector3, b: Vector3) -> Transform3D:
@@ -152,22 +144,28 @@ static func _span(a: Vector3, b: Vector3) -> Transform3D:
 	var basis := Basis(Quaternion(Vector3.UP, delta.normalized()))
 	return Transform3D(basis.scaled_local(Vector3(1, delta.length(), 1)), (a + b) * 0.5)
 
-static func route_lead(lead: Node3D, id: StringName, anchor: Vector3, plug: Transform3D) -> void:
+static func lead_exit(id: StringName, plug: Transform3D) -> Vector3:
 	var spec: Dictionary = SPECS[id]
-	var turn := plug * (Vector3.UP * (float(spec.rear) - float(spec.grip) + (0.010 if is_fan(id) else 0.019)))
-	(lead.get_node("WireTails") as MultiMeshInstance3D).global_transform = plug
-	# Carry slack above the work, with a tangent along the terminal breakout.
-	var rise := clampf(anchor.distance_to(turn) * 0.19, 0.006, 0.047)
-	var apex := maxf(anchor.y, turn.y) + rise
-	var p1 := Vector3(anchor.x, apex, anchor.z)
-	var p2 := turn + plug.basis.y * rise
-	var previous := anchor
-	for i in 4:
-		var point := anchor.bezier_interpolate(p1, p2, turn, float(i + 1) * 0.25)
-		var segment := lead.get_child(i) as MeshInstance3D
-		var span := point - previous
-		var length := span.length()
-		segment.visible = length > 0.0001
+	return plug * (Vector3.UP * (float(spec.rear) - float(spec.grip) + (0.010 if is_fan(id) else 0.019)))
+
+
+static func show_lead(lead: Node3D, points: PackedVector3Array, plug: Transform3D) -> void:
+	var tails := lead.get_child(0) as MultiMeshInstance3D
+	tails.global_transform = plug
+	var previous := points[0]
+	for index in range(1, points.size()):
+		var segment: MeshInstance3D
+		if index < lead.get_child_count():
+			segment = lead.get_child(index)
+		else:
+			segment = MeshInstance3D.new()
+			segment.mesh = lead.get_meta(&"span_mesh")
+			segment.material_override = tails.material_override
+			lead.add_child(segment)
+		segment.visible = previous.distance_squared_to(points[index]) > 0.00000001
 		if segment.visible:
-			segment.global_transform = _span(previous, point)
-		previous = point
+			segment.global_transform = _span(previous, points[index])
+		previous = points[index]
+	for index in range(points.size(), lead.get_child_count()):
+		(lead.get_child(index) as Node3D).hide()
+	lead.show()

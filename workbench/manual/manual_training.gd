@@ -17,9 +17,8 @@ const FRONT_IO_LOCATIONS := {
 
 var game: Node3D
 var procedures := Procedures.new()
-var enrolled := false
-var active: bool:
-	get: return enrolled and game.precision_enabled
+var active := false
+var free_wiring_open := false
 var _observed: Dictionary[int, bool] = {}
 
 func _init(workbench: Node3D) -> void:
@@ -34,15 +33,16 @@ func start_training() -> void:
 	if not can_start():
 		game.status.text = "请先按机箱电源键关机，再开始手册训练。"
 		return
-	enrolled = true
-	game.set_precision_mode(true)
+	free_wiring_open = false
+	active = true
 	game.refresh_work_order()
 
 func pause_training() -> void:
-	enrolled = false
+	active = false
 	game.refresh_work_order()
 
 func reset() -> void:
+	free_wiring_open = false
 	procedures.reset()
 	_observed.clear()
 
@@ -51,6 +51,9 @@ func step_done(number: int) -> bool:
 		return false
 	if number == 36:
 		return procedures.complete(36) and (game.precision.pcie_clip_open or game.installed.has(&"gpu"))
+	if number == 52 and procedures.delivery_shutdown() and not procedures.has_placement(54, &"psu_switch", &"switch_i"):
+		# Step 54 deliberately disconnects the live cables after the first POST.
+		return true
 	if Manual.STEPS[number - 1].kind == "action":
 		return procedures.complete(number)
 	if number == 51 and procedures.delivery_shutdown():
@@ -71,15 +74,51 @@ func current_step() -> int:
 	return 55
 
 func can_act(number: int) -> bool:
-	return active and number == current_step() and number <= 54 and Manual.STEPS[number - 1].kind == "action" and not procedures.complete(number)
+	if not active:
+		return number in [45, 52]
+	return number == current_step() and number <= 54 and Manual.STEPS[number - 1].kind == "action" and not procedures.complete(number)
 
 func options(number: int) -> Dictionary:
-	return procedures.options(number)
+	return procedures.options(number, not active)
+
+func supply_readout() -> String:
+	var connected := PackedStringArray()
+	for source: StringName in [&"video_cable", &"monitor", &"keyboard", &"ac_cord"]:
+		var target := procedures.placed_target(52, source)
+		if target != &"":
+			connected.append(Procedures.POSITIONS[target] if source == &"monitor" else str(Manual.OBJECTS[source].label))
+	var position := "I" if procedures.has_placement(52, &"psu_switch", &"switch_i") else "O"
+	return "电源开关 %s 档　·　已就位：%s" % [position, "无" if connected.is_empty() else "、".join(connected)]
+
+func free_wiring_issue() -> String:
+	if not game.installed.has(&"board"):
+		return "先把主板放入机箱，再连接前面板开关线。"
+	if game.powered or procedures.has_placement(52, &"psu_switch", &"switch_i"):
+		return "先到手册第 52 步，把电源拨至 O，再操作 POWER SW。"
+	return ""
+
+func open_free_wiring() -> String:
+	var issue := free_wiring_issue()
+	if not issue.is_empty():
+		return issue
+	if active or procedures.complete(45):
+		return "POWER SW 已接好，可在第 45 步拔开。"
+	free_wiring_open = true
+	game.refresh_work_order()
+	game.precision_desktop.set_view_preset(0, true)
+	game.precision_desktop.orbit.focus_point(game.front_io.focus_point(), 0.45)
+	game.status.text = "在接线台点选 POWER SW 和对应针位。按 F5 可收起接线台。"
+	return ""
+
+func close_free_wiring() -> void:
+	if free_wiring_open:
+		free_wiring_open = false
+		game.refresh_work_order()
 
 func front_io_task() -> Dictionary:
-	if not active:
+	if not active and not free_wiring_open:
 		return {}
-	var number := current_step()
+	var number := current_step() if active else 45
 	if not FRONT_IO_LOCATIONS.has(number):
 		return {}
 	var sources := procedures.placement_sources(number)
@@ -96,7 +135,7 @@ func front_io_task() -> Dictionary:
 
 func installed_front_io_harnesses() -> Dictionary:
 	var placements := {}
-	if active and game.installed.has(&"board"):
+	if game.installed.has(&"board"):
 		for number: int in FRONT_IO_LOCATIONS:
 			placements.merge(_front_io_placements(number, procedures.placement_sources(number)))
 	return placements
@@ -115,18 +154,32 @@ func _submit_front_io(source: StringName, target: StringName, number: int) -> St
 func perform(number: int, source: StringName, target: StringName) -> String:
 	if not can_act(number):
 		return "请先完成工单的当前操作。"
-	if number == 2 and game.radiator_installed:
-		return "当前安装了前置冷排。先回到工作台撤下冷排样件，再核对风冷布局。"
+	if not active:
+		if number == 45:
+			var issue := free_wiring_issue()
+			if not issue.is_empty():
+				return issue
+		elif target == &"gpu_dp" and not game.installed.has(&"gpu"):
+			return "请先装好显卡，再连接显卡的 DP 输出。"
+		elif target == &"rear_usb" and not game.installed.has(&"board"):
+			return "请先把主板放入机箱，再接后置 USB。"
+		elif target == &"psu_ac" and not game.installed.has(&"psu"):
+			return "请先把电源放入机箱，再接交流电源线。"
 	if number in [50, 53, 54]:
 		var missing: PackedStringArray = game.missing_for_post(false)
 		if not missing.is_empty():
 			return "请先回到工作台检查：%s。" % "、".join(missing)
-	if number == 53 and not game.powered:
+	if number == 53 and not game.display_has_signal():
 		return "请先按机箱电源键，通过自检后再进入 UEFI。"
 	var was_shutdown := procedures.delivery_shutdown()
 	if number == 54 and game.powered == was_shutdown:
 		return "请按机箱电源键%s后继续交付。" % ("关机" if was_shutdown else "启动")
-	var feedback := procedures.perform(number, source, target)
+	var was_on := procedures.has_placement(52, &"psu_switch", &"switch_i")
+	var feedback := procedures.perform(number, source, target, not active)
+	if not active and number == 45 and procedures.complete(45):
+		free_wiring_open = false
+	if was_on and not procedures.has_placement(52, &"psu_switch", &"switch_i"):
+		game.turn_power_off()
 	if number == 54 and was_shutdown != procedures.delivery_shutdown():
 		game.power_on()
 		assert(game.powered != procedures.delivery_shutdown(), "Delivery power must match the workbench")
@@ -135,12 +188,12 @@ func perform(number: int, source: StringName, target: StringName) -> String:
 	return feedback
 
 func firmware_readout() -> String:
-	if not game.powered:
-		return "按机箱电源键通过自检后，可读取本机配置。"
+	if not game.display_has_signal():
+		return "无信号"
 	var modules := PackedStringArray()
 	var capacity := 0
 	for id: StringName in [&"ram_a", &"ram_b"]:
-		if game.installed.has(id):
+		if game.dimm_recognized(id):
 			var memory: Dictionary = game.catalog.definition(game.parts[id].definition)
 			capacity += int(memory.kit.module_capacity_gb)
 			modules.append("DIMMA2" if id == &"ram_a" else "DIMMB2")
@@ -154,11 +207,13 @@ func firmware_readout() -> String:
 		var header := procedures.placed_target(48, fan)
 		if header != &"":
 			headers.append(String(header).to_upper())
-	return "%s\n内存 %d GB · %s\nM.2_1 · %s\n风扇接座 · %s" % [processor, capacity, " + ".join(modules), disk, " / ".join(headers)]
+	return "%s\n内存 %d GB · %s\nM.2_1 · %s\n风扇接座 · %s" % [processor, capacity, " + ".join(modules), disk, "未识别" if headers.is_empty() else " / ".join(headers)]
 
 func first_missing_before_post() -> String:
 	if active:
 		for number in [1, 2, 3, 4, 5, 6, 28, 32, 36, 45, 46, 47, 48, 49, 50, 52]:
+			if number == 52 and step_done(52):
+				continue
 			if not procedures.complete(number):
 				return "手册第 %d 步 · %s" % [number, Manual.STEPS[number - 1].title]
 	return ""

@@ -1,0 +1,9 @@
+# Human hand source assets
+
+The hand geometry and its diffuse skin image derive from MakeHuman assets dedicated to the public domain under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). MakeHuman credits Data Collection AB, Joel Palmius and Jonas Hauquier in the September 2020 dedication. The mesh file and the skin material each carry this declaration.
+
+The source mesh is `makehuman/data/3dobjs/base.obj`, revision `a8bc2d54ff0ac92e78ff71431b1023eda42bf482`. The project keeps only the right-hand UV island and five sets of joint landmarks in `hm08-hand.npz`. [MakeHuman hm08 mesh and original license header](https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj)
+
+The original diffuse image is `skins/middleage_asian_male/middleage_lightskinned_male_diffuse2.png` from the official MakeHuman system assets pack. `skin.png` crops the hand island, pads the UV boundaries and grades the tone for the forearm. `skin_detail.py` adds fine features in anatomical coordinates, including the nail margins, finger creases and palm lines. It also adds a developed wrist strip that matches the forearm and combines these details with relief derived from the photo in the tangent-space `skin-normal.png`. [Official CC0 system assets directory](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) · [Original skin pack](https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip)
+
+`extract_human_hand.py` regenerates these three hand-only files from the two source files and checks both SHA-256 digests. `service_glove.py` fits the hand to the existing game controls, mirrors it, binds each side and exports the GLBs. Run `godot-check/bake_gloves.gd` in the game project to rebuild the bundled Godot scenes.

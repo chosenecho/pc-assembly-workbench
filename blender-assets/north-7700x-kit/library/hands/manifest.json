@@ -2,17 +2,19 @@
   "assets": [
     {
       "id": "service-glove-r",
-      "name": "右手操作薄手套",
+      "name": "右手（A 型精密工作手套）",
       "file": "parts/service-glove-r.glb",
-      "use": "腕部定位，五指可分节旋转。Godot 中绕每个屈伸节点局部 X 轴负向旋转收拢。",
-      "basis": "通用成人中号手套示意。腕心为原点，Blender +Y 指向中指，+Z 指向手背。"
+      "use": "砂色织物、石青掌垫与指套，贴腕袖口配橙色拉片，随五指屈伸。",
+      "basis": "腕心为原点，Blender +Y 指向中指，+Z 指向手背。",
+      "blend": "service-gloves.blend"
     },
     {
       "id": "service-glove-l",
-      "name": "左手操作薄手套",
+      "name": "左手（A 型精密工作手套）",
       "file": "parts/service-glove-l.glb",
-      "use": "腕部定位，五指可分节旋转。Godot 中绕每个屈伸节点局部 X 轴负向旋转收拢。",
-      "basis": "通用成人中号手套示意。腕心为原点，Blender +Y 指向中指，+Z 指向手背。"
+      "use": "砂色织物、石青掌垫与指套，贴腕袖口配橙色拉片，随五指屈伸。",
+      "basis": "腕心为原点，Blender +Y 指向中指，+Z 指向手背。",
+      "blend": "service-gloves.blend"
     },
     {
       "id": "post-monitor-24",

@@ -1,15 +1,13 @@
 extends Node3D
 
-const Profiles := preload("res://assembly/precision_profiles.gd")
 const Fasteners := preload("res://assembly/mounts/precision_fasteners.gd")
+const Collision := preload("res://assembly/precision_collision.gd")
 
-# Use the training board’s existing socket and hole positions.
-const SOCKET_SURFACE_Y := 0.0054
+const SOCKET_SURFACE_Y := 0.0035
 const HOLE_HALF_X := 0.0205
 const ROW_Z := [-0.038, 0.038]
 const SPACER_HEIGHT := 0.008
 const BRIDGE_HEIGHT := 0.003
-const STOCK_HEAD_Y := 0.007
 const KIT_HEAD_Y := SPACER_HEIGHT + BRIDGE_HEIGHT + 0.0018
 const SCREW_LIFT := 0.002
 const TURN_REQUIRED := TAU * 3.0 # Training travel, not the hardware thread specification.
@@ -29,10 +27,15 @@ class Piece:
 	var index: int
 	var label: String
 	var model: Node3D
+	var carry_volumes: Array[Collision.Volume] = []
 	var state: State
 	var hole := -1
 	var slot := -1
-	var turn := 0.0
+	var fastener: Fasteners.Fastener
+	var turn: float:
+		get:
+			var distance := SCREW_LIFT - fastener.depth if kind == Kind.STOCK_SCREW else fastener.depth
+			return distance * TAU / fastener.pitch
 
 class Hold:
 	var piece: Piece
@@ -45,6 +48,8 @@ var _session: Node3D
 var _game: Node3D
 var _board: Node3D
 var _socket_offset := Vector3.ZERO
+var _factory_rails: Array[MeshInstance3D] = []
+var _factory_screws: Array[MeshInstance3D] = []
 var _tray: Node3D
 var _step_label: Label3D
 var _pieces: Array[Piece] = []
@@ -55,9 +60,6 @@ var _spacers: Array[Piece] = []
 var _kit_screws: Array[Piece] = []
 var _hole_markers: Array[MeshInstance3D] = []
 var _holds: Array[Hold] = [null, null]
-var _drive_target: Piece
-var _drive_hand := -1
-var _previous_drive_pose := Transform3D.IDENTITY
 
 
 func setup(session: Node3D, game: Node3D) -> void:
@@ -66,6 +68,12 @@ func setup(session: Node3D, game: Node3D) -> void:
 	_board = game.slot_nodes[&"board"].model
 	var socket_delta: Vector3 = game.parts[&"cpu"].mount - game.parts[&"board"].mount
 	_socket_offset = Vector3(socket_delta.x, SOCKET_SURFACE_Y, socket_delta.z)
+	for rail_name in ["AM5BracketNorth", "AM5BracketSouth"]:
+		var rail := _board.get_node(rail_name) as MeshInstance3D
+		_factory_rails.append(rail)
+		for screw_name in ["StockScrewLeft", "StockScrewRight"]:
+			_factory_screws.append(rail.get_node(screw_name))
+		rail.hide()
 	_build_tray()
 	for hole in 4:
 		_stock_screws.append(_new_piece(Kind.STOCK_SCREW, hole, "原厂螺钉 %d" % (hole + 1)))
@@ -80,8 +88,13 @@ func setup(session: Node3D, game: Node3D) -> void:
 	reset()
 
 
+func held_hand_pose(index: int) -> Transform3D:
+	var hold := _holds[index]
+	return hold.piece.model.global_transform * hold.offset.affine_inverse()
+
+
 func tick() -> void:
-	var available: bool = _game.precision_board_available()
+	var available: bool = _game.installed.has(&"board")
 	if not available or _game.powered or _game.installed.has(&"cooler"):
 		clear_contacts()
 		_sync_visuals()
@@ -96,47 +109,28 @@ func tick() -> void:
 			_update_hold(index, hand)
 		elif not _session.hand_busy(index) and not _session.tools.occupied(index):
 			_begin_hold(index, hand)
-	_update_driver()
 	_sync_visuals()
 
 
 func reset() -> void:
 	clear_contacts()
 	for piece in _pieces:
-		piece.turn = 0.0
+		if piece.fastener != null:
+			piece.fastener.depth = SCREW_LIFT if piece.kind == Kind.STOCK_SCREW else 0.0
 		piece.hole = -1
 		piece.slot = -1
 		if piece.kind in [Kind.STOCK_SCREW, Kind.STOCK_RAIL]:
 			piece.state = State.ON_BOARD
-			piece.hole = piece.index
+			_seat_piece(piece, piece.index)
 		else:
 			piece.state = State.TRAY
 			piece.slot = piece.index
-	_sync_visuals()
-
-
-func finish_classic_install() -> void:
-	if ready_for_cooler():
-		return
-	for piece in _pieces:
-		if piece.kind in [Kind.STOCK_SCREW, Kind.STOCK_RAIL]:
-			piece.state = State.TRAY
-			piece.hole = -1
-			piece.slot = piece.index
-		else:
-			piece.state = State.FIXED if piece.kind == Kind.KIT_SCREW else State.ON_BOARD
-			piece.hole = piece.index
-			piece.slot = -1
-		if piece.kind in [Kind.STOCK_SCREW, Kind.KIT_SCREW]:
-			piece.turn = TURN_REQUIRED
 	_sync_visuals()
 
 
 func clear_contacts() -> void:
 	for index in 2:
 		_cancel_hold(index)
-	_drive_target = null
-	_drive_hand = -1
 
 
 func occupied(index: int) -> bool:
@@ -144,7 +138,7 @@ func occupied(index: int) -> bool:
 
 
 func ready_for_cooler() -> bool:
-	return _game.precision_board_available() and _all(_kit_screws, State.FIXED)
+	return _game.installed.has(&"board") and _all(_kit_screws, State.FIXED)
 
 
 func store_to_bag(piece: Piece) -> bool:
@@ -240,31 +234,39 @@ func _update_hold(index: int, hand: Dictionary) -> void:
 	var piece := hold.piece
 	var palm: Transform3D = hand.pose
 	var desired := palm * hold.offset
-	if hold.previous_state != State.TRAY and not hold.lifted:
-		var home := _board_pose(piece)
+	var needs_lift := hold.previous_state != State.TRAY and not hold.lifted
+	var home := _board_pose(piece) if needs_lift else Transform3D.IDENTITY
+	if needs_lift:
 		var axis := home.basis.y
 		var motion := desired.origin - home.origin
 		var height := motion.dot(axis)
-		if height >= 0.011 and motion.slide(axis).length() <= 0.009:
-			hold.lifted = true
-		else:
+		if height < 0.011 or motion.slide(axis).length() > 0.009:
 			desired = Transform3D(home.basis, home.origin + axis * clampf(height, 0.0, 0.010))
-	piece.model.global_transform = desired
-	var held: bool = hand.grip if _uses_grip(piece) else hand.pinch
+	var receivers: Array[Node3D] = []
+	if piece.kind == Kind.KIT_SCREW and hold.entry >= 0 and _entry_hole(hold, desired) == hold.entry:
+		# The receiving bridge and spacer share this screw's mounting bore.
+		receivers.append(_bridges[hold.entry / 2].model)
+		for spacer in _spacers:
+			if spacer.hole == hold.entry:
+				receivers.append(spacer.model)
+				break
+	var accepted: Transform3D = _session.collision.move_volume(piece.model, desired, piece.carry_volumes, receivers)
+	piece.model.global_transform = accepted
+	if needs_lift:
+		var motion := accepted.origin - home.origin
+		hold.lifted = motion.dot(home.basis.y) >= 0.011 and motion.slide(home.basis.y).length() <= 0.009
 	if hold.previous_state == State.TRAY:
-		_update_entry(hold, desired)
+		hold.entry = _entry_hole(hold, accepted)
+	var held: bool = hand.grip if _uses_grip(piece) else hand.pinch
 	if not held:
-		_release(index, hold, desired)
+		_release(index, hold, accepted)
 
 
-func _update_entry(hold: Hold, pose: Transform3D) -> void:
+func _entry_hole(hold: Hold, pose: Transform3D) -> int:
 	var piece := hold.piece
-	if piece.kind == Kind.BRIDGE:
-		return
 	var local := _board.global_transform.affine_inverse() * pose
-	if local.basis.y.dot(Vector3.UP) < UPRIGHT:
-		hold.entry = -1
-		return
+	if piece.kind == Kind.BRIDGE or local.basis.y.dot(Vector3.UP) < UPRIGHT:
+		return -1
 	var closest := -1
 	var distance := ENTRY_RADIAL
 	for hole in 4:
@@ -276,7 +278,7 @@ func _update_entry(hold: Hold, pose: Transform3D) -> void:
 			if offset.y >= ENTRY_HEIGHT or hold.entry == hole:
 				closest = hole
 				distance = radial
-	hold.entry = closest
+	return closest
 
 
 func _release(index: int, hold: Hold, pose: Transform3D) -> void:
@@ -294,7 +296,7 @@ func _release(index: int, hold: Hold, pose: Transform3D) -> void:
 		var location := _placement(hold, pose)
 		if location >= 0:
 			piece.state = State.ON_BOARD
-			piece.hole = location
+			_seat_piece(piece, location)
 			piece.slot = -1
 			_report(index, "%s已就位。%s" % [piece.label, _step_text()], 0.24)
 		else:
@@ -345,52 +347,51 @@ func _hole_free(kind: Kind, hole: int) -> bool:
 	return true
 
 
-func _update_driver() -> void:
-	var index: int = _session.tools.driver_hand
-	if index < 0 or _session.hands[index].frozen or not _session.hands[index].active or not _session.hands[index].grip or not _session.hands[index].press:
-		_drive_target = null
-		_drive_hand = -1
-		return
-	var pose: Transform3D = _session.hands[index].pose
-	var screw := _screw_at_tip(pose)
-	if screw == null or _drive_target != screw or _drive_hand != index:
-		_drive_target = screw
-		_drive_hand = index
-		_previous_drive_pose = pose
-		return
-	var axis := _board.global_basis.y.normalized()
-	var turn := Profiles.screw_turn(_previous_drive_pose.basis.x, pose.basis.x, axis)
-	var step := _previous_drive_pose.origin.distance_to(pose.origin)
-	_previous_drive_pose = pose
-	if step > 0.012 or absf(turn) > deg_to_rad(40):
-		_drive_target = null
-		return
-	var loosening := screw.kind == Kind.STOCK_SCREW
-	screw.turn = clampf(screw.turn + (turn if loosening else -turn), 0.0, TURN_REQUIRED)
-	if not is_equal_approx(screw.turn, TURN_REQUIRED):
-		return
-	screw.state = State.LOOSE if loosening else State.FIXED
-	var action := "已松开，捏起后放入原件空槽。" if loosening else "已拧紧。"
-	_report(index, "%s%s %s" % [screw.label, action, _step_text()], 0.36)
-	_drive_target = null
-
-
-func _screw_at_tip(pose: Transform3D) -> Piece:
-	var axis := _board.global_basis.y.normalized()
-	if pose.basis.z.dot(axis) < 0.992:
+func drive_target(tip: Vector3, outward: Vector3) -> Fasteners.Fastener:
+	if not _game.installed.has(&"board") or _game.installed.has(&"cooler"):
 		return null
-	var tip := pose * Fasteners.DRIVER_TIP_OFFSET
-	var result: Piece
+	var axis := _board.global_basis.y.normalized()
+	if outward.dot(axis) < 0.992:
+		return null
+	var result: Fasteners.Fastener
 	var best := 0.0032
 	for screw in _stock_screws + _kit_screws:
-		if screw.state != State.ON_BOARD:
+		if screw.state not in [State.ON_BOARD, State.LOOSE, State.FIXED]:
 			continue
-		var offset := tip - _board_pose(screw).origin
+		var target := screw.fastener
+		var offset := tip - target.contact_point()
 		var distance := offset.length()
 		if distance < best and offset.slide(axis).length() <= 0.0028:
-			result = screw
+			result = target
 			best = distance
 	return result
+
+
+func report_drive(index: int, target: Fasteners.Fastener) -> void:
+	var stock := target.part == &"stock_screw"
+	var screw := _stock_screws[target.index] if stock else _kit_screws[target.index]
+	var previous := screw.state
+	screw.state = State.ON_BOARD
+	if stock and target.depth == 0.0:
+		screw.state = State.LOOSE
+	elif not stock and target.complete():
+		screw.state = State.FIXED
+	if screw.state != previous:
+		_sync_visuals()
+	if target.depth == 0.0 or target.complete():
+		var action := "已拧紧。"
+		if target.depth == 0.0:
+			action = "已松开，捏起后放入原件空槽。" if stock else "已旋松到位。"
+		_report(index, "%s%s %s" % [screw.label, action, _step_text()], 0.36)
+
+
+func _seat_piece(piece: Piece, hole: int) -> void:
+	piece.hole = hole
+	if piece.fastener != null:
+		if piece.kind == Kind.STOCK_SCREW:
+			piece.fastener.point = _board.to_local(_factory_screws[hole].global_position)
+		else:
+			piece.fastener.point = _hole_position(hole, KIT_HEAD_Y)
 
 
 func _hole_position(hole: int, height: float) -> Vector3:
@@ -398,19 +399,14 @@ func _hole_position(hole: int, height: float) -> Vector3:
 
 
 func _board_pose(piece: Piece) -> Transform3D:
+	if piece.fastener != null:
+		return piece.fastener.head_pose()
 	var origin := Vector3.ZERO
-	var roll := 0.0
 	match piece.kind:
-		Kind.STOCK_SCREW:
-			origin = _hole_position(piece.hole, STOCK_HEAD_Y + SCREW_LIFT * piece.turn / TURN_REQUIRED)
-			roll = piece.turn
-		Kind.STOCK_RAIL: origin = _socket_offset + Vector3(0, 0.0052, ROW_Z[piece.index])
+		Kind.STOCK_RAIL: origin = _factory_rails[piece.index].position
 		Kind.SPACER: origin = _hole_position(piece.hole, 0.0)
 		Kind.BRIDGE: origin = _socket_offset + Vector3(0, SPACER_HEIGHT, ROW_Z[piece.index])
-		Kind.KIT_SCREW:
-			origin = _hole_position(piece.hole, KIT_HEAD_Y + SCREW_LIFT * (1.0 - piece.turn / TURN_REQUIRED))
-			roll = -piece.turn
-	return _board.global_transform * Transform3D(Basis(Vector3.UP, roll), origin)
+	return _board.global_transform * Transform3D(Basis.IDENTITY, origin)
 
 
 func _slot_point(kind: Kind, slot: int) -> Vector3:
@@ -466,10 +462,10 @@ func _sync_visuals() -> void:
 
 
 func _step_text() -> String:
-	if not _game.precision_board_available():
-		return "先固定主板，再准备散热器扣具"
+	if not _game.installed.has(&"board"):
+		return "主板放入机箱后即可准备散热器扣具"
 	if not _all(_stock_screws, State.TRAY):
-		return "轻按批头，逆时针转三圈，捏起收纳"
+		return "对准原厂螺钉，反转到位后捏起收纳"
 	if not _all(_stock_rails, State.TRAY):
 		return "握住两条原厂支架，垂直提起收纳"
 	if not _all(_spacers, State.ON_BOARD):
@@ -477,7 +473,7 @@ func _step_text() -> String:
 	if not _all(_bridges, State.ON_BOARD):
 		return "放平两条安装桥，CPU 标记朝内"
 	if not _all(_kit_screws, State.FIXED):
-		return "放入扣具长螺钉，顺时针各转三圈"
+		return "放入扣具长螺钉，对准后正转拧紧"
 	return "扣具已固定，可以安装散热器"
 
 
@@ -498,6 +494,7 @@ func _build_tray() -> void:
 	_game.add_box(_tray, Vector3(-0.110, 0.003, 0), Vector3(0.005, 0.004, 0.130), Color("55666a"))
 	_game.add_box(_tray, Vector3(0.114, 0.003, 0), Vector3(0.005, 0.004, 0.130), Color("55666a"))
 	_game.add_box(_tray, Vector3(-0.006, 0.003, -0.012), Vector3(0.003, 0.004, 0.102), Color("55666a"))
+	_session.collision.register_model(_tray)
 	_game.board_print(_tray, "AM5 原件收纳", Vector3(-0.057, 0.003, -0.054), 0.00023)
 	_game.board_print(_tray, "NH-D15S 扣具 · 0 偏置", Vector3(0.055, 0.003, -0.057), 0.00020)
 	for kind: Kind in [Kind.STOCK_SCREW, Kind.STOCK_RAIL, Kind.SPACER, Kind.BRIDGE, Kind.KIT_SCREW]:
@@ -529,14 +526,27 @@ func _new_piece(kind: Kind, index: int, label: String) -> Piece:
 	var steel := Color("aeb9c2")
 	match kind:
 		Kind.STOCK_SCREW, Kind.KIT_SCREW:
-			var length := 0.006 if kind == Kind.STOCK_SCREW else 0.009
-			_game.board_disc(model, Vector3.DOWN * 0.001, 0.0028, 0.0019, steel, 0.6)
-			_game.board_disc(model, Vector3.DOWN * (length * 0.5 + 0.001), 0.00145, length, grey, 0.6)
-			for size in [Vector3(0.0031, 0.00018, 0.00065), Vector3(0.00065, 0.00018, 0.0031)]:
-				_game.add_box(model, Vector3.ZERO, size, Color("303944"))
+			var fastener := Fasteners.Fastener.new()
+			fastener.part = &"stock_screw" if kind == Kind.STOCK_SCREW else &"kit_screw"
+			fastener.index = index
+			fastener.anchor = _board
+			fastener.head = model
+			fastener.travel = SCREW_LIFT
+			fastener.pitch = TAU * SCREW_LIFT / TURN_REQUIRED
+			piece.fastener = fastener
+			if kind == Kind.STOCK_SCREW:
+				var screw := MeshInstance3D.new()
+				screw.mesh = _factory_screws[index].mesh
+				model.add_child(screw)
+			else:
+				_game.board_disc(model, Vector3.DOWN * 0.001, 0.0028, 0.0019, steel, 0.6)
+				_game.board_disc(model, Vector3.DOWN * 0.0055, 0.00145, 0.009, grey, 0.6)
+				for size in [Vector3(0.0031, 0.00018, 0.00065), Vector3(0.00065, 0.00018, 0.0031)]:
+					_game.add_box(model, Vector3.ZERO, size, Color("303944"))
 		Kind.STOCK_RAIL:
-			_game.add_box(model, Vector3.DOWN * 0.0026, Vector3(0.051, 0.0052, 0.0085), Color("242a30"))
-			_game.add_box(model, Vector3(0, 0.0007, 0), Vector3(0.016, 0.0024, 0.008), Color("303944"))
+			var rail := MeshInstance3D.new()
+			rail.mesh = _factory_rails[index].mesh
+			model.add_child(rail)
 		Kind.SPACER:
 			_sleeve(model, 0.0048, 0.0020, SPACER_HEIGHT, grey)
 		Kind.BRIDGE:
@@ -546,10 +556,14 @@ func _new_piece(kind: Kind, index: int, label: String) -> Piece:
 				washer.position.x = x
 				model.add_child(washer)
 				_sleeve(washer, 0.005, 0.0019, BRIDGE_HEIGHT, steel)
-				_game.add_box(model, Vector3(x, 0.0015, outward * 0.006), Vector3(0.008, BRIDGE_HEIGHT, 0.005), steel)
-			_game.add_box(model, Vector3(0, 0.0015, outward * 0.007), Vector3(0.045, BRIDGE_HEIGHT, 0.005), steel)
-			_game.board_disc(model, Vector3(0, 0.005, outward * 0.005), 0.0025, 0.006, grey, 0.65)
-			_game.board_print(model, "SOUTH ↑ CPU" if index == 1 else "NORTH ↓ CPU", Vector3(0, 0.0034, outward * 0.007), 0.00013)
+				_game.add_box(model, Vector3(x, 0.0015, outward * 0.002), Vector3(0.008, BRIDGE_HEIGHT, 0.006), steel)
+			_game.add_box(model, Vector3(0, 0.0015, -outward * 0.002), Vector3(0.045, BRIDGE_HEIGHT, 0.005), steel)
+			_game.board_disc(model, Vector3(0, 0.0056, -outward * 0.002), 0.0025, 0.0112, grey, 0.65)
+			_game.board_print(model, "SOUTH ↑ CPU" if index == 1 else "NORTH ↓ CPU", Vector3(0, 0.0034, -outward * 0.002), 0.00013)
+	_session.collision.register_model(model)
+	for visual: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var pose := model.global_transform.affine_inverse() * visual.global_transform
+		piece.carry_volumes.append(_session.collision.box(pose * visual.get_aabb()))
 	_pieces.append(piece)
 	return piece
 

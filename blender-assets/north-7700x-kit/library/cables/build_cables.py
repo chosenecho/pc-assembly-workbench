@@ -159,7 +159,19 @@ def grid(end,n,r,p=4.2,sections=None,missing=(),tag='',header=False,kind='mini',
 
 def pinplug(end,n,r,miss,tag,header=False,p=2.54):
     d=grid(end,n,r,p,missing=miss,tag=tag,header=header,kind='pin')
-    if n==4 and r==1:
+    if tag == 'PWM' and not header:
+        # The motherboard guide is 6.8 mm wide, offset toward pins 1–3.
+        # Leave its insertion channel open up to the top of the guide wall.
+        b = end.b
+        # Narrow only the outer wall beyond the terminal wells. The rim and
+        # bevels keep distinct vertices and the individual pin holes keep their width.
+        well_edge = -.96 * M
+        b.v = [(x, y, well_edge + (z - well_edge) * .30 if z < well_edge else z)
+               for x, y, z in b.v]
+        for x in (-4.80, 2.86):
+            b.box(x, 0, -2.0, .50, 7.0, 2.10, nylon, .08)
+        b.box(-.97, 0, -2.95, 8.16, 7.0, .58, nylon, .08)
+    elif n==4 and r==1:
         b=end.b; b.box(-1.5,1,2.1,7.0,6,1.7); b.box(-4.1,1,3.1,1,5.5,1.8); b.box(1.05,1,3.1,1,5.5,1.8)
     return d
 

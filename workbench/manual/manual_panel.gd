@@ -10,7 +10,6 @@ const KIND_LABEL := {"action": "手册操作", "live": "工作台实操", "guide
 const ERROR_COLOR := Color("ffbaa8")
 
 var _training: RefCounted
-var _game: Node3D
 var _page := 1
 var _current := 0
 var _active := false
@@ -40,6 +39,7 @@ var _fields: BoxContainer
 var _source: OptionButton
 var _target: OptionButton
 var _primary: Button
+var _disconnect_supply: Button
 var _pause: Button
 var _feedback: Label
 var _previous: Button
@@ -47,8 +47,7 @@ var _next: Button
 var _jump: Button
 
 
-func setup(game: Node3D, training: RefCounted) -> void:
-	_game = game
+func setup(training: RefCounted) -> void:
 	_training = training
 	if _launcher != null:
 		_launcher.disabled = _training == null
@@ -63,7 +62,7 @@ func _ready() -> void:
 	_launcher.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_launcher.offset_left = -165
 	_launcher.offset_right = -20
-	# The work order occupies the bottom 120 px. Diagnostics occupy the upper-right corner.
+	# Leave room below the launcher for the work order.
 	_launcher.offset_top = -170
 	_launcher.offset_bottom = -132
 	_launcher.focus_mode = Control.FOCUS_NONE
@@ -86,10 +85,18 @@ func opened() -> bool:
 	return _overlay != null and _overlay.visible
 
 
+func open_page(number: int) -> void:
+	if not opened():
+		toggle()
+	if opened():
+		_select_index(clampi(number, 1, Manual.STEPS.size()) - 1)
+
+
 func toggle() -> void:
 	if opened():
 		close()
 	elif _training != null and _overlay != null and visible:
+		_training.close_free_wiring()
 		_previous_mouse_mode = Input.mouse_mode
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_launcher.hide()
@@ -219,6 +226,8 @@ func _build_layout() -> void:
 	_primary.add_theme_stylebox_override(&"hover", HUD.box(Color("c1f4d9"), Color.TRANSPARENT, 4, Vector2(16, 6)))
 	_primary.add_theme_color_override(&"font_color", HUD.INK)
 	_primary.add_theme_color_override(&"font_hover_color", HUD.INK)
+	_disconnect_supply = _button(actions, "拨至 O · 断电", _disconnect_power)
+	_disconnect_supply.name = "DisconnectSupply"
 	_pause = _button(actions, "暂停训练", _pause_training)
 	_pause.name = "PauseTraining"
 	_pause.tooltip_text = "保留已完成的操作，返回工作台自由装配"
@@ -309,13 +318,15 @@ func _show_page() -> void:
 	if _active:
 		state = "  ·  已完成" if done else ("  ·  当前步骤" if _page == _current else "  ·  待进行")
 	var current := _active and _page == _current and not done
-	var action_ready: bool = current and step.kind == "action" and _training.can_act(_page)
+	var action_ready: bool = (current and step.kind == "action" and _training.can_act(_page)) or (not _active and _page == 52)
 	var kind_label: String = KIND_LABEL[step.kind]
 	if current and step.kind == "action" and not action_ready:
 		kind_label = KIND_LABEL["live"]
 	_marker.text = "第 %02d 步  /  %02d    ·    %s%s" % [_page, Manual.STEPS.size(), kind_label, state]
 	_title.text = str(step.title)
 	_detail.text = str(step.detail)
+	if not _active and _page == 52:
+		_detail.text += "\n\n" + _training.supply_readout()
 	_firmware_box.visible = _page == 53
 	if _firmware_box.visible:
 		_firmware_values.text = _training.firmware_readout()
@@ -332,9 +343,16 @@ func _show_page() -> void:
 	_fields.visible = action_ready
 	_primary.visible = not _active or current
 	_pause.visible = _active
+	_disconnect_supply.visible = not _active and _page == 52 and _training.procedures.has_placement(52, &"psu_switch", &"switch_i")
 	_primary.disabled = false
 	_options = {}
-	if not _active:
+	if not _active and _page == 45:
+		_primary.text = "拔开 POWER SW" if _training.procedures.complete(45) else "进入 3D 接线台"
+		var issue: String = _training.free_wiring_issue()
+		_primary.disabled = not issue.is_empty()
+		if _primary.disabled:
+			_show_feedback(issue, ERROR_COLOR)
+	elif not _active and _page != 52:
 		_primary.text = "继续训练" if _paused_here else "开始训练"
 		_primary.disabled = not _training.can_start()
 		if _primary.disabled:
@@ -398,19 +416,34 @@ func _pause_training() -> void:
 	close()
 
 
+func _disconnect_power() -> void:
+	var result: String = _training.perform(52, &"psu_switch", &"switch_o")
+	_refresh(false)
+	_source.grab_focus()
+	_show_feedback(result, HUD.MINT)
+
+
 func _activate() -> void:
-	if not _active:
+	if not _active and _page == 45:
+		if _training.procedures.complete(45):
+			var result: String = _training.perform(45, &"power_sw", &"unplug_power_sw")
+			_refresh(false)
+			_show_feedback(result, ERROR_COLOR if _training.procedures.complete(45) else HUD.MINT)
+		else:
+			var issue: String = _training.open_free_wiring()
+			if issue.is_empty():
+				close()
+			else:
+				_show_feedback(issue, ERROR_COLOR)
+		return
+	if not _active and _page != 52:
 		if _primary.disabled:
 			return
 		_training.start_training()
-		# Starting training may move the player from first person to the fixed precision camera.
-		if _training.active and _game != null and _game.get("fixed_view") == true:
-			_previous_mouse_mode = Input.MOUSE_MODE_VISIBLE
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_refresh(true)
 		_focus_index()
 		return
-	if _page != int(_training.current_step()):
+	if _active and _page != int(_training.current_step()):
 		_refresh(true)
 		return
 	if Manual.STEPS[_page - 1].kind != "action" or not _training.can_act(_page):
@@ -424,7 +457,7 @@ func _activate() -> void:
 	var target: StringName = _target.get_selected_metadata()
 	var number := _page
 	var result := str(_training.perform(number, source, target))
-	var advanced := bool(_training.step_done(number)) or int(_training.current_step()) != number
+	var advanced: bool = _active and (_training.step_done(number) or int(_training.current_step()) != number)
 	var changed: bool = advanced or _options != _training.options(number)
 	if changed:
 		_refresh(true)
@@ -452,7 +485,7 @@ func _update_focus_order() -> void:
 	if _jump == null:
 		return
 	var controls: Array[Control] = []
-	for control in [_close_button, _list, _jump_menu, _source, _target, _primary, _pause, _previous, _next, _jump]:
+	for control in [_close_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
 		if control.is_visible_in_tree() and (not control is BaseButton or not control.disabled):
 			controls.append(control)
 	for i in controls.size():

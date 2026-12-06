@@ -7,11 +7,9 @@ const CABLE_STEPS := [&"board", &"cpu_1", &"cpu_2", &"gpu", &"cpu_fan", &"rear_f
 
 
 static func done(game: Node3D, step: int) -> bool:
-	if not is_instance_valid(game) or not game.training_ready or not game.precision_enabled:
+	if not is_instance_valid(game) or not game.training_ready:
 		return false
 	var session: Node3D = game.precision
-	if not is_instance_valid(session):
-		return false
 	var installed: Dictionary = game.installed
 	var controls: Node3D = session.controls
 	var kit: CoolerMount = controls.cooler_mount
@@ -80,7 +78,7 @@ static func done(game: Node3D, step: int) -> bool:
 		38:
 			return session.tools.secured(&"gpu")
 		51:
-			return game.powered
+			return game.post_passed()
 	if step >= 39 and step <= 44:
 		return game.connected.has(CABLE_STEPS[step - 39])
 	return false

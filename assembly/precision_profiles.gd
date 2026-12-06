@@ -18,7 +18,7 @@ static func part(id: StringName, size: Vector3) -> Dictionary:
 			policy.merge({"axis": Vector3.RIGHT, "travel": 0.004, "clearance": 0.0016, "degrees": 5.0, "radius": 0.009}, true)
 		&"board":
 			pads = [Vector3(-h.x + 0.005, 0, 0.060), Vector3(h.x - 0.005, 0, 0.070), Vector3(0, 0, h.z - 0.007)]
-			policy.merge({"travel": 0.011, "clearance": 0.0025, "degrees": 2.5, "dual": true, "press": false, "radius": 0.023}, true)
+			policy.merge({"travel": 0.0025, "clearance": 0.0025, "degrees": 2.5, "dual": true, "press": false, "radius": 0.023}, true)
 		&"gpu":
 			# Hook the ends of the shroud, clear of the PCIe fingers and power inlet.
 			pads = [Vector3(-0.120, -h.y + 0.017, h.z - 0.010), Vector3(0.120, -h.y + 0.017, h.z - 0.010), Vector3(0, h.y, h.z - 0.010)]
@@ -28,14 +28,16 @@ static func part(id: StringName, size: Vector3) -> Dictionary:
 			pads = [Vector3(0, -h.y + 0.029, -h.z), Vector3(0, -h.y + 0.029, h.z)]
 			policy.merge({"travel": 0.009, "clearance": 0.0020, "degrees": 3.0, "dual": true, "press": false, "radius": 0.023}, true)
 		&"psu":
-			# 0/1 are the steel carrier ears. 2/3 are opposing enclosure sides for lifting.
+			# 0/1 are the steel carrier ears. 2/3 are the lower enclosure corners.
 			var rear := -h.x - 0.002
+			var lower := -h.y + 0.028
 			pads = [Vector3(rear, 0.019, -h.z + 0.021), Vector3(rear, 0.019, h.z - 0.021),
-				Vector3(h.x, 0.003, h.z), Vector3(rear, 0.003, h.z)]
+				Vector3(h.x, lower, -h.z + 0.021), Vector3(rear, lower, -h.z + 0.021)]
 			policy.merge({"axis": Vector3.LEFT, "travel": 0.018, "clearance": 0.004, "degrees": 4.5, "dual": true, "press": false, "radius": 0.027}, true)
 		&"fan":
 			pads = [Vector3(h.x, 0, -h.z), Vector3(h.x, 0, h.z)]
-			policy.merge({"axis": Vector3.RIGHT, "travel": 0.010, "clearance": 0.003, "press": false, "radius": 0.015}, true)
+			# Slide below the open-side rail and beside the cooler to reach the rear holes.
+			policy.merge({"axis": Vector3.BACK, "travel": 0.005, "clearance": 0.003, "press": false, "radius": 0.015}, true)
 		&"standoff":
 			pads = [Vector3.ZERO]
 			policy.merge({"travel": 0.003, "clearance": 0.0014, "degrees": 6.0, "radius": 0.008, "press": false}, true)

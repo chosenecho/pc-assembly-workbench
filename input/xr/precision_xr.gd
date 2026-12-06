@@ -7,6 +7,8 @@ const AIM_POSE := &"aim_pose"
 const TRIGGER := &"trigger"
 const SQUEEZE := &"squeeze"
 const SIMPLE_SELECT := &"simple_select"
+const SIMPLE_PROFILE := "/interaction_profiles/khr/simple_controller"
+const DRIVER_DIRECTION := &"driver_direction"
 const HAPTIC := "haptic"
 const WORKBENCH_MENU := &"workbench_menu"
 const MenuScene := preload("res://input/xr/precision_xr_menu.tscn")
@@ -17,8 +19,11 @@ const PRESS_THRESHOLDS := Vector2(0.72, 0.52)
 const LOSS_GRACE_MS := 250
 const RECOVERY_MS := 34
 const MENU_HOLD_MS := 650
+const ROCKER_AIM_RADIUS := 0.015
+const ROCKER_AIM_RANGE := 0.45
 
 enum Tracking { ABSENT, FROZEN, LIVE }
+enum SelectUse { DEFAULT, PICKUP, STOW, CONSUMED }
 
 class HandInput:
 	var tracking := Tracking.ABSENT
@@ -34,12 +39,29 @@ class HandInput:
 	var menu_down := false
 	var menu_armed := false
 	var confirm_armed := false
+	var aim_origin := Vector3.ZERO
+	var simple_profile := false
+	var simple_select := false
+	var select_armed := false
+	var select_use := SelectUse.DEFAULT
+	var direction_down := false
+	var direction_armed := false
+	var driver_wait_for_release := true
+
+	func interrupt_driver() -> void:
+		driver_wait_for_release = true
+		direction_armed = false
+		select_armed = false
+		if select_use != SelectUse.DEFAULT:
+			select_use = SelectUse.CONSUMED
 
 	func clear_buttons() -> void:
 		pinch = false
 		grip = false
 		press = false
 		wait_for_release = true
+		interrupt_driver()
+		select_use = SelectUse.DEFAULT
 
 # From the center of the controller grip, expressed in the index-finger aim frame.
 @export var contact_offset := Vector3(0.0, -0.012, -0.075)
@@ -72,6 +94,8 @@ func start(session: Node3D, at: Vector3) -> bool:
 	if not is_inside_tree() or not is_instance_valid(session) or not session.is_inside_tree():
 		return false
 	if session.get_viewport() != get_viewport() or not session.has_method(&"set_hand") or not session.has_method(&"freeze_hand"):
+		return false
+	if not session.has_method(&"set_driver_input"):
 		return false
 
 	var openxr := XRServer.find_interface("OpenXR") as OpenXRInterface
@@ -138,15 +162,34 @@ func sample() -> void:
 	for index in _controllers.size():
 		_read_hand(_hands[index], _controllers[index], now)
 	var menu_input := _update_menu(now)
+	var tools: Node3D = _session.tools
+	var driver_hand: int = tools.driver_hand
+	var allows_driver: bool = not (_session.game.powered or _session.game.service_wiring_xr or _session.game.front_io.is_active())
+	var toggle_driver := false
 	for index in _controllers.size():
 		var hand := _hands[index]
 		if hand.tracking == Tracking.ABSENT or (hand.tracking == Tracking.LIVE and hand.trigger < PINCH_THRESHOLDS.y):
 			_scene_release_mask &= ~(1 << index)
-		var awaiting_release := (_scene_release_mask & (1 << index)) != 0
-		if (menu_input or awaiting_release) and hand.tracking != Tracking.ABSENT:
+		var menu_captures := menu_input or (_scene_release_mask & (1 << index)) != 0
+		if not allows_driver or menu_captures or hand.tracking != Tracking.LIVE:
+			hand.interrupt_driver()
+		else:
+			if hand.trigger < PRESS_THRESHOLDS.y:
+				hand.driver_wait_for_release = false
+			elif index != driver_hand and _button_state(hand.trigger, hand.press, PRESS_THRESHOLDS):
+				hand.driver_wait_for_release = true
+			if _sample_driver_controls(index, driver_hand):
+				toggle_driver = true
+		if menu_captures and hand.tracking != Tracking.ABSENT:
 			_session.freeze_hand(index)
 		else:
-			_publish_hand(index)
+			_publish_hand(index, driver_hand, allows_driver)
+	for index in _controllers.size():
+		var hand := _hands[index]
+		var enabled := not hand.driver_wait_for_release
+		_session.set_driver_input(index, -1, enabled and toggle_driver and index == driver_hand, enabled)
+	if driver_hand >= 0 and _hands[driver_hand].driver_wait_for_release:
+		tools.suspend_driver()
 
 
 func _now_msec() -> int:
@@ -236,9 +279,9 @@ func _read_hand(hand: HandInput, controller: XRController3D, now: int) -> void:
 	if grip_pose == null or aim_pose == null:
 		_mark_lost(hand, now)
 		return
-	var aim := aim_pose.get_adjusted_transform().basis
+	var aim := aim_pose.get_adjusted_transform()
 	var center := grip_pose.get_adjusted_transform().origin
-	if not aim.is_finite() or aim.determinant() < 0.001 or not center.is_finite():
+	if not aim.is_finite() or aim.basis.determinant() < 0.001 or not center.is_finite():
 		_mark_lost(hand, now)
 		return
 	if hand.tracking != Tracking.LIVE:
@@ -247,11 +290,18 @@ func _read_hand(hand: HandInput, controller: XRController3D, now: int) -> void:
 		if now - hand.reliable_since < RECOVERY_MS:
 			return
 	hand.tracking = Tracking.LIVE
-	var pointer_basis := aim.orthonormalized()
+	var pointer_basis := aim.basis.orthonormalized()
 	hand.palm = _origin.global_transform * Transform3D(pointer_basis, center + pointer_basis * contact_offset)
-	var select := 1.0 if controller.is_button_pressed(SIMPLE_SELECT) else 0.0
+	hand.aim_origin = _origin.to_global(aim.origin)
+	var simple_profile := tracker.profile == SIMPLE_PROFILE
+	if simple_profile != hand.simple_profile:
+		hand.interrupt_driver()
+	hand.simple_profile = simple_profile
+	hand.simple_select = controller.is_button_pressed(SIMPLE_SELECT)
+	var select := 1.0 if hand.simple_select else 0.0
 	hand.trigger = maxf(controller.get_float(TRIGGER), select)
 	hand.squeeze = maxf(controller.get_float(SQUEEZE), select)
+	hand.direction_down = controller.is_button_pressed(DRIVER_DIRECTION)
 	hand.menu_down = controller.is_button_pressed(WORKBENCH_MENU)
 
 
@@ -400,7 +450,49 @@ func _mark_lost(hand: HandInput, now: int) -> void:
 		hand.lost_since = now
 
 
-func _publish_hand(index: int) -> void:
+## Route one Select gesture and report any direction edge for the current owner.
+func _sample_driver_controls(index: int, driver_hand: int) -> bool:
+	var hand := _hands[index]
+	var direction_edge := hand.direction_down and hand.direction_armed
+	hand.direction_armed = not hand.direction_down
+	if not hand.simple_profile:
+		return index == driver_hand and direction_edge
+
+	var select_edge := hand.simple_select and hand.select_armed
+	hand.select_armed = not hand.simple_select
+	if not select_edge:
+		return false
+	var tools: Node3D = _session.tools
+	if driver_hand == index:
+		if tools.can_stow_driver(hand.palm):
+			hand.select_use = SelectUse.STOW
+		return false
+	if _session.hand_busy(index) or tools.occupied(index):
+		return false
+	if driver_hand < 0:
+		if hand.palm.origin.distance_to(tools.driver.global_position) < tools.DRIVER_PICK_RADIUS:
+			hand.select_use = SelectUse.PICKUP
+		return false
+	if _aims_at_driver_rocker(hand, driver_hand):
+		hand.select_use = SelectUse.CONSUMED
+		return true
+	return false
+
+
+func _aims_at_driver_rocker(hand: HandInput, driver_hand: int) -> bool:
+	var owner := _hands[driver_hand]
+	if owner.tracking != Tracking.LIVE or not owner.simple_profile:
+		return false
+	var tools: Node3D = _session.tools
+	# The fasteners tick follows this sample. Aim at the current grip pose.
+	var rocker_local: Vector3 = tools.driver.to_local(tools.driver_rocker_position())
+	var offset := owner.palm * rocker_local - hand.aim_origin
+	var ray := -hand.palm.basis.z
+	var along := ray.dot(offset)
+	return along >= 0.0 and along <= ROCKER_AIM_RANGE and (offset - ray * along).length() <= ROCKER_AIM_RADIUS
+
+
+func _publish_hand(index: int, driver_hand: int, allows_driver: bool) -> void:
 	var hand := _hands[index]
 	if hand.tracking == Tracking.FROZEN:
 		_session.freeze_hand(index)
@@ -414,7 +506,24 @@ func _publish_hand(index: int) -> void:
 		hand.pinch = _button_state(hand.trigger, hand.pinch, PINCH_THRESHOLDS)
 		hand.grip = _button_state(hand.squeeze, hand.grip, GRIP_THRESHOLDS)
 		hand.press = _button_state(hand.trigger, hand.press, PRESS_THRESHOLDS)
-	_session.set_hand(index, hand.palm, hand.pinch, hand.grip, hand.press, true)
+	var pinch := hand.pinch
+	var grip := hand.grip
+	var press := hand.press
+	if allows_driver and hand.simple_profile:
+		if index == driver_hand:
+			pinch = false
+			var stowing: bool = hand.select_use == SelectUse.STOW and not hand.simple_select and _session.tools.can_stow_driver(hand.palm)
+			grip = not stowing
+			press = hand.press and hand.select_use == SelectUse.DEFAULT
+		elif hand.select_use != SelectUse.DEFAULT:
+			pinch = false
+			grip = hand.grip and hand.select_use == SelectUse.PICKUP
+			press = false
+	if not hand.simple_select:
+		hand.select_use = SelectUse.DEFAULT
+	if index == driver_hand and hand.driver_wait_for_release:
+		press = false
+	_session.set_hand(index, hand.palm, pinch, grip, press, true)
 
 
 func _button_state(value: float, held: bool, thresholds: Vector2) -> bool:
@@ -434,6 +543,9 @@ func _clear_hands() -> void:
 		hand.confirm_armed = false
 		hand.clear_buttons()
 		_session.set_hand(index, Transform3D.IDENTITY, false, false, false, false)
+		_session.set_driver_input(index, -1, false, false)
+	if is_instance_valid(_session.tools):
+		_session.tools.suspend_driver()
 
 
 func _on_feedback(hand_index: int, strength: float) -> void:
