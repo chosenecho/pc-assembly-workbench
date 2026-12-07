@@ -9,6 +9,7 @@ const PCMachine := preload("res://core/pc_machine.gd")
 const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
 const PhysicsGrabber := preload("res://workbench/physics_grabber.gd")
 const ChassisPhysics := preload("res://workbench/chassis_physics.gd")
+const SlotConstraints := preload("res://workbench/slot_constraints.gd")
 const Fasteners := preload("res://assembly/mounts/precision_fasteners.gd")
 
 # Collision Layer Matrix (Bits 0..6; Bit 23 reserved exclusively for PrecisionCollision)
@@ -72,9 +73,17 @@ var materials: Dictionary[StringName, PhysicsMaterial] = {}
 var _env_bodies: Dictionary[StringName, StaticBody3D] = {}
 var grabber := PhysicsGrabber.new()
 var chassis_physics := ChassisPhysics.new()
+var slot_constraints := SlotConstraints.new()
 var chassis_body: RigidBody3D
 var pcie_cover_collider: CollisionShape3D
 var panel_bodies: Dictionary[StringName, RigidBody3D] = {}
+var small_part_bodies: Dictionary[StringName, RigidBody3D] = {}
+var small_part_home_tfs: Dictionary[StringName, Transform3D] = {}
+var screw_bodies: Dictionary[int, RigidBody3D] = {}
+var _loose_screw_indices: Dictionary[int, bool] = {}
+var _loose_small_parts: Dictionary[StringName, bool] = {}
+var magnetic_tray_area: Area3D
+var magnetic_tray_bounds := AABB()
 var chassis_home_tf := Transform3D.IDENTITY
 var chassis_home_inv := Transform3D.IDENTITY
 var chassis_grabbed := false
@@ -107,6 +116,8 @@ func setup(game: Node3D) -> void:
 	_build_chassis_body()
 	_build_side_panel_bodies()
 	_build_part_and_tool_bodies()
+	_build_fastener_and_small_part_bodies()
+	_build_magnetic_tray_area()
 	_build_magnetic_bit_area()
 	chassis_physics.setup(_game, self)
 	reset_all()
@@ -459,6 +470,235 @@ func _collect_visual_meshes(node: Node3D, out: Array[MeshInstance3D]) -> void:
 			_collect_visual_meshes(child, out)
 
 
+func _build_fastener_and_small_part_bodies() -> void:
+	screw_bodies.clear()
+	small_part_bodies.clear()
+	small_part_home_tfs.clear()
+	_loose_screw_indices.clear()
+	_loose_small_parts.clear()
+
+	# 1. All 9 BoardScrew instances as real RigidBody3D metallic fasteners (LAYER_FASTENER)
+	for i in _game.screw_instances.size():
+		var screw: BoardScrew = _game.screw_instances[i]
+		if not is_instance_valid(screw):
+			continue
+		var fid := StringName("board_screw_%02d" % (i + 1))
+		var b := RigidBody3D.new()
+		b.name = "ScrewBody_%02d" % (i + 1)
+		b.mass = 0.0022
+		b.gravity_scale = 1.0
+		b.linear_damp = 1.6
+		b.angular_damp = 4.8
+		b.collision_layer = 0
+		b.collision_mask = 0
+		b.contact_monitor = true
+		b.max_contacts_reported = 3
+		b.continuous_cd = true
+		b.freeze = true
+		b.physics_material_override = materials[&"stainless_steel"]
+		_add_body_box(b, Vector3.ZERO, Vector3(0.0068, 0.0072, 0.0068))
+		b.global_transform = screw.global_transform
+		b.body_entered.connect(_on_body_impact.bind(fid, b))
+		add_child(b)
+		screw_bodies[i] = b
+		register_loose_fastener(fid, b)
+
+	# 2. Small rigid hardware pieces: M.2 heatsink cover, AM5 socket cap, 2x PCIe slot covers, cooler mount kit pieces
+	var tray_base := Vector3(-0.78, 0.888, 0.20)
+	if _game.screw_piles.has(BoardScrew.DEFINITION_ID) and is_instance_valid(_game.screw_piles[BoardScrew.DEFINITION_ID]):
+		tray_base = _game.screw_piles[BoardScrew.DEFINITION_ID].global_position + Vector3(0.0, 0.012, 0.0)
+	var small_specs := {
+		&"m2_cover": {"mass": 0.032, "size": Vector3(0.088, 0.008, 0.026), "mat": &"aluminum_fin", "layer": LAYER_SMALL_PART, "mask": MASK_SMALL_PART, "home": Transform3D(Basis.IDENTITY, tray_base + Vector3(0.08, 0.0, 0.0))},
+		&"am5_cap": {"mass": 0.008, "size": Vector3(0.044, 0.006, 0.044), "mat": &"abs_plastic", "layer": LAYER_SMALL_PART, "mask": MASK_SMALL_PART, "home": Transform3D(Basis.IDENTITY, tray_base + Vector3(0.0, 0.0, -0.08))},
+		&"pcie_cover_1": {"mass": 0.015, "size": Vector3(0.118, 0.004, 0.019), "mat": &"painted_steel", "layer": LAYER_FASTENER, "mask": MASK_FASTENER, "home": Transform3D(Basis.IDENTITY, tray_base + Vector3(-0.08, 0.0, -0.05))},
+		&"pcie_cover_2": {"mass": 0.015, "size": Vector3(0.118, 0.004, 0.019), "mat": &"painted_steel", "layer": LAYER_FASTENER, "mask": MASK_FASTENER, "home": Transform3D(Basis.IDENTITY, tray_base + Vector3(-0.08, 0.0, -0.08))},
+	}
+	if is_instance_valid(_game.precision) and is_instance_valid(_game.precision.controls) and is_instance_valid(_game.precision.controls.cooler_mount):
+		var cm: Node3D = _game.precision.controls.cooler_mount
+		for idx in cm._pieces.size():
+			var kid := StringName("cooler_kit_%d" % idx)
+			small_specs[kid] = {
+				"mass": 0.009,
+				"size": Vector3(0.016, 0.012, 0.016),
+				"mat": &"stainless_steel",
+				"layer": LAYER_FASTENER,
+				"mask": MASK_FASTENER,
+				"home": Transform3D(Basis.IDENTITY, tray_base + Vector3(0.02 * float(idx % 4), 0.0, 0.04 + 0.02 * float(idx / 4))),
+			}
+
+	for sid: StringName in small_specs:
+		var sp: Dictionary = small_specs[sid]
+		var sb := RigidBody3D.new()
+		sb.name = "SmallPartBody_" + String(sid)
+		sb.mass = float(sp.mass)
+		sb.gravity_scale = 1.0
+		sb.linear_damp = 1.5
+		sb.angular_damp = 4.2 if int(sp.layer) == LAYER_FASTENER else 2.6
+		sb.collision_layer = 0
+		sb.collision_mask = 0
+		sb.contact_monitor = true
+		sb.max_contacts_reported = 3
+		sb.continuous_cd = true
+		sb.freeze = true
+		sb.physics_material_override = materials[sp.mat]
+		_add_body_box(sb, Vector3.ZERO, sp.size)
+		sb.global_transform = sp.home
+		sb.body_entered.connect(_on_body_impact.bind(sid, sb))
+		add_child(sb)
+		small_part_bodies[sid] = sb
+		small_part_home_tfs[sid] = sp.home
+		if int(sp.layer) == LAYER_FASTENER:
+			register_loose_fastener(sid, sb)
+
+
+func _build_magnetic_tray_area() -> void:
+	var tray_center := Vector3(-0.78, 0.884, 0.20)
+	if _game.screw_piles.has(BoardScrew.DEFINITION_ID) and is_instance_valid(_game.screw_piles[BoardScrew.DEFINITION_ID]):
+		tray_center = _game.screw_piles[BoardScrew.DEFINITION_ID].global_position + Vector3(0.0, 0.004, 0.0)
+	var tray_size := Vector3(0.094, 0.032, 0.078)
+	magnetic_tray_bounds = AABB(tray_center - tray_size * 0.5, tray_size)
+	magnetic_tray_area = Area3D.new()
+	magnetic_tray_area.name = "MagneticPartsTrayArea"
+	magnetic_tray_area.collision_layer = 0
+	magnetic_tray_area.collision_mask = LAYER_FASTENER
+	magnetic_tray_area.monitoring = true
+	magnetic_tray_area.monitorable = false
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = tray_size
+	cs.shape = box
+	magnetic_tray_area.add_child(cs)
+	magnetic_tray_area.position = tray_center
+	add_child(magnetic_tray_area)
+
+
+## Release a specific motherboard screw into live RigidBody3D physics (e.g., dropped inside chassis or onto bench).
+func drop_board_screw(screw_index: int, world_tf: Transform3D, release_vel := Vector3.ZERO) -> bool:
+	if not screw_bodies.has(screw_index) or screw_index < 0 or screw_index >= _game.screw_instances.size():
+		return false
+	var b: RigidBody3D = screw_bodies[screw_index]
+	var screw: BoardScrew = _game.screw_instances[screw_index]
+	if not is_instance_valid(b) or not is_instance_valid(screw):
+		return false
+	_loose_screw_indices[screw_index] = true
+	b.collision_layer = LAYER_FASTENER
+	b.collision_mask = MASK_FASTENER
+	b.global_transform = world_tf
+	b.reset_physics_interpolation()
+	b.linear_velocity = release_vel.limit_length(1.6)
+	b.angular_velocity = Vector3.ZERO
+	b.freeze = not _game.is_physics_processing()
+	b.sleeping = false
+	screw.show()
+	screw.global_transform = world_tf
+	return true
+
+
+func park_board_screw(screw_index: int) -> void:
+	_loose_screw_indices.erase(screw_index)
+	var fid := StringName("board_screw_%02d" % (screw_index + 1))
+	if magnetic_attached_id == fid:
+		release_magnetic_fastener(Vector3.ZERO, false)
+	var b: RigidBody3D = screw_bodies.get(screw_index)
+	if is_instance_valid(b):
+		b.freeze = true
+		b.collision_layer = 0
+		b.collision_mask = 0
+		b.linear_velocity = Vector3.ZERO
+		b.angular_velocity = Vector3.ZERO
+	if screw_index >= 0 and screw_index < _game.screw_instances.size():
+		var screw: BoardScrew = _game.screw_instances[screw_index]
+		if is_instance_valid(screw) and screw.state == BoardScrew.State.TRAY:
+			screw.reset_to_tray()
+			if is_instance_valid(b):
+				b.global_transform = screw.global_transform
+
+
+func drop_small_part(id: StringName, world_tf: Transform3D, release_vel := Vector3.ZERO) -> bool:
+	var b: RigidBody3D = small_part_bodies.get(id)
+	if not is_instance_valid(b):
+		return false
+	_loose_small_parts[id] = true
+	var is_fast := loose_fastener_bodies.has(id)
+	b.collision_layer = LAYER_FASTENER if is_fast else LAYER_SMALL_PART
+	b.collision_mask = MASK_FASTENER if is_fast else MASK_SMALL_PART
+	b.global_transform = world_tf
+	b.reset_physics_interpolation()
+	b.linear_velocity = release_vel.limit_length(1.6)
+	b.angular_velocity = Vector3.ZERO
+	b.freeze = not _game.is_physics_processing()
+	b.sleeping = false
+	return true
+
+
+func park_small_part(id: StringName) -> void:
+	_loose_small_parts.erase(id)
+	if magnetic_attached_id == id:
+		release_magnetic_fastener(Vector3.ZERO, false)
+	var b: RigidBody3D = small_part_bodies.get(id)
+	if is_instance_valid(b):
+		b.freeze = true
+		b.collision_layer = 0
+		b.collision_mask = 0
+		b.linear_velocity = Vector3.ZERO
+		b.angular_velocity = Vector3.ZERO
+		b.global_transform = small_part_home_tfs.get(id, Transform3D.IDENTITY)
+		b.reset_physics_interpolation()
+
+
+func is_inside_magnetic_tray(world_pos: Vector3) -> bool:
+	return magnetic_tray_bounds.has_point(world_pos)
+
+
+func _tick_magnetic_tray_and_fasteners(delta: float) -> void:
+	var live := _game.is_physics_processing()
+	# Sync dropped board screws & apply magnetic tray stabilization
+	var loose_indices: Array = _loose_screw_indices.keys()
+	for idx_var in loose_indices:
+		var idx: int = int(idx_var)
+		var b: RigidBody3D = screw_bodies.get(idx)
+		var fid := StringName("board_screw_%02d" % (idx + 1))
+		if not is_instance_valid(b):
+			_loose_screw_indices.erase(idx)
+			continue
+		if magnetic_attached_id == fid:
+			if idx >= 0 and idx < _game.screw_instances.size() and is_instance_valid(_game.screw_instances[idx]):
+				_game.screw_instances[idx].global_transform = b.global_transform
+			continue
+		if _is_out_of_room(b.global_position):
+			out_of_bounds_recoveries += 1
+			park_board_screw(idx)
+			continue
+		if live and is_inside_magnetic_tray(b.global_position):
+			# Magnetic parts tray damps velocity rapidly and pulls fastener down gently so screws never scatter!
+			var damp := clampf(1.0 - 16.0 * delta, 0.0, 1.0)
+			b.linear_velocity *= damp
+			b.angular_velocity *= damp
+			if b.global_position.y > magnetic_tray_bounds.position.y + 0.006:
+				b.linear_velocity.y = minf(b.linear_velocity.y, -0.08)
+		if idx >= 0 and idx < _game.screw_instances.size() and is_instance_valid(_game.screw_instances[idx]):
+			_game.screw_instances[idx].global_transform = b.global_transform
+
+	# Sync dropped small parts (M.2 cover, AM5 cap, PCIe covers, cooler kit pieces)
+	var loose_small: Array = _loose_small_parts.keys()
+	for sid_var in loose_small:
+		var sid: StringName = StringName(sid_var)
+		var sb: RigidBody3D = small_part_bodies.get(sid)
+		if not is_instance_valid(sb):
+			_loose_small_parts.erase(sid)
+			continue
+		if magnetic_attached_id == sid:
+			continue
+		if _is_out_of_room(sb.global_position):
+			out_of_bounds_recoveries += 1
+			park_small_part(sid)
+			continue
+		if live and loose_fastener_bodies.has(sid) and is_inside_magnetic_tray(sb.global_position):
+			var damp := clampf(1.0 - 16.0 * delta, 0.0, 1.0)
+			sb.linear_velocity *= damp
+			sb.angular_velocity *= damp
+
+
 func _build_magnetic_bit_area() -> void:
 	magnetic_bit_area = Area3D.new()
 	magnetic_bit_area.name = "MagneticDriverBitArea"
@@ -494,6 +734,10 @@ func reset_all() -> void:
 		_park_body_at_home(id)
 	for pid: StringName in panel_bodies:
 		reattach_side_panel(pid)
+	for idx: int in screw_bodies:
+		park_board_screw(idx)
+	for sid: StringName in small_part_bodies:
+		park_small_part(sid)
 	chassis_physics.reset()
 	_pending_physics_unlock = true
 
@@ -515,6 +759,10 @@ func tidy_loose_parts(allow_in_assessment := false) -> bool:
 		if id == &"paste" and _game.precision.controls.paste_in_hand():
 			continue
 		_park_body_at_home(id)
+	for idx: int in _loose_screw_indices.keys():
+		park_board_screw(idx)
+	for sid: StringName in _loose_small_parts.keys():
+		park_small_part(sid)
 	_game.refresh_parts()
 	if is_instance_valid(_game.status):
 		_game.status.text = "桌面上散落的零件与工具已整理回防静电垫。"
@@ -890,8 +1138,9 @@ func tick(delta: float) -> void:
 	# 1c. Step all active PD velocity-driven grabs (chassis, carried parts, direct PD grabs)
 	grabber.step_all(delta, _game.is_physics_processing())
 
-	# 1d. Update magnetic screwdriver tip area and any attached loose fastener
+	# 1d. Update magnetic screwdriver tip area, magnetic parts tray & dropped fasteners/small parts
 	_tick_magnetic_bit()
+	_tick_magnetic_tray_and_fasteners(delta)
 
 	# 1e. P2: Dynamic chassis mass/CoM, PCIe slot cover collider sync, real-time posture inference & continuous gravity/shock slip
 	if is_instance_valid(pcie_cover_collider):
