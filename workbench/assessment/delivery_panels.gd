@@ -1,33 +1,47 @@
 extends Node3D
+## High-resolution tempered glass and steel cable-side panels for the Fractal North.
+## Shared across assessment, free assembly, and 3-posture chassis rotation.
+
+const GlassPanel := preload("res://assets/assembly_library/caseparts/north-glass-side-panel.scn")
+const SteelPanel := preload("res://assets/assembly_library/caseparts/north-steel-side-panel.scn")
+
+const CASE_ORIGIN := Vector3(0.34, 0.88, 0.0)
+const CASE_BASIS := Basis(Vector3.DOWN, Vector3.FORWARD, Vector3.RIGHT)
+const GLASS_HEIGHT := 0.432
+const GLASS_DEPTH := 0.0103
+const STEEL_DEPTH := 0.006
 
 var glass_panel := Node3D.new()
 var cable_panel := Node3D.new()
+
 
 func setup(game: Node3D) -> void:
 	name = "DeliveryPanels"
 	var definition: Dictionary = game.catalog.definition(game.catalog.CASE_ID)
 	var body: Dictionary = definition.geometry.body_excluding_feet_protrusions_and_screws_mm
-	var envelope: Dictionary = definition.dimensions_mm
-	var depth := float(body.length) * 0.001 - 0.015
-	var height := float(body.height) * 0.001 - 0.006
-	var x := 0.34 + (float(envelope.length) - float(body.length)) * 0.0005 - 0.005
-	var z := (float(body.height) - float(envelope.height)) * 0.0005
+	var outer: Dictionary = definition.dimensions_mm
+	var x := (float(outer.length) - float(body.length)) * 0.0005
+	var z := (float(body.height) - float(outer.height)) * 0.0005 + GLASS_HEIGHT * 0.5
+
 	add_child(glass_panel)
 	add_child(cable_panel)
 	glass_panel.name = "GlassSidePanel"
 	cable_panel.name = "CableSidePanel"
-	glass_panel.position = Vector3(x, 0.88 + float(envelope.width) * 0.001, z)
-	cable_panel.position = Vector3(x, 0.879, z)
-	var glass: MeshInstance3D = game.add_box(glass_panel, Vector3.ZERO, Vector3(depth, 0.003, height), Color("4f6769"))
-	var tint := glass.material_override as StandardMaterial3D
-	tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	tint.albedo_color = Color(0.25, 0.34, 0.35, 0.40)
-	tint.roughness = 0.15
-	for sign_value: float in [-1.0, 1.0]:
-		game.add_box(glass_panel, Vector3(sign_value * (depth - 0.010) / 2, 0, 0), Vector3(0.010, 0.004, height), Color("333c40"))
-		game.add_box(glass_panel, Vector3(0, 0, sign_value * (height - 0.008) / 2), Vector3(depth, 0.004, 0.008), Color("333c40"))
-	game.add_box(cable_panel, Vector3.ZERO, Vector3(depth, 0.002, height), Color("363d41"))
+
+	var glass_mesh := GlassPanel.instantiate() as Node3D
+	glass_mesh.name = "HighResGlass"
+	glass_panel.add_child(glass_mesh)
+	glass_panel.transform = Transform3D(CASE_BASIS, CASE_ORIGIN + Vector3(x, float(outer.width) * 0.001 - GLASS_DEPTH * 0.5, z))
+
+	var steel_mesh := SteelPanel.instantiate() as Node3D
+	steel_mesh.name = "HighResSteel"
+	cable_panel.add_child(steel_mesh)
+	# Opposite side (y = 0) mirrors around Z so the exterior finish faces outward (-Y).
+	var steel_basis := CASE_BASIS * Basis(Vector3.UP, PI)
+	cable_panel.transform = Transform3D(steel_basis, CASE_ORIGIN + Vector3(x, STEEL_DEPTH * 0.5, z))
+
 	set_panels(false, false)
+
 
 func set_panels(glass: bool, back: bool) -> void:
 	glass_panel.visible = glass

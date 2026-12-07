@@ -16,8 +16,8 @@ const ENTRY_RADIAL := 0.0028
 const ENTRY_HEIGHT := 0.003
 const ENTRY_MAX_HEIGHT := 0.017
 const SEAT_HEIGHT := 0.002
-# Rear tools row, beside the M.2 cradle and behind the staged case fan.
-const TRAY_CENTER := Vector3(-0.048, 0.878, -0.289)
+# Back-right tools row, close to case CPU socket without obstructing forearms.
+const TRAY_CENTER := Vector3(-0.155, 0.878, -0.245)
 
 enum Kind { STOCK_SCREW, STOCK_RAIL, SPACER, BRIDGE, KIT_SCREW }
 enum State { ON_BOARD, LOOSE, TRAY, HELD, FIXED, BAG }

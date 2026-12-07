@@ -2722,10 +2722,13 @@ func _queue_install_part() -> void:
 		_queue_part_clearance(approach, Btn.PINCH, Btn.NONE, 0.23, label)
 		_push_part_step(approach, Btn.PINCH, Btn.NONE, 0.10, 2, "对准铜柱孔...")
 		_push_part_step(mount, Btn.PINCH, Btn.NONE, 0.06, 2, "拧紧备用铜柱...")
+		# Approach from the open motherboard bay so the wrist clears the solid PSU shroud.
+		for i in range(first_step, _queue.size()):
+			_queue[i].bench_yaw = PI * 0.5
 		# After standoff_engaged triggers, turn_standoff() reads primary hand rotation around UP!
 		var p_idx: int = _session.primary
 		var total_steps := 32
-		var visual_yaw := 0.0
+		var visual_yaw := PI * 0.5
 		for i in range(1, total_steps + 1):
 			var angle := -deg_to_rad(24.0) * float(i)
 			var rot_basis := Basis(Vector3.UP, angle) * REST_BASIS
@@ -2735,7 +2738,7 @@ func _queue_install_part() -> void:
 			else:
 				_push_step(PARK_LEFT, Btn.NONE, hp, Btn.PINCH, 0.0, 1, "拧紧备用铜柱...")
 			# The screw turns continuously while the wrist works through a short arc.
-			visual_yaw = sin(angle) * deg_to_rad(17.0) - angle
+			visual_yaw = PI * 0.5 + sin(angle) * deg_to_rad(17.0) - angle
 			_queue.back().bench_yaw = visual_yaw
 		var upright: Basis = _queue.back().left.basis if p_idx == 0 else _queue.back().right.basis
 		var withdrawal := Transform3D(upright, mount.origin + Vector3.UP * 0.05)

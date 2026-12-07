@@ -91,11 +91,12 @@ static func build(definition: Dictionary, origin: Vector3, board_screws: Array, 
 	var bottom := top + float(body.height) * 0.001
 	var mesh := PartMesh.new(Vector3.ONE)
 	var psu := psu_center(definition, psu_size)
-	_shell(mesh, rear, front, top, bottom, width, upright * 0.5, psu, psu_size)
-	_tray(mesh, board_screws, origin)
+	var shroud_z := psu.z - psu_size.y * 0.5 - 0.003
+	_shell(mesh, rear, front, top, bottom, width, upright * 0.5, psu, psu_size, shroud_z)
+	_tray(mesh, board_screws, origin, rear, front, top, shroud_z)
 	var bracket := gpu_bracket - origin
 	var covers := PartMesh.new(Vector3.ONE)
-	_rear_panel(mesh, covers, rear, board_mount - origin, rear_fan - origin, bracket, int(definition.mounting.expansion_slots), psu, psu_size)
+	_rear_panel(mesh, covers, rear, top, bottom, width, board_mount - origin, rear_fan - origin, bracket, int(definition.mounting.expansion_slots), psu, psu_size)
 	var front_rotors := _front_panel(mesh, front, top, bottom, width)
 	_top_panel(mesh, rear, front, top, width)
 	var bounds := AABB(mesh.vertices[0], Vector3.ZERO)
@@ -125,15 +126,41 @@ static func build(definition: Dictionary, origin: Vector3, board_screws: Array, 
 	blanks.name = "GPUExpansionCovers"
 	blanks.position = cover_bounds.get_center() - center
 	chassis.add_child(blanks)
+	_add_routing_anchors(chassis, center, top, front, shroud_z)
 	return chassis
 
 
-static func _shell(m: PartMesh, rear: float, front: float, top: float, bottom: float, width: float, foot_end: float, psu: Vector3, psu_size: Vector3) -> void:
+static func _add_routing_anchors(chassis: Node3D, center: Vector3, top: float, front: float, shroud_z: float) -> void:
+	var anchors := Node3D.new()
+	anchors.name = "RoutingAnchors"
+	chassis.add_child(anchors)
+	var points := {
+		"Grommet_Upper": Vector3(0.067, 0.013, -0.119),
+		"Grommet_ATX24": Vector3(0.067, 0.013, -0.039),
+		"Grommet_Lower": Vector3(0.067, 0.013, 0.054),
+		"Grommet_EPS": Vector3(-0.130, 0.013, top + 0.026),
+		"Grommet_FrontIO": Vector3(-0.045, 0.013, shroud_z - 0.010),
+		"Grommet_PSU_GPU": Vector3(0.065, 0.038, shroud_z),
+		"Grommet_FrontFans": Vector3(front - 0.058, 0.022, -0.037),
+	}
+	for key: String in points:
+		var marker := Marker3D.new()
+		marker.name = key
+		marker.position = (points[key] as Vector3) - center
+		anchors.add_child(marker)
+
+
+static func _shell(m: PartMesh, rear: float, front: float, top: float, bottom: float, width: float, foot_end: float, psu: Vector3, psu_size: Vector3, shroud_z: float) -> void:
 	var length := front - rear
 	var midpoint := (rear + front) * 0.5
 	var lip := width - 0.012
 	var panel_z := (top + bottom) * 0.5
-	m.box(Vector3(midpoint, 0.003, panel_z), Vector3(length - 0.014, 0.006, bottom - top), DARK)
+	# Back cable-management perimeter rim (the detachable steel side panel closes this face).
+	_frame(m, 1, Vector3(midpoint, 0.003, panel_z), Vector2(length - 0.014, bottom - top), Vector2(length - 0.046, bottom - top - 0.032), 0.005, DARK)
+	# Complete bottom floor steel sheet flush with the PSU intake filter (strictly below the PSU runners).
+	var bottom_outer := Rect2(Vector2(rear + 0.006, 0.006), Vector2(front - rear - 0.018, width - 0.014))
+	var psu_filter_hole := Rect2(Vector2(psu.x - 0.068, psu.y - 0.068), Vector2(0.136, 0.136))
+	_sheet_with_holes(m, 2, bottom + 0.0015, 0.003, bottom_outer, [psu_filter_hole], STEEL)
 	for z: float in [top + 0.008, bottom - 0.008]:
 		m.box(Vector3(midpoint, 0.011, z), Vector3(length, 0.022, 0.014), STEEL)
 		m.box(Vector3(midpoint, lip, z), Vector3(length, 0.014, 0.014), STEEL)
@@ -153,9 +180,15 @@ static func _shell(m: PartMesh, rear: float, front: float, top: float, bottom: f
 		for y: float in [0.039, width - 0.041]:
 			m.ring(2, Vector3(x, y, bottom + 0.006), Vector2(0.047, 0.042), 0.014, STEEL, 0.0, 18)
 			m.ring(2, Vector3(x, y, (bottom + 0.013 + foot_end) * 0.5), Vector2(0.040, 0.035), foot_end - bottom - 0.013, RUBBER, 0.0, 18)
-	# Upright shroud above the PSU, and runners under its outer intake edges.
-	var shroud_z := psu.z - psu_size.y * 0.5 - 0.003
-	m.box(Vector3(psu.x, psu.y, shroud_z), Vector3(psu_size.x, psu_size.z + 0.010, 0.002), STEEL)
+	# Full-length PSU shroud deck (from rear wall to front fan clearance) with cable pass-through slot.
+	var shroud_end_x := front - 0.052
+	var shroud_outer := Rect2(Vector2(rear + 0.008, 0.015), Vector2(shroud_end_x - (rear + 0.008), width - 0.029))
+	var shroud_cable_slot := Rect2(Vector2(0.035, 0.022), Vector2(0.060, 0.032))
+	_sheet_with_holes(m, 2, shroud_z, 0.0025, shroud_outer, [shroud_cable_slot], STEEL)
+	# Front PSU shroud end-cap closing the chamber cleanly before the front 140mm fans.
+	var cap_z := (shroud_z + bottom - 0.004) * 0.5
+	var cap_h := (bottom - 0.004) - shroud_z
+	m.box(Vector3(shroud_end_x, (0.015 + width - 0.014) * 0.5, cap_z), Vector3(0.0025, width - 0.029, cap_h), STEEL)
 	for side: float in [-1.0, 1.0]:
 		var runner_y := psu.y + side * (psu_size.z * 0.5 - 0.003)
 		m.box(Vector3(psu.x, runner_y, bottom - PSU_FILTER_GAP * 0.5), Vector3(psu_size.x, 0.005, PSU_FILTER_GAP), RUBBER)
@@ -189,16 +222,21 @@ static func _profile_band(m: PartMesh, outer: Array[Vector3], inner: Array[Vecto
 		m._face([outer[i], outer[next], inner[next], inner[i]], normal, color)
 
 
-static func _tray(m: PartMesh, board_screws: Array, origin: Vector3) -> void:
-	# The fastener centers come from the playable layout. Cutouts are visual approximations.
+static func _tray(m: PartMesh, board_screws: Array, origin: Vector3, rear: float, front: float, top: float, shroud_z: float) -> void:
+	# Complete steel motherboard tray extending cleanly from rear wall to front fan frame,
+	# with real cutouts for CPU backplate, 3 rubber grommets, upper EPS and bottom front-I/O.
 	var y := 0.013
 	var cutout := Vector3(-0.097, y, -0.108)
-	_frame(m, 1, cutout, Vector2(0.166, 0.125), Vector2(0.094, 0.083), 0.004, TRAY)
+	var tray_outer := Rect2(Vector2(rear + 0.010, top + 0.014), Vector2((front - 0.026) - (rear + 0.010), shroud_z - (top + 0.014)))
+	var tray_holes: Array[Rect2] = [
+		Rect2(Vector2(cutout.x - 0.047, cutout.z - 0.0415), Vector2(0.094, 0.083)),
+		Rect2(Vector2(-0.156, top + 0.017), Vector2(0.052, 0.018)),
+		Rect2(Vector2(-0.120, shroud_z - 0.017), Vector2(0.150, 0.014)),
+	]
+	for gz: float in [-0.119, -0.039, 0.054]:
+		tray_holes.append(Rect2(Vector2(0.067 - 0.014, gz - 0.024), Vector2(0.028, 0.048)))
+	_sheet_with_holes(m, 1, y, 0.004, tray_outer, tray_holes, TRAY)
 	_frame(m, 1, cutout + Vector3.UP * 0.0025, Vector2(0.103, 0.092), Vector2(0.094, 0.083), 0.002, EDGE)
-	m.box(Vector3(-0.077, y, 0.027), Vector3(0.203, 0.004, 0.151), TRAY)
-	m.box(Vector3(-0.070, y, -0.184), Vector3(0.225, 0.004, 0.028), TRAY)
-	m.box(Vector3(0.018, y, -0.114), Vector3(0.064, 0.004, 0.156), TRAY)
-	m.box(Vector3(-0.183, y, -0.070), Vector3(0.022, 0.004, 0.252), TRAY)
 	for rib_z: float in [0.028, 0.073]:
 		var rib := Vector3(-0.076, y + 0.002, rib_z)
 		var base := _rounded_loop(rib, Vector2(0.173, 0.010), 0.0045)
@@ -224,7 +262,7 @@ static func _tray(m: PartMesh, board_screws: Array, origin: Vector3) -> void:
 			m.ring(1, anchor + Vector3.UP * 0.00525, Vector2(0.00577, 0.00577), 0.0065, BRASS, 0.47, 6)
 
 
-static func _rear_panel(m: PartMesh, covers: PartMesh, rear: float, board: Vector3, fan: Vector3, bracket: Vector3, slot_count: int, psu: Vector3, psu_size: Vector3) -> void:
+static func _rear_panel(m: PartMesh, covers: PartMesh, rear: float, top: float, bottom: float, case_width: float, board: Vector3, fan: Vector3, bracket: Vector3, slot_count: int, psu: Vector3, psu_size: Vector3) -> void:
 	var fan_at := Vector3(rear + 0.005, fan.y, fan.z)
 	_frame(m, 0, fan_at, Vector2(0.132, 0.120), Vector2(0.113, 0.113), 0.006, STEEL)
 	_grille(m, 0, fan_at - Vector3.RIGHT * 0.003, 0.106)
@@ -259,6 +297,15 @@ static func _rear_panel(m: PartMesh, covers: PartMesh, rear: float, board: Vecto
 		panel.ring(0, Vector3(x, rack_at.y + 0.054, z), Vector2(0.005, 0.005), 0.002, METAL, 0.42, 10)
 	var opening := Vector2(psu_size.y, psu_size.z) + Vector2(0.003, 0.004)
 	_frame(m, 0, Vector3(rear + 0.001, psu.y, psu.z), opening + Vector2(0.006, 0.023), opening, 0.002, EDGE)
+	# Solid rear wall steel sheet filling every void around fan, ATX I/O, PCIe slots, and PSU bay.
+	var rear_outer := Rect2(Vector2(top + 0.008, 0.006), Vector2((bottom - 0.008) - (top + 0.008), case_width - 0.014))
+	var rear_holes: Array[Rect2] = [
+		Rect2(Vector2(fan_at.z - 0.057, fan_at.y - 0.057), Vector2(0.114, 0.114)),
+		Rect2(Vector2(io_center.z - aperture.x * 0.5, io_center.y - aperture.y * 0.5), aperture),
+		Rect2(Vector2(frame_at.z - (width - 0.004) * 0.5, frame_at.y - 0.060), Vector2(width - 0.004, 0.120)),
+		Rect2(Vector2(psu.z - (opening.x + 0.004) * 0.5, psu.y - (opening.y + 0.004) * 0.5), opening + Vector2(0.004, 0.004)),
+	]
+	_sheet_with_holes(m, 0, rear + 0.002, 0.0025, rear_outer, rear_holes, STEEL)
 
 
 static func _front_panel(m: PartMesh, front: float, top: float, bottom: float, width: float) -> Array[Node3D]:
@@ -328,6 +375,15 @@ static func _slat(m: PartMesh, center: Vector3, length: float, wood: Color) -> v
 static func _top_panel(m: PartMesh, rear: float, front: float, top: float, width: float) -> void:
 	var y_center := width * 0.5
 	var grille := Vector3((rear + front) * 0.5 - 0.026, y_center, top + 0.005)
+	var io := Vector3(front - 0.038, y_center, top + 0.0035)
+	var plate_width := width - 0.023
+	# Solid top steel deck seamlessly closing gaps around the mesh grille and front I/O strip.
+	var top_outer := Rect2(Vector2(rear + 0.006, 0.006), Vector2(front - rear - 0.018, width - 0.014))
+	var top_holes: Array[Rect2] = [
+		Rect2(Vector2(grille.x - 0.140, y_center - (width - 0.049) * 0.5), Vector2(0.280, width - 0.049)),
+		Rect2(Vector2(io.x - 0.0265, y_center - plate_width * 0.5), Vector2(0.053, plate_width)),
+	]
+	_sheet_with_holes(m, 2, top + 0.004, 0.003, top_outer, top_holes, STEEL)
 	_frame(m, 2, grille, Vector2(0.307, width - 0.022), Vector2(0.280, width - 0.049), 0.008, STEEL)
 	for i in 34:
 		m.box(grille + Vector3(-0.136 + i * 0.00825, 0.0, 0.002), Vector3(0.002, width - 0.049, 0.003), EDGE)
@@ -335,8 +391,6 @@ static func _top_panel(m: PartMesh, rear: float, front: float, top: float, width
 		m.box(Vector3(grille.x, y, grille.z + 0.007), Vector3(0.277, 0.008, 0.004), STEEL)
 		for x: float in [-0.119, -0.104, -0.008, 0.008, 0.104, 0.119]:
 			m.ring(2, Vector3(grille.x + x, y, grille.z + 0.009), Vector2(0.005, 0.005), 0.002, METAL, 0.52, 10)
-	var io := Vector3(front - 0.038, y_center, top + 0.0035)
-	var plate_width := width - 0.023
 	var pitch := plate_width / 6.0
 	m.box(io + Vector3.BACK * 0.006, Vector3(0.053, plate_width, 0.003), STEEL)
 	_frame(m, 2, io + Vector3.BACK * 0.0025, Vector2(0.053, plate_width), Vector2(0.051, plate_width - 0.002), 0.005, STEEL)
@@ -400,6 +454,46 @@ static func _io_recess(m: PartMesh, center: Vector3, cell: Vector2, aperture: Ve
 		var edge := inner[j] - inner[i]
 		m._face([inner[i], inner[j], floor_points[j], floor_points[i]], Vector3(-edge.y, edge.x, 0), DARK)
 	m._face(floor_points, Vector3.FORWARD, Color("0e1417"))
+
+
+static func _sheet_with_holes(m: PartMesh, axis: int, plane: float, thickness: float, outer: Rect2, holes: Array[Rect2], color: Color) -> void:
+	var us := _unique_cuts(outer.position.x, outer.end.x, holes, true)
+	var vs := _unique_cuts(outer.position.y, outer.end.y, holes, false)
+	for i in us.size() - 1:
+		var u0 := us[i]
+		var u1 := us[i + 1]
+		if u1 - u0 < 0.0005:
+			continue
+		for j in vs.size() - 1:
+			var v0 := vs[j]
+			var v1 := vs[j + 1]
+			if v1 - v0 < 0.0005:
+				continue
+			var mid := Vector2((u0 + u1) * 0.5, (v0 + v1) * 0.5)
+			var in_hole := false
+			for hole in holes:
+				if hole.has_point(mid):
+					in_hole = true
+					break
+			if not in_hole:
+				m.box(m.orient(axis, mid.x, mid.y, plane), m.orient(axis, u1 - u0, v1 - v0, thickness).abs(), color)
+
+
+static func _unique_cuts(lo: float, hi: float, holes: Array[Rect2], use_x: bool) -> Array[float]:
+	var raw: Array[float] = [lo, hi]
+	for hole in holes:
+		var a := hole.position.x if use_x else hole.position.y
+		var b := hole.end.x if use_x else hole.end.y
+		if a > lo and a < hi:
+			raw.append(a)
+		if b > lo and b < hi:
+			raw.append(b)
+	raw.sort()
+	var cuts: Array[float] = []
+	for value in raw:
+		if cuts.is_empty() or value - cuts.back() > 0.0003:
+			cuts.append(value)
+	return cuts
 
 
 static func _frame(m: PartMesh, axis: int, center: Vector3, outer: Vector2, opening: Vector2, thickness: float, color: Color) -> void:

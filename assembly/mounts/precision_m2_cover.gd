@@ -5,7 +5,7 @@ const Collision := preload("res://assembly/precision_collision.gd")
 
 const THREAD_PITCH := 0.0006
 const SCREW_TRAVEL := 3.0 * THREAD_PITCH
-const TRAY_CENTER := Vector3(-0.23, 0.879, -0.288)
+const TRAY_CENTER := Vector3(-0.460, 0.879, -0.265)
 const FILM_LENGTH := 0.068
 const FILM_Y := -0.00345
 const TAB_START := Vector3(-0.038, FILM_Y - 0.0005, 0)

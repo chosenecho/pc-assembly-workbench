@@ -20,6 +20,9 @@ const ServicePanel := preload("res://workbench/service/service_panel.gd")
 const BenchDisplay := preload("res://workbench/bench_display.gd")
 const HardwareMonitor := preload("res://workbench/hardware_monitor.gd")
 const WorkshopSurface := preload("res://workbench/workshop_surface.gd")
+const PCMachine := preload("res://core/pc_machine.gd")
+const North7700XManifest := preload("res://platform/north_7700x/platform_manifest.gd")
+const WorkbenchLayout := preload("res://platform/north_7700x/workbench_layout.gd")
 const BOARD_ID := "msi.mag.b650.tomahawk.wifi"
 const GPU_EDGE_START := -0.136
 const GPU_EDGE_KEY := -0.119
@@ -28,17 +31,17 @@ const GPU_POWER_X := 0.103
 const DIMM_KEY_OFFSET := 0.008
 const M2_KEY_OFFSET_FROM_EDGE := 0.006
 const PART_LAYOUT := {
-	&"standoff": ["fractal.north.mainboard_standoff", "备用铜柱", "空铜柱孔", Vector3(-0.90, 0.891, 0.19), Vector3(0.387, 0.898, 0.103), 0, Color("cc9f54")],
-	&"board": [BOARD_ID, "主板", "ATX 托盘", Vector3(-0.45, 0.897, -0.16), Vector3(0.275, 0.9031, -0.038), 2, Color("21403c")],
-	&"cpu": ["amd.ryzen7.7700x", "处理器", "AM5 插槽", Vector3(-0.84, 0.891, 0.073), Vector3(0.2805, 0.91478, -0.103), 1, Color("c1c5c8")],
-	&"ram_a": ["kingston.fury.kf560c36bbek2-32", "内存 A", "DIMMA2", Vector3(-0.61, 0.90, 0.08), Vector3(0.3453, 0.92635, -0.0966), 2, Color("38454e")],
-	&"ram_b": ["kingston.fury.kf560c36bbek2-32", "内存 B", "DIMMB2", Vector3(-0.49, 0.90, 0.08), Vector3(0.3639, 0.92635, -0.0966), 2, Color("38454e")],
-	&"ssd": ["samsung.990pro.2tb.bw", "M.2 固态硬盘", "M.2_1", Vector3(-0.32, 0.883, 0.022), Vector3(0.246, 0.9102, -0.032), 1, Color("31383e")],
+	&"standoff": ["fractal.north.mainboard_standoff", "备用铜柱", "空铜柱孔", Vector3(-0.880, 0.891, 0.255), Vector3(0.387, 0.898, 0.103), 0, Color("cc9f54")],
+	&"board": [BOARD_ID, "主板", "ATX 托盘", Vector3(-0.450, 0.897, -0.080), Vector3(0.275, 0.9031, -0.038), 2, Color("21403c")],
+	&"cpu": ["amd.ryzen7.7700x", "处理器", "AM5 插槽", Vector3(-0.660, 0.891, 0.075), Vector3(0.2805, 0.91478, -0.103), 1, Color("c1c5c8")],
+	&"ram_a": ["kingston.fury.kf560c36bbek2-32", "内存 A", "DIMMA2", Vector3(-0.625, 0.90, 0.235), Vector3(0.3453, 0.92635, -0.0966), 2, Color("38454e")],
+	&"ram_b": ["kingston.fury.kf560c36bbek2-32", "内存 B", "DIMMB2", Vector3(-0.545, 0.90, 0.235), Vector3(0.3639, 0.92635, -0.0966), 2, Color("38454e")],
+	&"ssd": ["samsung.990pro.2tb.bw", "M.2 固态硬盘", "M.2_1", Vector3(-0.485, 0.883, 0.235), Vector3(0.246, 0.9102, -0.032), 1, Color("31383e")],
 	# The 160 mm cooler's base seats 0.25 mm above the CPU heat spreader.
-	&"cooler": ["noctua.nh-d15s", "风冷散热器", "CPU 扣具", Vector3(-0.75, 0.952, -0.115), Vector3(0.2805, 0.99853, -0.103), 1, Color("a7aeb3")],
-	&"gpu": ["msi.rtx4070.gaming.x.trio.12g", "显卡", "PCI_E1", Vector3(-0.270, 0.907, 0.207), Vector3(0.336, 0.98025, -0.013), 2, Color("414b53")],
-	&"psu": ["msi.mpg.a850g.pcie5", "电源", "ATX 电源仓", Vector3(-0.7185, 0.919, 0.2565), Vector3.ZERO, 2, Color("333d46")],
-	&"fan": ["arctic.p12.pwm.pst", "机箱风扇", "后置 120 mm 风扇位", Vector3(-0.11, 0.888, -0.145), Vector3(0.153, 1.012, -0.157), 1, Color("323d45")],
+	&"cooler": ["noctua.nh-d15s", "风冷散热器", "CPU 扣具", Vector3(-0.805, 0.952, -0.100), Vector3(0.2805, 0.99853, -0.103), 1, Color("a7aeb3")],
+	&"gpu": ["msi.rtx4070.gaming.x.trio.12g", "显卡", "PCI_E1", Vector3(-0.270, 0.907, 0.235), Vector3(0.336, 0.98025, -0.013), 2, Color("414b53")],
+	&"psu": ["msi.mpg.a850g.pcie5", "电源", "ATX 电源仓", Vector3(-0.805, 0.919, 0.105), Vector3.ZERO, 2, Color("333d46")],
+	&"fan": ["arctic.p12.pwm.pst", "机箱风扇", "后置 120 mm 风扇位", Vector3(-0.155, 0.888, -0.065), Vector3(0.153, 1.012, -0.157), 1, Color("323d45")],
 }
 # For modular cables the last vector parks the free plug relative to the PSU's
 # installed front-face center. Fan leads start at their bench-space positions.
@@ -61,6 +64,7 @@ const COMFORT_CONFIG := "user://comfort.cfg"
 const RESET_HOLD_SECONDS := 1.2
 
 var catalog := HardwareRules.new()
+var machine := North7700XManifest.build_machine()
 var parts := {}
 var powered := false
 var cpu_latch_open := false
@@ -126,6 +130,10 @@ var service_mouse_mode: Input.MouseMode
 var service_xr_station: FrontIOStation
 var service_wiring_xr: bool:
 	get: return service_xr_station != null
+var chassis_node: Node3D
+var chassis_base_transform := Transform3D.IDENTITY
+var chassis_posture: int = PCMachine.ChassisPosture.FLAT_BOARD
+var posture_buttons: Array[Button] = []
 var work_order: Dictionary = {}
 var guide_elapsed := 0.0
 var reset_hold_elapsed := -1.0
@@ -259,6 +267,7 @@ func build_workbench() -> void:
 			add_box(self, Vector3(x, 0.40, z), Vector3(0.065, 0.80, 0.065), Color("253039"))
 	add_box(self, Vector3(-0.49, 0.873, 0.01), Vector3(0.956, 0.006, 0.66), Color("233840"))
 	WorkshopSurface.dress(self)
+	WorkbenchLayout.build_zone_dividers(self)
 	build_case()
 	for id: StringName in parts:
 		var part: Dictionary = parts[id]
@@ -337,7 +346,7 @@ func build_board_fasteners() -> void:
 		rim.position.y = 0.00085
 		hole.add_child(rim)
 		screw_targets.append(hole)
-	build_screw_pile(BoardScrew.DEFINITION_ID, screw_targets.size(), Vector3(-0.905, 0.880, -0.235))
+	build_screw_pile(BoardScrew.DEFINITION_ID, screw_targets.size(), WorkbenchLayout.STAGING_ANCHORS[&"board_screws"])
 
 
 func build_screw_pile(definition_id: String, count: int, center: Vector3) -> void:
@@ -366,7 +375,54 @@ func build_case() -> void:
 	var origin := Vector3(0.34, 0.88, 0)
 	var psu_size: Vector3 = parts[&"psu"].size
 	parts[&"psu"].mount = origin + NorthChassis.psu_center(definition, psu_size)
-	add_child(NorthChassis.build(definition, origin, BOARD_SCREWS, parts[&"board"].mount, parts[&"fan"].mount, bracket, psu_size))
+	chassis_node = NorthChassis.build(definition, origin, BOARD_SCREWS, parts[&"board"].mount, parts[&"fan"].mount, bracket, psu_size)
+	add_child(chassis_node)
+	chassis_base_transform = chassis_node.transform
+
+
+func chassis_posture_delta(posture: int = -1) -> Transform3D:
+	var p: int = chassis_posture if posture < 0 else posture
+	var definition := catalog.definition(HardwareRules.CASE_ID)
+	return WorkbenchLayout.chassis_posture_delta(p, definition.dimensions_mm)
+
+
+func set_chassis_posture(target_posture: int) -> Dictionary:
+	var res := machine.set_chassis_posture(target_posture)
+	if not res.ok:
+		if is_instance_valid(status):
+			status.text = res.reason
+		_sync_posture_buttons()
+		return res
+	chassis_posture = target_posture
+	var delta := chassis_posture_delta(target_posture)
+	if is_instance_valid(chassis_node):
+		chassis_node.transform = delta * chassis_base_transform
+	if is_instance_valid(delivery_panels):
+		delivery_panels.transform = delta
+	var slipped: Array = res.get("slipped_parts", [])
+	if not slipped.is_empty():
+		var names := PackedStringArray()
+		for part_id in slipped:
+			installed.erase(part_id)
+			if parts.has(part_id):
+				names.append(str(parts[part_id].label))
+			else:
+				names.append(str(part_id))
+		refresh_parts()
+		if is_instance_valid(status):
+			status.text = "翻转机箱时未锁紧部件滑落回托盘：%s" % "、".join(names)
+	else:
+		var labels := ["主板面平放", "背线面平放", "竖立交付姿态"]
+		if is_instance_valid(status):
+			status.text = "机箱已切换至：%s" % labels[clampi(target_posture, 0, labels.size() - 1)]
+	_sync_posture_buttons()
+	return res
+
+
+func _sync_posture_buttons() -> void:
+	for i in posture_buttons.size():
+		if is_instance_valid(posture_buttons[i]):
+			posture_buttons[i].set_pressed_no_signal(i == chassis_posture)
 
 
 func build_connections() -> void:
@@ -1031,7 +1087,8 @@ func _group_cooler_center_fan(cooler_model: Node3D, rotor: Node3D) -> void:
 
 func cooler_fan_park_pose() -> Transform3D:
 	# Face down, the mounting clips project 17.7 mm from the model origin.
-	return Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-0.75, 0.876 + 0.0177, -0.115))
+	var anchor: Vector3 = WorkbenchLayout.STAGING_ANCHORS[&"cooler"]
+	return Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(anchor.x, 0.876 + 0.0177, anchor.z))
 
 
 func cooler_fan_change_issue(removed: bool) -> String:
@@ -1378,6 +1435,15 @@ func build_comfort_controls(hud: Control) -> void:
 		button.pressed.connect(set_view_preset.bind(index))
 		button.toggle_mode = true
 		view_buttons.append(button)
+	var posture_labels := ["主板面", "背线面", "竖立"]
+	var posture_tips := ["机箱平放：主板侧朝上", "机箱翻面：背线侧朝上走线", "机箱竖立：直立展示与通电交付"]
+	for p_idx in posture_labels.size():
+		var p_btn := add_comfort_button(toolbar, posture_labels[p_idx])
+		p_btn.tooltip_text = posture_tips[p_idx]
+		p_btn.toggle_mode = true
+		p_btn.pressed.connect(set_chassis_posture.bind(p_idx))
+		posture_buttons.append(p_btn)
+	_sync_posture_buttons()
 	settings_button = add_comfort_button(actions, "F1  设置")
 	settings_button.pressed.connect(toggle_comfort_settings)
 	var browse_button := add_comfort_button(actions, "F2  硬件库")
@@ -2165,8 +2231,14 @@ func reset_build() -> void:
 	assessment.feedback = ""
 	if assessment.active:
 		assessment.page = &"bench"
+	machine.reset()
+	chassis_posture = PCMachine.ChassisPosture.FLAT_BOARD
+	if is_instance_valid(chassis_node):
+		chassis_node.transform = chassis_base_transform
 	if is_instance_valid(delivery_panels):
+		delivery_panels.transform = Transform3D.IDENTITY
 		delivery_panels.set_panels(false, false)
+	_sync_posture_buttons()
 	powered = false
 	cpu_latch_open = false
 	ssd_fastened = false

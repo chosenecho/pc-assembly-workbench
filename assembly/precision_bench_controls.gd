@@ -3,7 +3,7 @@ extends Node3D
 ## Noctua NT-H1 AM5 guide: one 3–4 mm central dot and four ~2 mm dots near the corners.
 ## Offsets on the simulated 7700X lid are training targets, in metres.
 const PASTE_SITES: Array[Vector3] = [Vector3.ZERO, Vector3(-0.010, 0, -0.010), Vector3(-0.010, 0, 0.010), Vector3(0.010, 0, -0.010), Vector3(0.010, 0, 0.010)]
-const PASTE_HOME := Vector3(-0.66, 0.892, -0.262)
+const PASTE_HOME := Vector3(-0.595, 0.892, -0.265)
 # Reach the exposed top of the NF-A15 frame between the fin towers.
 const FAN_GRIP := Vector3(0.0, 0.073, 0.0)
 const M2Cover := preload("res://assembly/mounts/precision_m2_cover.gd")

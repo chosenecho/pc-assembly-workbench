@@ -5,10 +5,10 @@ const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
 const DriverVisual := preload("res://assembly/mounts/electric_driver_visual.gd")
 
 const DRIVER_TIP_OFFSET := Vector3(0.0, 0.0, -0.105)
-const DRIVER_HOME := Vector3(-0.52, 0.8802, -0.342) # Tabletop at 0.870, housing extends 10.18 mm below the grip.
+const DRIVER_HOME := Vector3(-0.745, 0.8862, -0.265) # ESD mat at 0.876, housing extends 10.18 mm below the grip.
 const DRIVER_TAIL := 0.054
 const DRIVER_HALF_WIDTH := 0.0123
-const DRIVER_REST_AREA := Rect2(Vector2(-0.775, -0.371), Vector2(0.55, 0.049))
+const DRIVER_REST_AREA := Rect2(Vector2(-0.855, -0.305), Vector2(0.240, 0.075))
 const DRIVER_PICK_RADIUS := 0.030
 const SCREW_PICK_RADIUS := 0.011
 const SEAT_RADIUS := 0.0024
