@@ -90,3 +90,16 @@ pixel_size = 0.00045
 outline_size = 7
 modulate = Color(1, 0.8, 0.49, 1)
 text = "指向此处 · 观察实物"
+
+[node name="MountTarget" type="Label3D" parent="."]
+visible = false
+billboard = 1
+render_priority = 118
+no_depth_test = true
+font = SubResource("menu_font")
+font_size = 36
+pixel_size = 0.00032
+outline_size = 8
+width = 720.0
+autowrap_mode = 3
+vertical_alignment = 2

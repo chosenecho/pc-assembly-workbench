@@ -603,15 +603,16 @@ func _sync_mounts() -> void:
 	for part: StringName in mount_fasteners:
 		for entry: Fastener in mount_fasteners[part]:
 			var installed: bool = workbench.installed.has(part) and is_instance_valid(entry.anchor)
-			entry.head.visible = installed
+			var removing_cooler: bool = part == &"cooler" and session.pending_removal and session.part_id == part
+			entry.head.visible = installed and not removing_cooler
 			if installed and part == &"gpu" and session.pending_removal and session.part_id == part:
 				# The released bracket screw is set beside the motherboard screw pile
 				# before both hands lift the card through the rear opening.
 				var pile: Node3D = workbench.screw_piles[BoardScrew.DEFINITION_ID]
 				entry.head.global_position = pile.global_position + Vector3(0.025, 0.0018, 0)
-			elif installed:
+			elif installed and not removing_cooler:
 				entry.update_head()
-			else:
+			elif not installed:
 				entry.depth = 0.0
 	if cooler_ears != null:
 		cooler_ears.visible = workbench.installed.has(&"cooler")
@@ -634,17 +635,15 @@ func _register_workbench_mounts() -> void:
 		var profile := {"axis": Vector3.UP}
 		match id:
 			&"cooler":
-				cooler_ears = Node3D.new()
-				cooler_ears.name = "CoolerTrainingBrackets"
-				add_child(cooler_ears)
-				# Both training heads extend toward rear I/O. Their separation follows
-				# the spring screws below the mounted fan, clear of the GPU insertion lane.
-				var ear_z := -size.z * 0.5 - 0.016
-				var bracket_metal := Color("878d90")
+				# Use the real SecuFirm2 spring-screw seats on the crossbar between the
+				# twin towers, directly above the AM5 mounting bridges. Hide the static
+				# baked screw heads so these live rotating fasteners replace them cleanly.
+				for baked_name in ["SecuFirm spring screw", "SecuFirm spring screw_001"]:
+					var baked := anchor.find_child(baked_name, true, false) as Node3D
+					if baked != null:
+						baked.hide()
 				for side: float in [-1.0, 1.0]:
-					var ear_x := side * 0.036
-					points.append(Vector3(ear_x, 0.005, ear_z))
-					_box(cooler_ears, Vector3(0.011, 0.003, 0.025), Vector3(ear_x, 0.00166, ear_z + 0.010), bracket_metal)
+					points.append(Vector3(side * 0.036, -0.06575, 0.0))
 				profile["alternate_lead"] = MOUNT_PITCH
 			&"gpu":
 				points.append(Vector3.LEFT * size.x * 0.5 + preload("res://workbench/north_chassis.gd").GPU_SCREW_OFFSET)

@@ -124,10 +124,19 @@ func _open_clips_and_install() -> void:
 		return
 	var stopped: Transform3D = session.item.global_transform
 	verify(stopped.origin.y > mount.origin.y and stopped.basis.z.dot(mount.basis.z) < -0.99, "The reversed notch stays visible above the socket")
-	verify(desktop.readout().contains("再点一次"), "Inspection explains single-click recovery")
+	verify(desktop.readout().contains("方向键"), "Inspection explains manual rotation recovery")
 	var before_camera: Transform3D = game.fixed_camera.global_transform
 	_orbit_held_part()
 	verify(not game.fixed_camera.global_transform.is_equal_approx(before_camera) and session.item.global_transform.is_equal_approx(stopped), "Orbiting changes the view while the rejected module stays still")
+	# Clicking the slot again while still reversed must stay blocked rather than auto-flipping.
+	_mouse_click(mount.origin, &"install_part")
+	_settle()
+	verify(session.item != null and not game.installed.has(&"ram_a") and session.item.global_basis.z.dot(mount.basis.z) < -0.99, "Repeated slot clicks do not auto-flip a reversed DIMM")
+	# Manually turn the DIMM 180 degrees to align the notch, then confirm insertion.
+	_turn(KEY_RIGHT)
+	_turn(KEY_RIGHT)
+	verify(not game.installed.has(&"ram_a") and session.item != null and session.item.global_basis.is_equal_approx(mount.basis), "Manual rotation aligns the notch without auto-seating")
+	verify(desktop.readout().contains("缺口已对正"), "Readout confirms the notch is aligned and ready to seat")
 	_mouse_click(mount.origin, &"install_part")
 	# A second click while the target is owned must not start another operation.
 	_click_here()

@@ -57,7 +57,10 @@ var standoff_engaged := false
 var standoff_turn := 0.0
 var standoff_regrip := false
 var cpu_resting := false
-var guides_visible := true
+var _guides_enabled := true
+var guides_visible: bool:
+	get:
+		return _guides_enabled and not game.is_assessment_active()
 var cues: Array[MeshInstance3D] = []
 var release_anchor := Vector3.ZERO
 var supported_removal := false
@@ -116,13 +119,20 @@ func register_collision_geometry() -> void:
 			# Printed layers, tiny passives and contact arrays sit on physical housings.
 			excluded = subassemblies + [&"Silkscreen", &"BoardTraces", &"MicroComponents", &"SocketContacts", &"PCIe1Latch"]
 		collision.register_model(game.source_nodes[id].model, excluded)
-		collision.register_model(game.slot_nodes[id].model, excluded)
+		if id == &"cooler":
+			var cooler_excluded := excluded + [&"CoolerCenterFan", &"SecuFirm spring screw", &"SecuFirm spring screw_001"]
+			collision.register_model(game.slot_nodes[id].model, cooler_excluded)
+			if is_instance_valid(game.cooler_center_fan):
+				collision.register_model(game.cooler_center_fan)
+		else:
+			collision.register_model(game.slot_nodes[id].model, excluded)
 	var cover: Node3D = controls.m2_cover.cover
 	collision.register_model(cover)
 	collision.register_model(controls.paste_tool)
 	for screw: Node3D in game.screw_instances:
 		collision.register_model(screw)
-	collision.register_model(tools.cooler_ears)
+	if is_instance_valid(tools.cooler_ears):
+		collision.register_model(tools.cooler_ears)
 	for entry in tools.mount_fasteners.values():
 		for target in entry:
 			collision.register_model(target.head)
@@ -194,7 +204,9 @@ func make_guides() -> void:
 
 
 func toggle_guides() -> void:
-	guides_visible = not guides_visible
+	if game.is_assessment_active():
+		return
+	_guides_enabled = not _guides_enabled
 	cable_guide.visible = guides_visible and not cable_hint.is_empty()
 
 
@@ -521,6 +533,8 @@ func hand_holds(index: int) -> bool:
 func mount_removal_issue(id: StringName) -> String:
 	if game.powered:
 		return "先按机箱电源键关机。"
+	if id == &"cooler" and controls.cooler_fan_held():
+		return "先放稳中置风扇，再移动散热器。"
 	var cable: StringName = MOUNT_CABLE[id]
 	if game.connected.has(cable):
 		return "先拔下%s线头。" % game.CONNECTIONS[cable][0]
@@ -566,6 +580,8 @@ func try_pickup(index: int) -> bool:
 				say(issue)
 				return false
 		grab_part(index, chosen, chosen_pad, removing)
+		# Both controllers can close on their pads during the same sample.
+		update_support(item.global_transform)
 		return true
 	if not hand.just_pinch:
 		return false
@@ -624,6 +640,9 @@ func grab_part(index: int, id: StringName, pad: int, removing: bool) -> void:
 	grip_calibration[index] = pose.affine_inverse() * part_art_target(item.global_transform, pad)
 	hold_offset = pose.affine_inverse() * item.global_transform
 	pending_removal = removing
+	if removing:
+		tools._sync_mounts()
+		collision.sync()
 	release_anchor = item.global_position
 	feedback.emit(index, 0.15)
 	if removing and DimmOperation.supports(id):
@@ -879,9 +898,6 @@ func guide_part(wanted: Transform3D) -> void:
 		return
 	if part_id == &"cooler" and not controls.cooler_mount.ready_for_cooler():
 		say("散热器需要四个 AM5 隔柱和两条已紧固的安装桥。")
-		return
-	if part_id == &"cooler" and not controls.paste_applied:
-		say("先在 AM5 顶盖中央点一大点 NT-H1，四角附近各点一小点。")
 		return
 	var aligned := offset.slide(axis).length() <= float(profile.clearance) and Profiles.rotation_error(wanted.basis, mount.basis) <= deg_to_rad(profile.degrees)
 	if not aligned:

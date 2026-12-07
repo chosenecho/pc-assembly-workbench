@@ -5,12 +5,15 @@ const MINT := Color("a3e4c6")
 const PAPER := Color("edf1e9")
 const MUTED := Color("b3c9c6")
 const AMBER := Color("ffcd86")
+const FREE_PAGES := [45, 52, 53, 48]
 const NAV := "短按菜单键切换  ·  扳机 / 选择键确认  ·  长按菜单键收起"
 
 var _game: Node3D
 var _training: RefCounted
 var _desk: RefCounted
 var _desk_choices: Array = []
+var _exam: RefCounted
+var _exam_choices: Array = []
 var _number := 0
 var _index := 0
 var _source := {}
@@ -48,8 +51,10 @@ func manual_open() -> bool:
 	return _card.visible
 
 
-func open_alignment() -> void:
-	var destination := "返回客户委托" if _desk != null else "进入手册和短工单"
+func open_alignment(game: Node3D = null) -> void:
+	if game != null:
+		_game = game
+	var destination := "进入独立考核" if (_game != null and _game.is_assessment_active()) else ("返回客户委托" if _desk != null else "进入手册和短工单")
 	$Alignment/Controls.text = "长按菜单键%s\n再短按菜单键返回工作台" % destination
 	_card.hide()
 	$Alignment.show()
@@ -57,14 +62,31 @@ func open_alignment() -> void:
 
 
 func open_reader(game: Node3D) -> void:
-	if _desk != null:
+	if game.is_assessment_active():
+		open_assessment(game)
+	elif _desk != null:
 		open_service_desk(game)
 	else:
 		open_manual(game)
 
 
+func open_assessment(game: Node3D) -> void:
+	_game = game
+	if _desk != null:
+		_desk.changed.disconnect(_on_desk_changed)
+		_desk = null
+		_desk_choices = []
+	_exam = game.assessment
+	_exam.open()
+	_index = 0
+	_show_card()
+	_render_assessment()
+
+
 func open_service_desk(game: Node3D) -> void:
 	_game = game
+	_exam = null
+	_exam_choices = []
 	_desk = game.service_desk
 	if not _desk.changed.is_connected(_on_desk_changed):
 		_desk.changed.connect(_on_desk_changed)
@@ -74,6 +96,8 @@ func open_service_desk(game: Node3D) -> void:
 
 func open_manual(game: Node3D) -> void:
 	_game = game
+	_exam = null
+	_exam_choices = []
 	_training = game.manual_training
 	if _desk != null:
 		_desk.changed.disconnect(_on_desk_changed)
@@ -129,6 +153,46 @@ func _confirm_service() -> int:
 	return 0
 
 
+func _render_assessment() -> void:
+	_exam_choices = _exam.choices().duplicate()
+	if not _exam.active and _exam.page == &"brief":
+		_exam_choices.append([&"leave_exam", "返回手册目录"])
+	_index = clampi(_index, 0, maxi(_exam_choices.size() - 1, 0))
+	_section.text = "独立考核"
+	_title.text = _exam.title()
+	_detail.font_size = 28 if _exam.page == &"monitor" else 34
+	_detail.text = _exam.description()
+	_feedback.text = _exam.feedback
+	_controls.text = NAV
+	if _exam_choices.is_empty():
+		_context.text = ""
+		_choice.text = ""
+		return
+	_context.text = "操作 %d/%d" % [_index + 1, _exam_choices.size()]
+	if _exam.page == &"wiring":
+		_context.text += "  ·  接线时长按菜单键可返回考核"
+	_choice.text = str(_exam_choices[_index][1])
+
+
+func _confirm_assessment() -> int:
+	if _exam_choices.is_empty():
+		return 0
+	var action: StringName = _exam_choices[_index][0]
+	if action == &"leave_exam":
+		open_manual(_game)
+		return 0
+	var leave_menu: bool = _game.assessment_action(action)
+	if leave_menu:
+		if not _exam.active:
+			_exam = null
+			_exam_choices = []
+		hide()
+		return -1
+	_index = 0
+	_render_assessment()
+	return 0
+
+
 func _load_current() -> void:
 	_load_page(int(_training.current_step()) if _training != null and _training.active else 0)
 
@@ -147,11 +211,22 @@ func _load_page(number: int) -> void:
 func _render() -> void:
 	_context.text = ""
 	_controls.text = NAV
-	if _number == 0 and _index >= 2:
-		var free_step := 45 if _index == 2 else 52
+	_detail.font_size = 34
+	if _number == 0 and _index == 2 + FREE_PAGES.size():
+		_section.text = "实训考核"
+		_title.text = "独立考核"
+		_detail.text = "从空工作台独立装好这台整机，合盖后交卷，按实机状态分项评分。"
+		_choice.text = "进入独立考核"
+		return
+	if _number == 0 and _index >= 2 and _index < 2 + FREE_PAGES.size():
+		var free_step: int = FREE_PAGES[_index - 2]
 		_section.text = "自由装配"
 		_title.text = Handbook.STEPS[free_step - 1].title
-		_detail.text = "选择 POWER SW 线头和 JFP1 针位，也可拔开已接好的线头。" if free_step == 45 else "选择外设或交流电源线及对应端口，再操作电源拨钮。"
+		match free_step:
+			45: _detail.text = "选择 POWER SW 线头和 JFP1 针位，也可拔开已接好的线头。"
+			52: _detail.text = "选择外设或交流电源线及对应端口，再操作电源拨钮。"
+			53: _detail.text = "查看本机识别到的硬件、温度和风扇转速。"
+			48: _detail.text = "断电后可将前风扇接入 SYS_FAN，也可拔出接头。"
 		_choice.text = "打开第 %d 步" % free_step
 		return
 	if _index == _manual_choice_count() and _number > 0 and not _training.active:
@@ -163,7 +238,7 @@ func _render() -> void:
 	if _index == _manual_choice_count():
 		_section.text = "装机手册"
 		_title.text = "客户委托"
-		_detail.text = "到委托台领取维修或升级工单，也可以继续上次的委托。"
+		_detail.text = "到委托台领取维修工单，或继续上次的故障排查。"
 		_choice.text = "打开短工单"
 		return
 	if _number == 0:
@@ -184,7 +259,8 @@ func _render() -> void:
 	_detail.text = step.detail
 	if not _training.active and _number == 52:
 		_detail.text = _training.supply_readout()
-	if _number == 53 and not _options.is_empty() and not _options.sources.is_empty() and _options.sources[0].id == &"monitor":
+	if _number == 53:
+		_detail.font_size = 28
 		_detail.text = _training.firmware_readout()
 	if _source.is_empty() and _index == _choice_count(step):
 		_context.text = "保留装配进度"
@@ -226,6 +302,10 @@ func _manual_choice_count() -> int:
 
 
 func next_choice() -> void:
+	if _exam != null:
+		_index = (_index + 1) % maxi(_exam_choices.size(), 1)
+		_render_assessment()
+		return
 	if _desk != null:
 		_index = (_index + 1) % maxi(_desk_choices.size(), 1)
 		_render_service()
@@ -233,7 +313,7 @@ func next_choice() -> void:
 	if _training != null and _training.active and _number != int(_training.current_step()):
 		_load_current()
 		return
-	var count := 4 if _number == 0 and _training != null else _manual_choice_count() + 1
+	var count := 3 + FREE_PAGES.size() if _number == 0 and _training != null else _manual_choice_count() + 1
 	_index = (_index + 1) % count
 	_feedback.text = ""
 	_render()
@@ -242,10 +322,15 @@ func next_choice() -> void:
 ## Positive values request a world-space inspection. A negative value returns
 ## immediately to normal assembly. Zero keeps the current card open.
 func confirm() -> int:
+	if _exam != null:
+		return _confirm_assessment()
 	if _desk != null:
 		return _confirm_service()
-	if _number == 0 and _index >= 2:
-		_load_page(45 if _index == 2 else 52)
+	if _number == 0 and _index == 2 + FREE_PAGES.size():
+		open_assessment(_game)
+		return 0
+	if _number == 0 and _index >= 2 and _index < 2 + FREE_PAGES.size():
+		_load_page(FREE_PAGES[_index - 2])
 		return 0
 	if _index == _manual_choice_count():
 		if _number > 0 and not _training.active:

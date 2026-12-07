@@ -24,7 +24,7 @@ func verify(condition: bool, message: String) -> void:
 	checks += 1
 	if not condition:
 		failures += 1
-		var st: String = game.status.text if (is_instance_valid(game) and is_instance_valid(game.status)) else ""
+		var st: String = game.status.text if is_instance_valid(game) and is_instance_valid(game.get("status")) else ""
 		push_error("FAIL: %s [%s]" % [message, st])
 
 
@@ -145,12 +145,28 @@ func pick_and_install_part(id: StringName) -> void:
 
 
 func run() -> void:
+	open_workbench()
+	if failures == 0:
+		verify(assemble_desktop_pc(true), "Reached the complete internal assembly")
+	if failures:
+		finish()
+		return
+	await check_free_assembly_repair()
+	finish()
+
+
+func open_workbench() -> void:
 	game = load("res://workbench/main.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
+	verify(game.get("training_ready") == true and game.get("precision_xr") == null, "Normal desktop boot")
+	if failures:
+		return
 	session = game.precision
 	desktop = game.precision_desktop
-	verify(game.training_ready and game.precision_xr == null, "Normal desktop boot")
+
+
+func assemble_desktop_pc(check_training_hints: bool) -> bool:
 	# 2) Standoff (auto-screwing 2 full turns)
 	pick_and_install_part(&"standoff")
 
@@ -170,20 +186,25 @@ func run() -> void:
 		click_in_current_view(source.global_position)
 		tick(2)
 		verify(session.part_id == id, "Overview click selects %s" % id)
-		game.refresh_work_order()
-		verify(game.work_order.target.is_equal_approx(slot.global_position), "Held DIMM guidance points at its slot")
+		if check_training_hints:
+			game.refresh_work_order()
+			verify(game.work_order.target.is_equal_approx(slot.global_position), "Held DIMM guidance points at its slot")
+		else:
+			verify(desktop.readout() == "手持：%s" % game.parts[id].label, "Assessment readout names only the held DIMM")
+			verify(not desktop._dimm_slot_guide.is_visible_in_tree() and not desktop._part_dest_guide.is_visible_in_tree(), "Assessment hides screen-space destination badges")
+			verify(not desktop._hover_marker.is_visible_in_tree() and not desktop._target_markers.any(func(marker): return marker.is_visible_in_tree()), "Assessment hides hover and destination rings")
 		var along_slot := -0.047 if id == &"ram_a" else 0.047
 		click_in_current_view(slot.to_global(Vector3(0, 0, along_slot)))
 		wait_idle()
 		verify(game.installed.has(id) and game.dimm_recognized(id), "Two overview clicks seat and lock %s" % id)
 		if failures:
-			finish()
-			return
+			return false
 
 	# 5) M.2 Cover loosen -> lift & park -> peel blue film -> SSD 25 deg -> auto two-hand lock -> refit cover & tighten
 	var m2: Node3D = session.controls.m2_cover
-	aim_and_click(m2.liner_tab.global_position, &"blocked", 0.24)
-	verify("螺钉" in game.status.text and not m2.liner_peeled, "Factory cover explains the screw prerequisite instead of starting a peel")
+	if check_training_hints:
+		aim_and_click(m2.liner_tab.global_position, &"blocked", 0.24)
+		verify("螺钉" in game.status.text and not m2.liner_peeled, "Factory cover explains the screw prerequisite instead of starting a peel")
 	pick_driver()
 	for s: Fasteners.Fastener in m2.screws:
 		aim_and_drive(s.contact_point())
@@ -193,12 +214,13 @@ func run() -> void:
 	verify(m2._grip_hand == 1, "Picked up M.2 cover")
 	aim_and_click(m2.tray_pose().origin, &"park_m2_cover", 0.30)
 	verify(m2.removed(), "Parked M.2 cover upside-down on tray")
-	aim_and_click(m2.cover.global_position, &"pick_m2_cover", 0.28)
-	aim_and_click(m2.seat_pose().origin, &"blocked", 0.28)
-	verify(m2.is_held() and "揭除蓝膜" in game.status.text, "Premature refit explains the film and keeps the cover held")
-	aim_and_click(m2.tray_pose().origin, &"park_m2_cover", 0.30)
 	aim_and_click(m2.liner_tab.global_position, &"peel_m2_film", 0.24)
 	verify(m2.liner_peeled, "One click peels blue M.2 protective film")
+	if check_training_hints:
+		aim_and_click(m2.cover.global_position, &"pick_m2_cover", 0.28)
+		aim_and_click(m2.seat_pose().origin, &"blocked", 0.28)
+		verify(m2.is_held() and "固态硬盘" in game.status.text, "Premature refit explains the missing SSD and keeps the cover held")
+		aim_and_click(m2.tray_pose().origin, &"park_m2_cover", 0.30)
 
 	pick_and_install_part(&"ssd")
 	aim_and_click(game.ssd_lock.global_position, &"m2_lock", 0.24)
@@ -293,8 +315,10 @@ func run() -> void:
 	verify(cm.ready_for_cooler(), "AM5 cooler mount kit fully installed")
 	park_driver()
 
-	# Secure the tower while the rear fan bay still leaves room for the driver.
+	# Remove the center NF-A15 fan to expose the real SecuFirm2 spring screws, tighten alternatingly, then refit the fan.
 	pick_and_install_part(&"cooler")
+	aim_and_click(game.cooler_center_fan.global_position, &"toggle_cooler_fan", 0.36)
+	verify(game.cooler_fan_removed, "Removed center NF-A15 fan to expose the SecuFirm2 bridge screws")
 	pick_driver()
 	var cooler_mounts: Array = session.tools.mount_fasteners[&"cooler"]
 	for _pass in 4:
@@ -303,6 +327,8 @@ func run() -> void:
 				aim_and_drive(f.contact_point())
 	verify(session.tools.secured(&"cooler"), "Alternating cooler screws tightened")
 	park_driver()
+	aim_and_click(game.cooler_center_fan.global_position, &"toggle_cooler_fan", 0.36)
+	verify(not game.cooler_fan_removed, "Refitted center NF-A15 fan between the twin towers")
 	aim_and_click(session.controls.gpu_latch_position(), &"pcie_clip", 0.28)
 	verify(session.pcie_clip_open, "One click opens PCI_E1 retention latch")
 	for id: StringName in [&"gpu", &"psu", &"fan"]:
@@ -328,11 +354,13 @@ func run() -> void:
 		verify(session.cable_id == id, "Picked cable %s" % id)
 		aim_and_click(game.cable_ports[id].end.global_position, &"connect_cable", 0.34)
 		verify(game.connected.has(id), "Connected cable %s" % id)
+	return failures == 0
 
+
+func check_free_assembly_repair() -> void:
 	# Leave only the front switch unplugged, then diagnose it on this same PC.
 	await check_power_wiring()
 	if failures:
-		finish()
 		return
 	aim_and_click(game.power_light.global_position, &"power", 0.34)
 	verify(game.powered and game.post_passed() and "自检通过" in game.status.text, "Pressing the case button starts the repaired PC")
@@ -361,7 +389,6 @@ func run() -> void:
 	verify(not ports.has_placement(52, &"video_cable", &"gpu_dp"), "GPU removal unplugs its DisplayPort cable")
 	verify(ports.has_placement(52, &"ac_cord", &"psu_ac") and ports.has_placement(52, &"monitor", &"monitor_dp_input") and ports.has_placement(52, &"keyboard", &"rear_usb"), "GPU removal preserves monitor input, keyboard and AC cord")
 	await verify_restart()
-	finish()
 
 
 func open_reference(page: int) -> void:

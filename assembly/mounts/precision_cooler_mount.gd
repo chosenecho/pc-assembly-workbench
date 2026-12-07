@@ -458,6 +458,7 @@ func _sync_visuals() -> void:
 		var marker := _hole_markers[hole]
 		marker.visible = mounted and not cooler_installed and _all(_stock_rails, State.TRAY) and _hole_free(Kind.SPACER, hole)
 		marker.global_transform = _board.global_transform * Transform3D(Basis.IDENTITY, _hole_position(hole, 0.0005))
+	_step_label.visible = not _game.is_assessment_active()
 	_step_label.text = _step_text() if not cooler_installed else "NH-D15S 扣具固定完成"
 
 

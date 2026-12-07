@@ -75,7 +75,7 @@ func current_step() -> int:
 
 func can_act(number: int) -> bool:
 	if not active:
-		return number in [45, 52]
+		return number in [45, 48, 52]
 	return number == current_step() and number <= 54 and Manual.STEPS[number - 1].kind == "action" and not procedures.complete(number)
 
 func options(number: int) -> Dictionary:
@@ -159,6 +159,11 @@ func perform(number: int, source: StringName, target: StringName) -> String:
 			var issue := free_wiring_issue()
 			if not issue.is_empty():
 				return issue
+		elif number == 48:
+			if not game.installed.has(&"board"):
+				return "先将主板装入机箱，再接前风扇。"
+			if game.powered or game.mains_on():
+				return "先将电源拨至 O，再操作前风扇接头。"
 		elif target == &"gpu_dp" and not game.installed.has(&"gpu"):
 			return "请先装好显卡，再连接显卡的 DP 输出。"
 		elif target == &"rear_usb" and not game.installed.has(&"board"):
@@ -174,11 +179,11 @@ func perform(number: int, source: StringName, target: StringName) -> String:
 	var was_shutdown := procedures.delivery_shutdown()
 	if number == 54 and game.powered == was_shutdown:
 		return "请按机箱电源键%s后继续交付。" % ("关机" if was_shutdown else "启动")
-	var was_on := procedures.has_placement(52, &"psu_switch", &"switch_i")
+	var had_mains: bool = game.mains_on()
 	var feedback := procedures.perform(number, source, target, not active)
 	if not active and number == 45 and procedures.complete(45):
 		free_wiring_open = false
-	if was_on and not procedures.has_placement(52, &"psu_switch", &"switch_i"):
+	if had_mains and not game.mains_on():
 		game.turn_power_off()
 	if number == 54 and was_shutdown != procedures.delivery_shutdown():
 		game.power_on()
@@ -190,24 +195,7 @@ func perform(number: int, source: StringName, target: StringName) -> String:
 func firmware_readout() -> String:
 	if not game.display_has_signal():
 		return "无信号"
-	var modules := PackedStringArray()
-	var capacity := 0
-	for id: StringName in [&"ram_a", &"ram_b"]:
-		if game.dimm_recognized(id):
-			var memory: Dictionary = game.catalog.definition(game.parts[id].definition)
-			capacity += int(memory.kit.module_capacity_gb)
-			modules.append("DIMMA2" if id == &"ram_a" else "DIMMB2")
-	var processor: String = game.catalog.definition(game.parts[&"cpu"].definition).model if game.installed.has(&"cpu") else "未识别"
-	var disk: String = game.catalog.definition(game.parts[&"ssd"].definition).model if game.installed.has(&"ssd") else "未识别"
-	var headers := PackedStringArray()
-	for fan: StringName in [&"cpu_fan", &"rear_fan"]:
-		if game.connected.has(fan):
-			headers.append("CPU_FAN1" if fan == &"cpu_fan" else "SYS_FAN1")
-	for fan: StringName in [&"fan_front_top", &"fan_front_bottom"]:
-		var header := procedures.placed_target(48, fan)
-		if header != &"":
-			headers.append(String(header).to_upper())
-	return "%s\n内存 %d GB · %s\nM.2_1 · %s\n风扇接座 · %s" % [processor, capacity, " + ".join(modules), disk, "未识别" if headers.is_empty() else " / ".join(headers)]
+	return game.HardwareMonitor.readout(game.hardware_readings())
 
 func first_missing_before_post() -> String:
 	if active:
@@ -227,6 +215,8 @@ func installation_issue(id: StringName) -> String:
 			&"gpu": required = 36
 		if not procedures.complete(required):
 			return "先完成手册第 %d 步 · %s。" % [required, Manual.STEPS[required - 1].title]
+		if id == &"cooler" and not game.precision.controls.paste_applied:
+			return "先在 CPU 顶盖中央和四角点涂硅脂。"
 	return ""
 
 func inspection_target(number: int) -> Vector3:

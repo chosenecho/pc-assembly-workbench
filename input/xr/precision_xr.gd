@@ -11,6 +11,7 @@ const SIMPLE_PROFILE := "/interaction_profiles/khr/simple_controller"
 const DRIVER_DIRECTION := &"driver_direction"
 const HAPTIC := "haptic"
 const WORKBENCH_MENU := &"workbench_menu"
+const WorkOrder := preload("res://workbench/work_order.gd")
 const MenuScene := preload("res://input/xr/precision_xr_menu.tscn")
 const PINCH_THRESHOLDS := Vector2(0.48, 0.32)
 const GRIP_THRESHOLDS := Vector2(0.56, 0.38)
@@ -78,6 +79,7 @@ var _long_press_used := false
 var _scene_release_mask := 0
 var _inspection := 0
 var _inspection_mark: Label3D
+var _mount_target: Label3D
 var _controllers: Array[XRController3D] = []
 var _hands: Array[HandInput] = [HandInput.new(), HandInput.new()]
 var _floor_point := Vector3.ZERO
@@ -134,6 +136,9 @@ func _create_rig(at: Vector3) -> void:
 	_inspection_mark = _menu.get_node("InspectionMark") as Label3D
 	_inspection_mark.owner = null
 	_inspection_mark.reparent(_origin, false)
+	_mount_target = _menu.get_node("MountTarget") as Label3D
+	_mount_target.owner = null
+	_mount_target.reparent(_origin, false)
 	for tracker: StringName in HAND_TRACKERS:
 		var controller := XRController3D.new()
 		controller.name = "LeftController" if tracker == HAND_TRACKERS[0] else "RightController"
@@ -165,6 +170,7 @@ func sample() -> void:
 	var tools: Node3D = _session.tools
 	var driver_hand: int = tools.driver_hand
 	var allows_driver: bool = not (_session.game.powered or _session.game.service_wiring_xr or _session.game.front_io.is_active())
+	_update_mount_target(allows_driver and not menu_input and _scene_release_mask == 0)
 	var toggle_driver := false
 	for index in _controllers.size():
 		var hand := _hands[index]
@@ -190,6 +196,39 @@ func sample() -> void:
 		_session.set_driver_input(index, -1, enabled and toggle_driver and index == driver_hand, enabled)
 	if driver_hand >= 0 and _hands[driver_hand].driver_wait_for_release:
 		tools.suspend_driver()
+
+
+func _update_mount_target(visible_on_bench: bool) -> void:
+	if not visible_on_bench or not _session.guides_visible or _session.pending_removal:
+		_mount_target.hide()
+		return
+	var game: Node3D = _session.game
+	if _session.controls.cooler_fan_held():
+		var removing := not bool(game.cooler_fan_removed)
+		_mount_target.global_position = _session.controls.cooler_fan_grip_position(removing) + Vector3.UP * 0.035
+		_mount_target.text = "NF-A15 暂存位\n将扇框平放后松手。" if removing else "NH-D15S 双塔中央\n翻正扇框，竖直放到底再松手。"
+		_mount_target.modulate = Color("a3e4c6")
+		_mount_target.show()
+		return
+	var id: StringName = _session.part_id
+	if id == &"":
+		_mount_target.hide()
+		return
+	var issue := WorkOrder.held_part_issue(game, id)
+	var instruction := issue
+	if instruction.is_empty():
+		if id in [&"ram_a", &"ram_b"]:
+			instruction = "双手握住两端，转动内存对准缺口，再同时扣扳机压入。"
+		elif id == &"psu":
+			instruction = WorkOrder.PRECISE_INSTALL[id]
+		elif WorkOrder.CASE_MOUNT_LABELS.has(id):
+			instruction = "抬高越过机箱边框，从敞开侧放入后沿安装轴对位。"
+	_mount_target.text = str(game.parts[id].socket)
+	if not instruction.is_empty():
+		_mount_target.text += "\n" + instruction
+	_mount_target.modulate = Color("a3e4c6") if issue.is_empty() else Color("ffcd86")
+	_mount_target.global_position = _session.mount_pose().origin + Vector3.UP * 0.035
+	_mount_target.show()
 
 
 func _now_msec() -> int:
@@ -363,7 +402,7 @@ func _update_menu(now: int) -> bool:
 				_menu.hide()
 				_consume_held_triggers()
 			else:
-				_menu.open_alignment()
+				_menu.open_alignment(_session.game)
 		_disarm_confirm()
 		return true
 	if _menu_hand >= 0:
@@ -531,6 +570,7 @@ func _button_state(value: float, held: bool, thresholds: Vector2) -> bool:
 
 
 func _clear_hands() -> void:
+	_mount_target.hide()
 	_menu.hide()
 	_end_inspection()
 	_menu_hand = -1

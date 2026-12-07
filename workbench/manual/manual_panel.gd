@@ -206,7 +206,7 @@ func _build_layout() -> void:
 	_firmware_box.add_theme_stylebox_override(&"panel", HUD.box(HUD.SURFACE, HUD.LINE, 4, Vector2(12, 8)))
 	page.add_child(_firmware_box)
 	var readout := _column(_firmware_box, 4)
-	HUD.label(readout, "UEFI 硬件识别", 16, HUD.MINT)
+	HUD.label(readout, "UEFI 硬件监测 · 待机读数", 16, HUD.MINT)
 	_firmware_values = _wrapped_label(readout, 16, HUD.PAPER)
 	_form = _column(page, 8)
 	_fields = BoxContainer.new()
@@ -318,7 +318,7 @@ func _show_page() -> void:
 	if _active:
 		state = "  ·  已完成" if done else ("  ·  当前步骤" if _page == _current else "  ·  待进行")
 	var current := _active and _page == _current and not done
-	var action_ready: bool = (current and step.kind == "action" and _training.can_act(_page)) or (not _active and _page == 52)
+	var action_ready: bool = (current and step.kind == "action" and _training.can_act(_page)) or (not _active and _page in [48, 52])
 	var kind_label: String = KIND_LABEL[step.kind]
 	if current and step.kind == "action" and not action_ready:
 		kind_label = KIND_LABEL["live"]
@@ -352,7 +352,7 @@ func _show_page() -> void:
 		_primary.disabled = not issue.is_empty()
 		if _primary.disabled:
 			_show_feedback(issue, ERROR_COLOR)
-	elif not _active and _page != 52:
+	elif not _active and _page not in [48, 52]:
 		_primary.text = "继续训练" if _paused_here else "开始训练"
 		_primary.disabled = not _training.can_start()
 		if _primary.disabled:
@@ -436,7 +436,7 @@ func _activate() -> void:
 			else:
 				_show_feedback(issue, ERROR_COLOR)
 		return
-	if not _active and _page != 52:
+	if not _active and _page not in [48, 52]:
 		if _primary.disabled:
 			return
 		_training.start_training()

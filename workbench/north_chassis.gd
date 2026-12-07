@@ -96,7 +96,7 @@ static func build(definition: Dictionary, origin: Vector3, board_screws: Array, 
 	var bracket := gpu_bracket - origin
 	var covers := PartMesh.new(Vector3.ONE)
 	_rear_panel(mesh, covers, rear, board_mount - origin, rear_fan - origin, bracket, int(definition.mounting.expansion_slots), psu, psu_size)
-	_front_panel(mesh, front, top, bottom, width)
+	var front_rotors := _front_panel(mesh, front, top, bottom, width)
 	_top_panel(mesh, rear, front, top, width)
 	var bounds := AABB(mesh.vertices[0], Vector3.ZERO)
 	for point in mesh.vertices:
@@ -114,6 +114,9 @@ static func build(definition: Dictionary, origin: Vector3, board_screws: Array, 
 	visual.mesh.surface_set_material(0, finish)
 	chassis.name = "FractalNorthChassis"
 	chassis.position = origin + bounds.get_center()
+	for rotor in front_rotors:
+		chassis.add_child(rotor)
+		rotor.position -= center
 	var cover_bounds := AABB(covers.vertices[0], Vector3.ZERO)
 	for point in covers.vertices:
 		cover_bounds = cover_bounds.expand(point)
@@ -258,7 +261,8 @@ static func _rear_panel(m: PartMesh, covers: PartMesh, rear: float, board: Vecto
 	_frame(m, 0, Vector3(rear + 0.001, psu.y, psu.z), opening + Vector2(0.006, 0.023), opening, 0.002, EDGE)
 
 
-static func _front_panel(m: PartMesh, front: float, top: float, bottom: float, width: float) -> void:
+static func _front_panel(m: PartMesh, front: float, top: float, bottom: float, width: float) -> Array[Node3D]:
+	var rotors: Array[Node3D] = []
 	var z_center := (top + bottom) * 0.5
 	var y_center := width * 0.5
 	var trim_at := Vector3(front - 0.012, y_center, z_center)
@@ -268,7 +272,17 @@ static func _front_panel(m: PartMesh, front: float, top: float, bottom: float, w
 		_frame(m, 0, fan_at, Vector2(0.138, 0.138), Vector2(0.126, 0.126), 0.022, STEEL)
 		m.ring(0, fan_at, Vector2(0.132, 0.132), 0.017, EDGE, 0.91, 28)
 		m.ring(0, fan_at, Vector2(0.040, 0.040), 0.020, DARK, 0.0, 20)
-		m.impeller(0, fan_at, Vector2(0.120, 0.120), 0.004, Color("576268"), 7)
+		var impeller := PartMesh.new(Vector3.ONE)
+		impeller.impeller(0, Vector3.ZERO, Vector2(0.120, 0.120), 0.004, Color("576268"), 7)
+		var bounds := AABB(impeller.vertices[0], Vector3.ZERO)
+		for point in impeller.vertices:
+			bounds = bounds.expand(point)
+		impeller.size = bounds.size
+		var rotor := impeller.finish()
+		rotor.name = "FrontTopRotor" if rotors.is_empty() else "FrontBottomRotor"
+		rotor.position = fan_at
+		(rotor.get_node(^"Geometry") as MeshInstance3D).position = bounds.get_center()
+		rotors.append(rotor)
 		for side: float in [-1.0, 1.0]:
 			for end: float in [-1.0, 1.0]:
 				m.ring(0, fan_at + Vector3(-0.012, side * 0.062, end * 0.062), Vector2(0.005, 0.005), 0.002, METAL, 0.46, 10)
@@ -284,6 +298,7 @@ static func _front_panel(m: PartMesh, front: float, top: float, bottom: float, w
 		var wood: Color = WOOD[(i * 3 + floori(i / 4.0)) % WOOD.size()]
 		wood.a = (i + 1) / 32.0
 		_slat(m, Vector3(front - 0.0055, y, z_center), bottom - top - 0.025, wood)
+	return rotors
 
 
 static func _slat(m: PartMesh, center: Vector3, length: float, wood: Color) -> void:

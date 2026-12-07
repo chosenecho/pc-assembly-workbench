@@ -142,9 +142,12 @@ func _process(delta: float) -> void:
 		_rocker.rotation.z = lerpf(_rocker_from, -ROCKER_ANGLE if _reverse else ROCKER_ANGLE, travel)
 	if _motor.playing:
 		var goal := lerpf(0.23, 0.44, _speed) if _running else 0.0
-		_motor_gain = move_toward(_motor_gain, goal, delta * (6.0 if _running else 8.0))
+		_motor_gain = move_toward(_motor_gain, goal, delta * (6.0 if _running else 3.2))
 		_motor.volume_db = linear_to_db(maxf(_motor_gain, 0.001))
-		_motor.pitch_scale = lerpf(0.58, 1.19, _speed)
+		if _running:
+			_motor.pitch_scale = lerpf(0.58, 1.19, _speed)
+		else:
+			_motor.pitch_scale = move_toward(_motor.pitch_scale, 0.36, delta * 6.0)
 		if not _running and _motor_gain <= 0.001:
 			_motor.stop()
 

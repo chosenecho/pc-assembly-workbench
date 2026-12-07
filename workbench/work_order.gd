@@ -10,6 +10,10 @@ const M2Cover := preload("res://assembly/mounts/precision_m2_cover.gd")
 enum Stage { CPU, MEMORY, STORAGE, BOARD, COOLER, CASE_PARTS, CABLES, POST }
 const NAMES := ["处理器", "双通道内存", "M.2 固态盘", "主板入箱", "CPU 散热器", "电源、风扇与显卡", "线缆连接", "开机自检"]
 const CASE_PARTS := [&"psu", &"fan", &"gpu"]
+const CASE_MOUNT_LABELS := {
+	&"board": "主板安装位", &"gpu": "PCI_E1 显卡槽", &"psu": "电源仓",
+	&"fan": "后风扇安装位", &"cooler": "CPU 散热器底座",
+}
 const PRECISE_INSTALL := {
 	&"standoff": "将铜柱竖直放进空孔，起牙后顺时针拧两圈。",
 	&"board": "双手托住主板两侧，让背部接口朝向机箱后方，再将螺丝孔对准铜柱放平。",
@@ -52,7 +56,7 @@ static func _complete(game: Node3D, stage: int) -> bool:
 	match stage:
 		Stage.BOARD: return game.installed.has(&"standoff") and game.precision_board_available()
 		Stage.CPU: return game.installed.has(&"cpu") and not game.cpu_latch_open
-		Stage.MEMORY: return game.installed.has(&"ram_a") and game.installed.has(&"ram_b")
+		Stage.MEMORY: return game.dimm_recognized(&"ram_a") and game.dimm_recognized(&"ram_b")
 		Stage.STORAGE: return game.installed.has(&"ssd") and game.ssd_fastened and game.precision.controls.shield_replaced
 		Stage.COOLER: return _mounted(game, &"cooler")
 		Stage.CASE_PARTS:
@@ -61,7 +65,7 @@ static func _complete(game: Node3D, stage: int) -> bool:
 					return false
 			return true
 		Stage.CABLES: return game.connected.has_all(game.CONNECTIONS.keys()) and game.power_switch_connected()
-		Stage.POST: return game.display_has_signal()
+		Stage.POST: return game.post_passed()
 	return false
 
 
@@ -76,8 +80,11 @@ static func _hint(title: String, detail: String, target: Vector3) -> Dictionary:
 static func _power(game: Node3D, ready: bool) -> Dictionary:
 	var at: Vector3 = game.to_global(game.POWER_POSITION)
 	if game.powered:
-		if not game.post_passed():
-			return _hint("主板自检未通过", "关机后检查处理器供电、压杆和内存卡扣。", at)
+		var fault: StringName = game.post_fault()
+		if fault != &"":
+			var bank: Node3D = game.slot_nodes[&"board"].model.get_node("EZDebugLED")
+			var checks := {&"CPU": "处理器、AM5 压杆和第一组 EPS 供电", &"DRAM": "每根已装内存的两侧卡扣", &"VGA": "显卡、PCI_E1 卡扣和显卡供电", &"BOOT": "M.2_1 硬盘和尾端锁扣"}
+			return _hint("主板 %s 灯常亮" % fault, "关机后检查%s，再按机箱键复验。" % checks[fault], bank.global_position)
 		if not game.display_has_signal():
 			return _hint("显示器无信号", "检查显卡、电源线、DP 线和显示器输入。外设接线在手册第 52 页。", at)
 		if not ready:
@@ -182,8 +189,6 @@ static func held_part_issue(game: Node3D, id: StringName) -> String:
 		return "先松开 M.2 散热盖的两颗螺钉，把盖翻面放入托位。"
 	if id == &"cooler" and not session.controls.cooler_mount.ready_for_cooler():
 		return "先换上并拧紧 AM5 散热器扣具。"
-	if id == &"cooler" and not session.controls.paste_applied:
-		return "先在 CPU 顶盖中央和四角点涂硅脂。"
 	return ""
 
 
@@ -207,6 +212,8 @@ static func _part(game: Node3D, id: StringName, held := false) -> Dictionary:
 		return _hint("双手托住%s" % label, "保持握持，用另一只手握住标记处，再把零件移向 %s。" % part.socket, support)
 	if not game.precision_xr and id in [&"ram_a", &"ram_b"]:
 		return _hint("点击 %s 插槽" % part.socket, "左键点亮起的长槽即可压入，右键可放回。", dst.global_position)
+	if not game.precision_xr and CASE_MOUNT_LABELS.has(id):
+		return _hint("点击%s" % CASE_MOUNT_LABELS[id], "左键点机箱安装位或它的标签。按 H 可把安装位移到画面中央。", dst.global_position)
 	return _hint("安装%s" % label, PRECISE_INSTALL[id], dst.global_position)
 
 
@@ -263,6 +270,12 @@ static func _cpu(game: Node3D) -> Dictionary:
 
 
 static func _memory(game: Node3D) -> Dictionary:
+	var board_index := int(game.installed.has(&"board"))
+	for slot: StringName in [&"ram_a", &"ram_b"]:
+		if game.installed.has(slot):
+			for end in 2:
+				if game.precision.ram_clip_open(slot, end):
+					return _hint("锁紧 %s 卡扣" % game.parts[slot].socket, "向内合上已装内存的卡扣。", game.precision.controls.clip_tip_position(slot, board_index, end))
 	var id := &"ram_b" if game.installed.has(&"ram_a") else &"ram_a"
 	if not game.precision_xr:
 		return _part(game, id)

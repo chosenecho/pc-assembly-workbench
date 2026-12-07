@@ -18,6 +18,7 @@ const FrontIOStation := preload("res://workbench/manual/front_io_station.gd")
 const ServiceDesk := preload("res://workbench/service/service_desk.gd")
 const ServicePanel := preload("res://workbench/service/service_panel.gd")
 const BenchDisplay := preload("res://workbench/bench_display.gd")
+const HardwareMonitor := preload("res://workbench/hardware_monitor.gd")
 const WorkshopSurface := preload("res://workbench/workshop_surface.gd")
 const BOARD_ID := "msi.mag.b650.tomahawk.wifi"
 const GPU_EDGE_START := -0.136
@@ -64,6 +65,8 @@ var parts := {}
 var powered := false
 var cpu_latch_open := false
 var ssd_fastened := false
+var cooler_fan_removed := false
+var cooler_center_fan: Node3D
 var training_ready := false
 var source_nodes := {}
 var slot_nodes := {}
@@ -87,6 +90,7 @@ var first_setting: HSlider
 var view_buttons: Array[Button] = []
 var contact_details: Array[GeometryInstance3D] = []
 var power_light: MeshInstance3D
+var feedback := preload("res://workbench/mechanical_feedback.gd").new()
 var gpu_rotors: Array[Node3D] = []
 # Each installed fan draws power from its own header.
 var cooling_rotors: Dictionary[StringName, Node3D] = {}
@@ -107,11 +111,15 @@ var precision_desktop: Node3D
 var precision_xr: Node3D
 var hud_canvas: CanvasLayer
 var guide_display := BenchDisplay.new()
+var assessment := preload("res://workbench/assessment/assessment_session.gd").new(self)
+var assessment_panel := preload("res://workbench/assessment/assessment_panel.gd").new()
+var delivery_panels := preload("res://workbench/assessment/delivery_panels.gd").new()
+var assessment_launcher: Button
 var manual_training := ManualTraining.new(self)
 var manual_panel := ManualPanel.new()
 var manual_visuals := ProcedureVisuals.new()
 var front_io := FrontIOStation.new()
-var service_desk := ServiceDesk.new(catalog)
+var service_desk := ServiceDesk.new()
 var service_panel := ServicePanel.new()
 var service_launcher: Button
 var service_mouse_mode: Input.MouseMode
@@ -121,6 +129,10 @@ var service_wiring_xr: bool:
 var work_order: Dictionary = {}
 var guide_elapsed := 0.0
 var reset_hold_elapsed := -1.0
+
+
+func is_assessment_active() -> bool:
+	return assessment.active
 
 
 func _ready() -> void:
@@ -140,7 +152,10 @@ func _ready() -> void:
 			status.text = "硬件目录缺少零件：%s" % layout[0]
 			return
 		parts[id] = {"definition": layout[0], "label": layout[1], "socket": layout[2], "source": layout[3], "mount": layout[4], "turn": layout[5], "color": layout[6], "size": part_size(id, record)}
+	add_child(feedback)
 	build_workbench()
+	add_child(delivery_panels)
+	delivery_panels.setup(self)
 	add_child(manual_panel)
 	manual_panel.setup(manual_training)
 	manual_panel.visibility_changed_for_game.connect(_on_manual_opened)
@@ -150,11 +165,13 @@ func _ready() -> void:
 	add_child(manual_visuals)
 	manual_visuals.setup(self, manual_training)
 	add_child(front_io)
-	front_io.setup(self, manual_training.front_io_task, manual_training.installed_front_io_harnesses)
+	front_io.setup(self, _front_io_task, manual_training.installed_front_io_harnesses)
 	front_io.feedback_presented.connect(func(text: String) -> void: status.text = text)
 	add_child(service_panel)
 	service_panel.setup(self)
 	service_panel.closed.connect(_service_panel_closed)
+	add_child(assessment_panel)
+	assessment_panel.setup(self)
 	service_launcher = Button.new()
 	service_launcher.name = "ServiceLauncher"
 	service_launcher.text = "客户委托 F6"
@@ -167,6 +184,19 @@ func _ready() -> void:
 	service_launcher.offset_bottom = -132
 	service_launcher.pressed.connect(open_service_desk)
 	service_launcher.theme = (manual_panel.get_node("ManualLauncher") as Button).theme
+	assessment_launcher = Button.new()
+	assessment_launcher.name = "AssessmentLauncher"
+	assessment_launcher.text = "独立考核 F7"
+	BenchDisplay.style_button(assessment_launcher)
+	hud_canvas.add_child(assessment_launcher)
+	assessment_launcher.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	assessment_launcher.offset_left = -447
+	assessment_launcher.offset_right = -324
+	assessment_launcher.offset_top = -170
+	assessment_launcher.offset_bottom = -132
+	assessment_launcher.focus_mode = Control.FOCUS_NONE
+	assessment_launcher.pressed.connect(open_assessment)
+	assessment_launcher.theme = (manual_panel.get_node("ManualLauncher") as Button).theme
 	precision = PrecisionSession.new()
 	add_child(precision)
 	precision.setup(self)
@@ -441,6 +471,7 @@ func make_part_model(parent: Node3D, at: Vector3, id: StringName) -> Node3D:
 		var board := preload("res://assets/precision/b650_tomahawk.scn").instantiate() as Node3D
 		parent.add_child(board)
 		board.position = at
+		build_debug_leds(board)
 		for connector: StringName in CONNECTIONS:
 			if connector == &"gpu":
 				continue
@@ -479,6 +510,49 @@ func make_part_model(parent: Node3D, at: Vector3, id: StringName) -> Node3D:
 			fan.rotation_degrees.z = 90.0
 	add_box(mesh, Vector3(-s.x * 0.39, s.y * 0.5 + 0.001, -s.z * 0.37), Vector3(0.006, 0.002, 0.006), Color("f5bd69"))
 	return mesh
+
+func build_debug_leds(board: Node3D) -> void:
+	var bank := Node3D.new()
+	bank.name = "EZDebugLED"
+	board.add_child(bank)
+	bank.position = Vector3(0.113, 0.0038, -0.134)
+	var colors := {&"CPU": Color("ff483e"), &"DRAM": Color("ffbf31"), &"VGA": Color("ecf4ff"), &"BOOT": Color("48e789")}
+	var row := 0
+	for stage: StringName in colors:
+		var at := Vector3(0, 0, row * 0.0050)
+		add_box(bank, at, Vector3(0.0053, 0.0012, 0.0038), Color("3b3e3c"))
+		var lens := add_box(bank, at + Vector3.UP * 0.0010, Vector3(0.0036, 0.0014, 0.0026), Color("757470"))
+		lens.name = stage
+		var material: StandardMaterial3D = lens.material_override
+		material.emission = colors[stage]
+		material.emission_energy_multiplier = 3.0
+		board_print(bank, String(stage), at + Vector3(-0.008, 0.0006, 0), 0.000080)
+		row += 1
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.omni_range = 0.055
+	glow.light_energy = 0.42
+	glow.shadow_enabled = false
+	glow.visible = false
+	bank.add_child(glow)
+
+
+func update_debug_leds() -> void:
+	var fault := post_fault()
+	var bank: Node3D = slot_nodes[&"board"].model.get_node("EZDebugLED")
+	var glow := bank.get_node_or_null("Glow") as OmniLight3D
+	if glow != null:
+		glow.visible = false
+	for stage: StringName in [&"CPU", &"DRAM", &"VGA", &"BOOT"]:
+		var lens := bank.get_node(NodePath(stage)) as MeshInstance3D
+		var material: StandardMaterial3D = lens.material_override
+		var lit := stage == fault
+		material.emission_enabled = lit
+		if lit and glow != null:
+			glow.position = lens.position + Vector3.UP * 0.004
+			glow.light_color = material.emission
+			glow.visible = true
+
 
 func build_motherboard(board: Node3D, size: Vector3) -> void:
 	var origin: Vector3 = parts[&"board"].mount
@@ -915,6 +989,11 @@ func build_gpu(model: Node3D, size: Vector3) -> void:
 func prepare_fan_rotors() -> void:
 	for node in slot_nodes[&"gpu"].model.find_children("GpuRotor*", "Node3D", true, false):
 		gpu_rotors.append(node)
+		feedback.add_fan(node.name, node, Vector3.BACK, gpu_rotors.size() == 1)
+	for entry: Array in [[&"fan_front_top", ^"FractalNorthChassis/FrontTopRotor"], [&"fan_front_bottom", ^"FractalNorthChassis/FrontBottomRotor"]]:
+		var rotor := get_node(entry[1]) as Node3D
+		cooling_rotors[entry[0]] = rotor
+		feedback.add_fan(entry[0], rotor, Vector3.RIGHT)
 	for id: StringName in [&"cooler", &"fan"]:
 		var model: Node3D = slot_nodes[id].model
 		var blades := model.find_children("Fan swept blade*", "MeshInstance3D", true, false)
@@ -926,7 +1005,56 @@ func prepare_fan_rotors() -> void:
 		rotor.global_transform = (blades[0] as MeshInstance3D).global_transform
 		for node in blades + model.find_children("Fan hub*", "MeshInstance3D", true, false):
 			node.reparent(rotor, true)
-		cooling_rotors[&"cpu_fan" if id == &"cooler" else &"rear_fan"] = rotor
+		var header := &"cpu_fan" if id == &"cooler" else &"rear_fan"
+		cooling_rotors[header] = rotor
+		if id == &"cooler":
+			_group_cooler_center_fan(model, rotor)
+		feedback.add_fan(header, rotor, Vector3.UP)
+
+
+func _group_cooler_center_fan(cooler_model: Node3D, rotor: Node3D) -> void:
+	cooler_center_fan = Node3D.new()
+	cooler_center_fan.name = "CoolerCenterFan"
+	cooler_model.add_child(cooler_center_fan)
+	rotor.reparent(cooler_center_fan, true)
+	for pattern in [
+		"Fan circular housing*",
+		"Through-hole fan mounting boss*",
+		"Corner fan web*",
+		"Motor suspension arm*",
+		"NF-A15 extended 150 mm mounting ear*",
+		"Chromed fan mounting clip*",
+	]:
+		for node in cooler_model.find_children(pattern, "MeshInstance3D", true, false):
+			node.reparent(cooler_center_fan, true)
+
+
+func cooler_fan_park_pose() -> Transform3D:
+	# Face down, the mounting clips project 17.7 mm from the model origin.
+	return Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-0.75, 0.876 + 0.0177, -0.115))
+
+
+func cooler_fan_change_issue(removed: bool) -> String:
+	if powered:
+		return "先关机，再操作散热器中间风扇。"
+	if not installed.has(&"cooler"):
+		return "先放稳散热器。"
+	if removed and connected.has(&"cpu_fan"):
+		return "先拔下 CPU_FAN 线头，再取下散热器中间风扇。"
+	return ""
+
+
+func set_cooler_fan_removed(removed: bool) -> bool:
+	var issue := cooler_fan_change_issue(removed)
+	if not issue.is_empty():
+		status.text = issue
+		return false
+	if cooler_fan_removed == removed:
+		return true
+	cooler_fan_removed = removed
+	refresh_parts()
+	status.text = "已取下散热器中间风扇，可伸入电动螺丝刀拧紧双塔中央两颗弹簧螺丝。" if removed else "散热器中间风扇已扣回双塔中央。"
+	return true
 
 
 func build_gpu_rotor(model: Node3D, at: Vector3) -> void:
@@ -1433,8 +1561,56 @@ func restore_after_catalog() -> void:
 	Input.mouse_mode = catalog_mouse_mode
 
 
+func _front_io_task() -> Dictionary:
+	return assessment.front_io_task() if is_assessment_active() else manual_training.front_io_task()
+
+
 func _sync_manual_launcher() -> void:
-	manual_panel.visible = precision_xr == null and not settings_panel.visible and not catalog_browser.visible and not service_panel.opened()
+	var overlays := settings_panel.visible or catalog_browser.visible or service_panel.opened() or assessment_panel.opened()
+	manual_panel.visible = precision_xr == null and not overlays and not is_assessment_active()
+	if is_instance_valid(assessment_launcher):
+		assessment_launcher.visible = precision_xr == null and not overlays and not manual_panel.opened()
+		if is_assessment_active():
+			assessment_launcher.offset_left = -165
+			assessment_launcher.offset_right = -14
+		else:
+			assessment_launcher.offset_left = -447
+			assessment_launcher.offset_right = -324
+
+
+func open_assessment() -> void:
+	if not training_ready or precision_xr != null or settings_panel.visible or catalog_browser.visible or manual_panel.opened() or service_panel.opened():
+		return
+	if assessment_panel.opened():
+		assessment_panel.close()
+		return
+	assessment.open()
+	assessment_panel.open()
+	_sync_manual_launcher()
+
+
+func assessment_action(action: StringName) -> bool:
+	var was_active := assessment.active
+	var leave_panel: bool = assessment.choose(action)
+	if was_active != assessment.active:
+		if not assessment.active:
+			assessment.glass = false
+			assessment.back = false
+			if is_instance_valid(delivery_panels):
+				delivery_panels.set_panels(false, false)
+			precision.controls.cooler_mount._sync_visuals()
+			precision.controls.m2_cover._sync()
+		refresh_parts()
+	refresh_work_order()
+	if leave_panel:
+		assessment_panel.close()
+		if not precision_xr and front_io.is_active():
+			precision_desktop.set_view_preset(0, true)
+			precision_desktop.orbit.focus_point(front_io.focus_point(), 0.45)
+	elif assessment_panel.opened():
+		assessment_panel.refresh()
+	_sync_manual_launcher()
+	return leave_panel
 
 
 func make_service_station(parent: Node) -> FrontIOStation:
@@ -1482,6 +1658,8 @@ func _service_panel_closed() -> void:
 func _on_manual_opened(is_open: bool) -> void:
 	if service_launcher != null:
 		service_launcher.visible = not is_open
+	if is_instance_valid(assessment_launcher):
+		assessment_launcher.visible = not is_open and precision_xr == null and not settings_panel.visible and not catalog_browser.visible and not service_panel.opened() and not assessment_panel.opened()
 	if is_open:
 		cancel_reset_hold()
 		if not precision_xr:
@@ -1492,6 +1670,11 @@ func _input(event: InputEvent) -> void:
 	if not training_ready or not event is InputEventKey:
 		return
 	var key_down: bool = event.pressed and not event.echo
+	if assessment_panel.opened():
+		if key_down and event.physical_keycode in [KEY_ESCAPE, KEY_F7]:
+			assessment_panel.close()
+			get_viewport().set_input_as_handled()
+		return
 	if service_panel.opened():
 		if key_down and event.physical_keycode in [KEY_ESCAPE, KEY_F6]:
 			service_panel.close()
@@ -1508,6 +1691,10 @@ func _input(event: InputEvent) -> void:
 			open_service_desk()
 			get_viewport().set_input_as_handled()
 			return
+	if key_down and event.physical_keycode == KEY_F7 and not precision_xr and not settings_panel.visible and not catalog_browser.visible:
+		open_assessment()
+		get_viewport().set_input_as_handled()
+		return
 	if event.physical_keycode == KEY_R and not precision_xr:
 		if not event.pressed:
 			cancel_reset_hold()
@@ -1544,8 +1731,13 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func hardware_readings() -> Dictionary:
+	return HardwareMonitor.sample(self)
+
+
 func refresh_work_order() -> void:
 	if training_ready:
+		update_debug_leds()
 		work_order = WorkOrder.snapshot(self)
 		manual_visuals.refresh()
 		front_io.refresh()
@@ -1554,11 +1746,15 @@ func refresh_work_order() -> void:
 		if front_io.is_active():
 			work_order.target = front_io.focus_point()
 			work_order.panel_action = false
-		guide_display.update_order(work_order, status.text)
+		guide_display.update_order(work_order, status.text, is_assessment_active())
 		guide_display.update_monitor(manual_training.firmware_readout())
 
 
 func focus_work_order() -> void:
+	if is_assessment_active():
+		if not precision_xr and display_has_signal():
+			precision_desktop.orbit.focus_monitor(guide_display.monitor_center())
+		return
 	refresh_work_order()
 	if work_order.is_empty() or precision_xr:
 		return
@@ -1615,15 +1811,16 @@ func _physics_process(delta: float) -> void:
 			reset_build()
 			return
 		guide_display.show_reset_progress(reset_hold_elapsed / RESET_HOLD_SECONDS)
-	if not training_ready or settings_panel.visible or catalog_browser.visible or manual_panel.opened() or service_panel.opened():
+	if not training_ready:
 		return
-	if powered:
-		if connected.has(&"gpu"):
-			for rotor in gpu_rotors:
-				rotor.rotate_object_local(Vector3.BACK, 13.0 * delta)
-		for header: StringName in cooling_rotors:
-			if connected.has(header):
-				cooling_rotors[header].rotate_object_local(Vector3.UP, 18.0 * delta)
+	var speeds := HardwareMonitor.fan_speeds(self)
+	for header: StringName in cooling_rotors:
+		feedback.spin(header, speeds[header], delta)
+	var gpu_rpm := 690.0 if powered and installed.has(&"gpu") and connected.has(&"gpu") else 0.0
+	for rotor in gpu_rotors:
+		feedback.spin(rotor.name, gpu_rpm, delta)
+	if settings_panel.visible or catalog_browser.visible or manual_panel.opened() or service_panel.opened() or assessment_panel.opened():
+		return
 	guide_elapsed += delta
 	if guide_elapsed >= 0.18:
 		guide_elapsed = 0.0
@@ -1796,6 +1993,9 @@ func connect_cable(id: StringName) -> bool:
 	if not installed.has(wire[3]):
 		status.text = "先安装%s。" % parts[wire[3]].label
 		return false
+	if id == &"cpu_fan" and (cooler_fan_removed or precision.controls.cooler_fan_held()):
+		status.text = "先将散热器中间风扇扣回双塔中央，再接 CPU_FAN。"
+		return false
 	if not wire[1].is_empty() and not installed.has(&"psu"):
 		status.text = "先安装电源。"
 		return false
@@ -1861,6 +2061,8 @@ func missing_for_post(include_manual := true) -> PackedStringArray:
 	for id: StringName in [&"cooler", &"gpu", &"psu", &"fan"]:
 		if installed.has(id) and not precision.tools.secured(id):
 			missing.append("%s紧固" % parts[id].label)
+	if installed.has(&"cooler") and cooler_fan_removed:
+		missing.append("装回散热器中间风扇")
 	if ssd_fastened and not precision.controls.shield_replaced:
 		missing.append("M.2 散热盖")
 	for id: StringName in CONNECTIONS:
@@ -1886,13 +2088,34 @@ func dimm_recognized(id: StringName) -> bool:
 	return installed.has(id) and not precision.ram_clip_open(id, 0) and not precision.ram_clip_open(id, 1)
 
 
+func ssd_recognized() -> bool:
+	return installed.has(&"ssd") and ssd_fastened
+
+
+func post_fault() -> StringName:
+	if not powered:
+		return &""
+	if not installed.has(&"cpu") or cpu_latch_open or not connected.has(&"cpu_1"):
+		return &"CPU"
+	if not installed.has(&"ram_a") and not installed.has(&"ram_b"):
+		return &"DRAM"
+	for slot: StringName in [&"ram_a", &"ram_b"]:
+		if installed.has(slot) and not dimm_recognized(slot):
+			return &"DRAM"
+	if not installed.has(&"gpu") or precision.pcie_clip_open or not connected.has(&"gpu"):
+		return &"VGA"
+	if not ssd_recognized():
+		return &"BOOT"
+	return &""
+
+
 func post_passed() -> bool:
-	return powered and installed.has(&"cpu") and not cpu_latch_open and connected.has(&"cpu_1") and (dimm_recognized(&"ram_a") or dimm_recognized(&"ram_b"))
+	return powered and post_fault() == &""
 
 
 func display_has_signal() -> bool:
 	var ports := manual_training.procedures
-	return post_passed() and installed.has(&"gpu") and connected.has(&"gpu") and ports.has_placement(52, &"video_cable", &"gpu_dp") and ports.has_placement(52, &"monitor", &"monitor_dp_input")
+	return powered and post_fault() in [&"", &"BOOT"] and ports.has_placement(52, &"video_cable", &"gpu_dp") and ports.has_placement(52, &"monitor", &"monitor_dp_input")
 
 
 func turn_power_off() -> void:
@@ -1912,27 +2135,44 @@ func power_on() -> void:
 		turn_power_off()
 		status.text = "模拟整机已关机。"
 		return
-	if not mains_on() or not power_switch_connected() or not installed.has_all([&"psu", &"board"]) or not connected.has(&"board"):
+	if not mains_on():
+		status.text = "交流供电未接通。电源灯未亮，风扇没有转动。"
+		return
+	if not power_switch_connected() or not installed.has_all([&"psu", &"board"]) or not connected.has(&"board"):
 		status.text = "按下机箱键。电源灯未亮，风扇没有转动。"
 		return
 	powered = true
 	precision.tools.suspend_driver()
 	power_light.material_override = make_material(Color("45b88a"))
-	if display_has_signal():
+	var fault := post_fault()
+	if fault != &"":
+		status.text = "主板 %s 灯常亮。" % fault
+	elif display_has_signal():
 		status.text = "开机自检通过，显示器已列出本机配置。"
-	elif post_passed():
-		status.text = "电源灯亮，显示器无信号。"
 	else:
-		status.text = "电源灯亮，主板自检未通过。"
+		status.text = "主板自检通过，显示器无信号。"
 	refresh_work_order()
 
 
 func reset_build() -> void:
 	cancel_reset_hold()
+	feedback.reset()
 	manual_training.reset()
+	assessment.station = 0
+	assessment.glass = false
+	assessment.back = false
+	assessment.report = {}
+	assessment.feedback = ""
+	if assessment.active:
+		assessment.page = &"bench"
+	if is_instance_valid(delivery_panels):
+		delivery_panels.set_panels(false, false)
 	powered = false
 	cpu_latch_open = false
 	ssd_fastened = false
+	cooler_fan_removed = false
+	if is_instance_valid(cooler_center_fan):
+		cooler_center_fan.transform = Transform3D.IDENTITY
 	installed.clear()
 	connected.clear()
 	_cable_paths.clear()
@@ -1968,21 +2208,27 @@ func refresh_parts() -> void:
 		var held: bool = precision.part_id == id and precision.item != null
 		source.model.visible = not is_installed and (not held or id == &"board")
 		slot.model.visible = is_installed and not held
-		slot.outline.visible = not is_installed and id == &"standoff"
+		slot.outline.visible = not is_assessment_active() and not is_installed and id == &"standoff"
 	for index in screw_targets.size():
 		screw_targets[index].visible = installed.has(&"board") and not occupied_screw_holes.has(index)
 	latch_target.visible = true
 	ssd_lock.visible = true
 	ssd_lock_model.rotation.y = 0.0 if ssd_fastened else PI / 2.0
+	if is_instance_valid(cooler_center_fan) and not precision.controls.cooler_fan_held():
+		if installed.has(&"cooler") and cooler_fan_removed:
+			cooler_center_fan.global_transform = cooler_fan_park_pose()
+		else:
+			cooler_center_fan.transform = Transform3D.IDENTITY
 	for id: StringName in CONNECTIONS:
 		var wire: Array = CONNECTIONS[id]
 		var ports: Dictionary = cable_ports[id]
 		var requirement: StringName = &"psu" if not wire[1].is_empty() else wire[3]
 		var in_hand: bool = precision.cable_id == id
-		ports.start.visible = installed.has(requirement) and not connected.has(id) and not in_hand
-		ports.end.visible = installed.has(wire[3]) and (id == &"gpu" or installed.has(&"board"))
+		var fan_ready: bool = id != &"cpu_fan" or not cooler_fan_removed
+		ports.start.visible = installed.has(requirement) and fan_ready and not connected.has(id) and not in_hand
+		ports.end.visible = installed.has(wire[3]) and fan_ready and (id == &"gpu" or installed.has(&"board"))
 		ports.seated.visible = connected.has(id) and not in_hand
-		cable_meshes[id].visible = installed.has(requirement) and not in_hand
+		cable_meshes[id].visible = installed.has(requirement) and fan_ready and not in_hand
 	precision.collision.sync()
 	for id: StringName in CONNECTIONS:
 		var cable: Node3D = cable_meshes[id]

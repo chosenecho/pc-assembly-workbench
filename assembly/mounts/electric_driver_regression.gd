@@ -157,12 +157,16 @@ func check_mounts_and_post() -> void:
 	game.refresh_parts()
 	hand(tools.driver_rest, true, false)
 	var sides: Array = tools.mount_fasteners[&"cooler"]
+	drive(sides[0], false, &"obstructed")
+	check(not tools.secured(&"cooler"), "center fan blocks the SecuFirm2 bridge screws until removed")
+	check(game.set_cooler_fan_removed(true), "center fan removes cleanly when CPU_FAN is unplugged")
 	for turn in 3:
 		for target: Fasteners.Fastener in sides:
 			drive(target, false, &"alternate" if turn == 0 and target.index == 0 else &"")
 			check(target.depth <= sides[1 - target.index].depth + target.alternate_lead + Fasteners.END_TOLERANCE, "cooler screw honors the opposite side lead")
 	check(tools.secured(&"cooler"), "alternating sides fastens the cooler")
 	stow_driver()
+	check(game.set_cooler_fan_removed(false), "center fan refits between the twin towers after fastening")
 	game.installed[&"fan"] = true
 	for id: StringName in game.CONNECTIONS:
 		game.connected[id] = true

@@ -77,11 +77,17 @@ func both_clips_open(id: StringName) -> bool:
 
 
 func set_clip(id: StringName, end_index: int, opened: bool) -> void:
+	if clip_open(id, end_index) == opened:
+		return
 	_clips[id][end_index] = opened
+	var board := 1 if _game.installed.has(&"board") else 0
+	var point: Vector3 = _session.controls.clip_tip_position(id, board, end_index)
+	_game.feedback.click_clip(point, opened)
 
 
 func lock(id: StringName) -> void:
-	_clips[id] = [false, false]
+	for end_index in 2:
+		set_clip(id, end_index, false)
 
 
 func clip_issue(_id: StringName) -> String:
@@ -157,7 +163,10 @@ func readout() -> String:
 			if _finish == Finish.INSTALL_AFTER_PICKUP:
 				return "已选中插槽，正在拿起内存 · 右键撤回"
 			return "正在转动内存 · 右键撤回"
-		Phase.INSPECTING: return "再点一次此槽即可对正缺口并压入 · 右键放回"
+		Phase.INSPECTING:
+			if _needs_turn():
+				return "缺口与槽键错开，按方向键转正内存（右键拖拽转镜头查看）· 右键放回"
+			return "缺口已对正，点击亮起的插槽压入 · 右键放回"
 		Phase.OPENING: return "正在打开插槽两端的卡扣 · 右键撤回"
 		Phase.TRANSFERRING: return "正在移动到所选插槽上方 · 右键撤回"
 		Phase.ALIGNING: return "缺口已对准，进入槽口… · 右键撤回"
@@ -229,9 +238,8 @@ func begin_install() -> void:
 	var travel: float = _session.profile.travel
 	var held: Transform3D = _session.item.global_transform
 	var motions: Array[Motion] = []
-	var needs_turn := Profiles.rotation_error(held.basis, mount.basis) > deg_to_rad(_session.profile.degrees)
-	var inspect_first := needs_turn and phase != Phase.INSPECTING
-	if not inspect_first:
+	var needs_turn := _needs_turn()
+	if not needs_turn:
 		for end_index in 2:
 			if not clip_open(id, end_index):
 				motions.append(Motion.new(held, 0.12, Phase.OPENING, end_index))
@@ -243,22 +251,26 @@ func begin_install() -> void:
 			motions.append(Motion.new(raised, 0.16, Phase.TRANSFERRING))
 		if not raised.is_equal_approx(above):
 			motions.append(Motion.new(above, 0.30, Phase.TRANSFERRING))
-		if inspect_first:
+		if needs_turn:
 			_inspection_point = above.origin
-			_session.say("缺口与槽键错开。再点一次此槽即可翻正并安装。")
+			_session.say("缺口与槽键错开，无法压入。按方向键转正内存后，再点此槽安装。")
 			if motions.is_empty():
 				phase = Phase.INSPECTING
 			else:
 				_start(motions, Finish.INSPECT)
 			return
-		if needs_turn:
-			motions.append(Motion.new(Transform3D(mount.basis, above.origin), 0.25, Phase.TURNING))
 	motions.append(Motion.new(mount.translated(axis * (travel + MOUTH_GAP)), 0.20, Phase.ALIGNING))
 	var stop := mount.translated(axis * (travel * 0.54))
 	motions.append(Motion.new(stop, 0.16, Phase.CONTACTING))
 	motions.append(Motion.new(stop, 0.12, Phase.CONTACTING))
 	motions.append(Motion.new(mount, 0.18, Phase.INSERTING))
 	_start(motions, Finish.INSTALL)
+
+
+func _needs_turn() -> bool:
+	if _session.item == null or _session.profile.is_empty():
+		return false
+	return Profiles.rotation_error(_session.item.global_basis, _session.mount_pose().basis) > deg_to_rad(_session.profile.degrees)
 
 
 func _transfer_height() -> float:
@@ -381,6 +393,8 @@ func tick(delta: float) -> void:
 		begin_install()
 	elif _finish == Finish.INSPECT:
 		phase = Phase.INSPECTING
+		if not _needs_turn():
+			_session.say("缺口已对正，点击亮起的 %s 安装。" % _game.parts[_session.part_id].socket)
 	elif _finish == Finish.INSTALL:
 		phase = Phase.CARRYING
 		_session.say("内存尚未到位，请检查对位与安装条件后重新安装。")
@@ -438,7 +452,14 @@ func guide(wanted: Transform3D) -> void:
 		_session.say(issue)
 		return
 	if offset.slide(axis).length() > float(spec.clearance) or Profiles.rotation_error(wanted.basis, mount.basis) > deg_to_rad(spec.degrees):
-		_session.say("沿内存插槽轴对正缺口，再均匀压入两端。")
+		if not _desktop and not _session.guide_entered:
+			# Follow the hands above the mouth even while the key faces the wrong way.
+			var mouth: float = float(spec.travel) + MOUTH_GAP
+			_move_raw(wanted.translated(axis * maxf(mouth - along, 0.0)))
+		if wanted.basis.z.dot(mount.basis.z) < -0.9:
+			_session.say("内存两端装反了。抬离槽口，水平转动 180°，对正缺口再压入。")
+		else:
+			_session.say("沿内存插槽轴对正缺口，再均匀压入两端。")
 		return
 	if not _desktop and not _session.support_at_pose(wanted):
 		_session.say("两只手分别托住内存两端，保持水平。")

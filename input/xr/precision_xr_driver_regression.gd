@@ -14,7 +14,6 @@ class SimulatedXR extends XRAdapter:
 
 	func attach(session: Node3D) -> void:
 		_session = session
-		contact_offset = Vector3.ZERO
 		_create_rig(Vector3.ZERO)
 
 	func _has_input_focus() -> bool:
@@ -36,7 +35,7 @@ func _initialize() -> void:
 	run.call_deferred()
 
 
-func run() -> void:
+func setup_trackers() -> void:
 	game = load("res://workbench/main.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
@@ -50,10 +49,15 @@ func run() -> void:
 	game.add_child(adapter)
 	game.precision_xr = adapter
 	adapter.attach(session)
-	game.installed[&"fan"] = true
 	for index in 2:
 		stick(index, PARK)
 	tick(4)
+
+
+func run() -> void:
+	adapter.contact_offset = Vector3.ZERO
+	setup_trackers()
+	game.installed[&"fan"] = true
 	check_bindings()
 	check_hand_clearance()
 	for index in 2:
@@ -61,10 +65,14 @@ func run() -> void:
 	tick(8)
 	check_analog()
 	check_simple()
+	finish("XR driver")
+
+
+func finish(suite: String) -> void:
 	adapter.stop()
 	for tracker in trackers:
 		XRServer.remove_tracker(tracker)
-	print("XR driver regression: %d checks, %d failures" % [checks, failures])
+	print("%s regression: %d checks, %d failures" % [suite, checks, failures])
 	quit(int(failures > 0))
 
 

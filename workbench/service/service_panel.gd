@@ -1,10 +1,9 @@
 extends CanvasLayer
-## Desktop service window. Ticket state and all placement decisions belong to the desk.
+## Desktop service window for the shared repair ticket.
 
 signal closed
 
 const HUD := preload("res://workbench/bench_display.gd")
-const ScaleDiagram := preload("res://workbench/service/clearance_scale.gd")
 const CONTACTS := {
 	&"power_sw": "POWER SW 线头",
 	&"jfp1_led": "PLED · 2 / 4",
@@ -68,7 +67,6 @@ var _description: Label
 var _brief_caption: Label
 var _brief: ScrollContainer
 var _visual_caption: Label
-var _scale: ScaleDiagram
 var _machine: RepairMachine
 var _actions_caption: Label
 var _actions_scroll: ScrollContainer
@@ -156,9 +154,6 @@ func _ready() -> void:
 	_description.name = "TicketDescription"
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_visual_caption = HUD.label(page, "", 14, HUD.MINT)
-	_scale = ScaleDiagram.new()
-	_scale.name = "ClearanceScale"
-	page.add_child(_scale)
 	_machine = RepairMachine.new()
 	_machine.name = "RepairMachine"
 	_machine.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -223,7 +218,6 @@ func _refresh() -> void:
 	if not opened():
 		return
 	var wiring: bool = _desk.wiring
-	var upgrade: bool = _desk.kind == &"upgrade"
 	var actions: Array = _desk.choices()
 	var previous := get_viewport().gui_get_focus_owner()
 	var new_description: String = _desk.description()
@@ -234,15 +228,12 @@ func _refresh() -> void:
 	_title.text = _desk.title()
 	_feedback.text = _desk.feedback
 	_feedback_box.visible = not _feedback.text.is_empty()
-	_actions_caption.text = "可选工单" if _desk.kind == &"" else ("接线触点  /  快捷键 1–4" if wiring else "工单操作")
+	_actions_caption.text = "可选工单" if _desk.current == null else ("接线触点  /  快捷键 1–4" if wiring else "工单操作")
 	_visual_caption.visible = _desk.current != null
-	_visual_caption.text = "接线台  ·  点选线头，再选针位" if wiring else ("显卡纵向净空" if upgrade else "送修机通电状态")
-	_machine.visible = _desk.kind == &"repair" and not wiring
+	_visual_caption.text = "接线台  ·  点选线头，再选针位" if wiring else "送修机通电状态"
+	_machine.visible = _desk.current != null and not wiring
 	if _machine.visible:
 		_machine.set_power(_desk.current.powered)
-	_scale.visible = upgrade
-	if upgrade:
-		_scale.set_sample(_desk.current.clearance(), _desk.current.front_radiator)
 	_wiring_frame.visible = wiring
 	_contacts.visible = wiring
 	_set_station(wiring)

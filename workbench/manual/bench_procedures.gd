@@ -100,9 +100,9 @@ const STATIONS := {
 	53: [
 		[[&"keyboard", [&"uefi_delete"], "MSI 启动画面收到 Delete，已进入 UEFI。"]],
 		[
-			[&"monitor", [&"uefi_overview"], "系统总览显示 Ryzen 7 7700X、A2/B2 共 32 GB，内存保持默认设置。"],
-			[&"monitor", [&"uefi_storage"], "NVMe 信息显示 M.2_1 中的 Samsung 990 PRO 2 TB。"],
-			[&"monitor", [&"uefi_fans"], "硬件监视器显示 CPU_FAN1 有转速，CPU 温度趋稳。模拟采样已记入工单。"],
+			[&"monitor", [&"uefi_overview"], "已核对本机处理器与各内存槽的识别结果。"],
+			[&"monitor", [&"uefi_storage"], "已核对 M.2_1 的设备与温度。"],
+			[&"monitor", [&"uefi_fans"], "已读取当前温度与风扇转速。"],
 		],
 	],
 	54: [
@@ -155,7 +155,7 @@ const POSITIONS := {
 	&"clear_table": "工作灯下的平稳桌面", &"tool_rest": "批头与工具展开位",
 	&"accessory_station": "附件与包装收纳区", &"switch_o": "O 档 · 断开", &"switch_i": "I 档 · 接通",
 	&"unplugged_cord": "桌边挂钩 · 拔下交流线", &"peripheral_rest": "桌边外设线托",
-	&"unplug_power_sw": "从 JFP1 拔开 POWER SW",
+	&"unplug_power_sw": "从 JFP1 拔开 POWER SW", &"unplug_front_fan": "拔下所选风扇接头",
 	&"unplug_gpu_dp": "从显卡 DP 输出拔下显示线", &"unplug_monitor_dp": "断开显示器输入",
 	&"esd_ground": "防静电工位接地点", &"padded_rack": "玻璃专用软垫托架",
 	&"panel_rack": "金属侧板架", &"tray_face_up": "机箱平放位 · 托盘朝上", &"hard_ledge": "裸露硬台沿",
@@ -180,6 +180,14 @@ var _placements: Dictionary = {}
 func _available_rows(step: int, free_assembly: bool) -> Array:
 	if free_assembly and step == 45 and complete(45):
 		return [[FrontIOWiring.POWER_SOURCE, [&"unplug_power_sw"], "已从 JFP1 拔开 POWER SW。"]]
+	if free_assembly and step == 48:
+		var rows: Array = []
+		for lead: Array in STATIONS[48][0]:
+			if placed_target(48, lead[0]) == &"":
+				rows.append(lead)
+			else:
+				rows.append([lead[0], [&"unplug_front_fan"], "前风扇已与主板断开。"])
+		return rows
 	if free_assembly and step == 52:
 		var rows: Array = STATIONS[52][0].duplicate()
 		if has_placement(52, &"video_cable", &"gpu_dp"):
@@ -234,7 +242,7 @@ func perform(step: int, source: StringName, target: StringName, free_assembly :=
 			for used: Array in _placements.get(step, {}).values():
 				if target in used:
 					return "%s 已被另一根线占用。请找同规格的空座。" % _label(target)
-		if free_assembly and step in [45, 52] and target in [&"unplug_power_sw", &"switch_o", &"unplugged_cord", &"unplug_gpu_dp", &"unplug_monitor_dp"]:
+		if free_assembly and target in [&"unplug_power_sw", &"unplug_front_fan", &"switch_o", &"unplugged_cord", &"unplug_gpu_dp", &"unplug_monitor_dp"]:
 			remove_placement(step, source, placed_target(step, source))
 			return row[2]
 		if step == 52 and source == &"monitor":

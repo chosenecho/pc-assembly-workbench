@@ -22,6 +22,7 @@ const REST_BASIS := Basis(Vector3.RIGHT, -PI * 0.5)
 const PARK_LEFT := Transform3D(REST_BASIS, Vector3(-1.35, 1.18, 0.52))
 const PARK_RIGHT := Transform3D(REST_BASIS, Vector3(0.95, 1.18, 0.52))
 const MAX_TARGET_MARKERS := 12
+const MOUNT_RING_RADIUS := 16.0
 const Glove := preload("res://assembly/hands/glove_visual.gd")
 const REACH_TIME := 0.19
 const WITHDRAW_TIME := 0.20
@@ -74,6 +75,32 @@ class DimmSlotGuide extends Node2D:
 			HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 15, accent)
 
 
+## Draw a clear clickable 2D badge over chassis/board part destinations so
+## targets inside the case remain obvious and easy to click from any angle.
+class PartDestGuide extends Node2D:
+	var target: Dictionary = {}
+	var hovered := false
+
+	func _draw() -> void:
+		if target.is_empty() or not target.has("badge") or not target.has("badge_anchor"):
+			return
+		var anchor: Vector2 = target.badge_anchor
+		var badge: Rect2 = target.badge
+		var ink := Color("172027")
+		var accent := Color("5fe7ff") if hovered else Color("f5c767")
+		if target.get("kind") == &"blocked":
+			accent = Color("e88b68")
+		var edge := Vector2(clampf(anchor.x, badge.position.x, badge.end.x), badge.get_center().y)
+		draw_line(anchor, edge, ink, 3.0, true)
+		draw_line(anchor, edge, accent, 1.5, true)
+		draw_circle(anchor, 5.5, ink, true, -1.0, true)
+		draw_circle(anchor, 3.5, accent, true, -1.0, true)
+		draw_rect(badge, ink)
+		draw_rect(badge, accent, false, 1.5)
+		draw_string(ThemeDB.fallback_font, badge.position + Vector2(0, 17), str(target.get("badge_label", "")),
+			HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 14, accent)
+
+
 class Hand:
 	var palm := Transform3D(REST_BASIS, Vector3.ZERO)
 	var pinch := false
@@ -111,6 +138,8 @@ var _hotspots: Array[Dictionary] = []
 # Sequenced multi-frame hand choreography queue
 var _queue: Array[Dictionary] = []
 var _active_step: Dictionary = {}
+var _pickup_id := &""
+var _install_after_pickup := false
 var _step_start_left := Transform3D.IDENTITY
 var _step_start_right := Transform3D.IDENTITY
 var _step_elapsed := 0.0
@@ -136,6 +165,7 @@ var _hover_marker: Node3D
 var _hover_ring_mat: StandardMaterial3D
 var _target_markers: Array[Node3D] = []
 var _dimm_slot_guide: DimmSlotGuide
+var _part_dest_guide: PartDestGuide
 var _pulse_time := 0.0
 
 
@@ -156,9 +186,12 @@ func start(session: Node3D, workbench: Node3D) -> void:
 
 
 func release_pointer_buttons() -> void:
+	_install_after_pickup = false
 	_stop_driving(true)
 	if is_instance_valid(_dimm_slot_guide):
 		_dimm_slot_guide.hide()
+	if is_instance_valid(_part_dest_guide):
+		_part_dest_guide.hide()
 	if is_instance_valid(_session):
 		_session.dimm.interrupt()
 	orbit.release_pointer_buttons()
@@ -223,9 +256,15 @@ func sample(delta: float = 1.0 / 60.0) -> void:
 	if _drive_phase == DrivePhase.RETREAT:
 		_step_driver_retreat(delta)
 	elif is_busy():
-		if _session.dimm.accepts_slot_click():
+		if _pickup_id != &"" or _session.dimm.accepts_slot_click():
 			_refresh_hover()
 		_step_queue(delta)
+		if _pickup_id != &"" and not is_busy():
+			var install: bool = _install_after_pickup and _session.part_id == _pickup_id and WorkOrder.held_part_issue(_workbench, _pickup_id).is_empty()
+			_pickup_id = &""
+			_install_after_pickup = false
+			if install:
+				_queue_install_part()
 	elif not _drive_target.is_empty():
 		_step_driving(delta)
 	else:
@@ -372,6 +411,9 @@ func handle_input(event: InputEvent) -> bool:
 
 
 func readout() -> String:
+	if _workbench.is_assessment_active():
+		var held := _held_summary()
+		return "手持：%s" % held if not held.is_empty() else ""
 	if _session.dimm.phase == DimmOperation.Phase.INSPECTING:
 		return _session.dimm.readout()
 	if _session.dimm.accepts_slot_click() and not _hotspots.is_empty() and _hotspots[0].has("socket"):
@@ -400,7 +442,7 @@ func readout() -> String:
 # =============================================================================
 
 func _handle_left_click(shift_pressed: bool) -> void:
-	if (is_busy() and not _session.dimm.accepts_slot_click()) or not _drive_target.is_empty():
+	if (is_busy() and _pickup_id == &"" and not _session.dimm.accepts_slot_click()) or not _drive_target.is_empty():
 		return
 	_refresh_hover()
 	if _hover.is_empty():
@@ -432,9 +474,9 @@ func _handle_left_click(shift_pressed: bool) -> void:
 		&"am5_latch":
 			_queue_am5_latch()
 		&"dimm_clip":
-			_queue_dimm_clip(_hover.part_id, _hover.clip, float(_hover.side))
+			_queue_dimm_clip(_hover.part_id, _hover.clip, float(_hover.side), bool(_hover.get("closing", false)))
 		&"pcie_clip":
-			_queue_pcie_clip()
+			_queue_pcie_clip(bool(_hover.get("closing", false)))
 		&"m2_lock":
 			_queue_m2_lock()
 		&"peel_m2_film":
@@ -460,7 +502,10 @@ func _handle_left_click(shift_pressed: bool) -> void:
 		&"pick_part":
 			_queue_pick_part(_hover.part_id)
 		&"install_part":
-			_queue_install_part()
+			if _pickup_id != &"":
+				_install_after_pickup = true
+			else:
+				_queue_install_part()
 		&"pick_cable":
 			_queue_pick_cable(_hover.cable_id)
 		&"connect_cable":
@@ -473,9 +518,16 @@ func _handle_left_click(shift_pressed: bool) -> void:
 			_queue_remove_mount(_hover.part_id)
 		&"remove_dimm":
 			_session.dimm.begin_pick(_hover.part_id, true)
+		&"toggle_cooler_fan":
+			_workbench.set_cooler_fan_removed(not _workbench.cooler_fan_removed)
 
 
 func _handle_right_click() -> void:
+	if _pickup_id != &"":
+		_pickup_id = &""
+		_install_after_pickup = false
+		_queue_release_all()
+		return
 	if _session.dimm.desktop_active():
 		_session.dimm.cancel()
 		return
@@ -490,6 +542,8 @@ func _focus_current() -> void:
 	if not _hover.is_empty():
 		var dist: float = _hover.get("focus_dist", 0.36)
 		orbit.focus_point(_hover.pos, dist)
+		return
+	if _workbench.is_assessment_active():
 		return
 	# If holding something with destination hotspots, focus the first destination
 	for h in _hotspots:
@@ -506,12 +560,16 @@ func _clear_actions() -> void:
 		hand.last_contact = {}
 	_queue.clear()
 	_active_step = {}
+	_pickup_id = &""
+	_install_after_pickup = false
 	_drive_target = {}
 	_drive_phase = DrivePhase.IDLE
 	_hover = {}
 	_hotspots.clear()
 	if is_instance_valid(_dimm_slot_guide):
 		_dimm_slot_guide.hide()
+	if is_instance_valid(_part_dest_guide):
+		_part_dest_guide.hide()
 
 
 func _held_summary() -> String:
@@ -560,10 +618,10 @@ func _collect_hotspots() -> Array[Dictionary]:
 	if not is_instance_valid(_session) or not is_instance_valid(_workbench):
 		return list
 
-	# 1) Holding a PC part
-	if _session.part_id != &"":
-		var id: StringName = _session.part_id
-		var mount: Transform3D = _session.mount_pose()
+	# Show the destination as soon as the player selects a part, including the reach.
+	if _session.part_id != &"" or _pickup_id != &"":
+		var id: StringName = _pickup_id if _pickup_id != &"" else _session.part_id
+		var mount: Transform3D = _workbench.slot_nodes[id].model.global_transform
 		var part: Dictionary = _workbench.parts[id]
 		if DimmOperation.supports(id):
 			if _session.dimm.accepts_slot_click():
@@ -571,24 +629,28 @@ func _collect_hotspots() -> Array[Dictionary]:
 			return list
 		var size: Vector3 = part.size
 		var hit_r := clampf(maxf(size.x, maxf(size.y, size.z)) * 0.55, 0.028, 0.16)
-		var hint := "[左键] 安装 %s 到 %s · [右键] 放回" % [part.label, part.socket]
+		var hint := "[左键] 放入 %s（%s） · [F] 聚焦目标 · [右键] 放回" % [part.label, part.socket]
 		var issue := WorkOrder.held_part_issue(_workbench, id)
 		if not issue.is_empty():
-			hint = "手持%s · %s · [右键] 放回" % [part.label, issue]
-		list.append({
+			hint = "%s · %s · [F] 聚焦目标 · [右键] 放回" % [part.label, issue]
+		var entry := {
 			"kind": &"install_part" if issue.is_empty() else &"blocked",
 			"message": issue,
 			"part_id": id,
+			"model": _workbench.slot_nodes[id].model,
+			"box_size": size,
 			"pos": mount.origin,
-			"normal": (mount.basis * (_session.profile.axis as Vector3)).normalized(),
+			"normal": (mount.basis * (Profiles.part(id, size).axis as Vector3)).normalized(),
 			"hit_radius": hit_r,
-			"min_px": 48.0,
-			"max_px": 140.0,
+			"min_px": 56.0,
+			"max_px": 160.0,
 			"priority": 3,
-			"is_destination": issue.is_empty(),
+			"is_destination": true,
 			"focus_dist": clampf(hit_r * 4.5, 0.30, 0.72),
 			"prompt": hint,
-		})
+		}
+		_attach_dest_badge(entry, str(part.socket))
+		list.append(entry)
 		return list
 
 	# 2) Holding a cable
@@ -874,18 +936,20 @@ func _collect_hotspots() -> Array[Dictionary]:
 	# Board controls (AM5 latch, dual DIMM clips, PCIe clip, M.2 lock, M.2 cover & liner)
 	var board_ready: bool = _workbench.board_accepts_components()
 	var board_idx := 1 if _workbench.installed.has(&"board") else 0
-	if _workbench.installed.has(&"board") and not _workbench.installed.has(&"gpu") and not _session.pcie_clip_open:
+	if _workbench.installed.has(&"board") and not _workbench.installed.has(&"gpu"):
+		var closing_pcie: bool = _session.pcie_clip_open
 		list.append({
 			"kind": &"pcie_clip",
+			"closing": closing_pcie,
 			"pos": _session.controls.gpu_latch_position(),
 			"normal": Vector3.UP,
 			"hit_radius": 0.018,
 			"min_px": 32.0,
 			"max_px": 68.0,
-			"priority": 4,
-			"is_destination": true,
+			"priority": 3 if closing_pcie else 4,
+			"is_destination": not closing_pcie,
 			"focus_dist": 0.28,
-			"prompt": "[左键] 按下打开 PCI_E1 显卡插槽卡扣",
+			"prompt": "[左键] 扣回 PCI_E1 显卡插槽卡扣" if closing_pcie else "[左键] 按下打开 PCI_E1 显卡插槽卡扣",
 		})
 	if board_ready:
 		if not _workbench.installed.has(&"cooler"):
@@ -918,8 +982,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 				continue
 			var pair: Array = _session.controls.clips[id][board_idx]
 			for end_index in pair.size():
-				if _session.ram_clip_open(id, end_index):
-					continue
+				var is_open: bool = _session.ram_clip_open(id, end_index)
 				var clip: Node3D = pair[end_index]
 				var side: float = float(clip.get_meta(&"side"))
 				var tip_pos: Vector3 = _session.controls.clip_tip_position(id, board_idx, end_index)
@@ -930,14 +993,15 @@ func _collect_hotspots() -> Array[Dictionary]:
 					"clip": clip,
 					"end_index": end_index,
 					"side": side,
+					"closing": is_open,
 					"pos": tip_pos,
 					"normal": Vector3.UP,
 					"hit_radius": 0.015,
-					"min_px": 28.0,
-					"max_px": 60.0,
-					"priority": 4,
+					"min_px": 24.0 if is_open else 28.0,
+					"max_px": 50.0 if is_open else 60.0,
+					"priority": 3 if is_open else 4,
 					"focus_dist": 0.26,
-					"prompt": "[左键] 掰开 %s %s卡扣" % [_workbench.parts[id].socket, end_name],
+					"prompt": "[左键] 扣回 %s %s卡扣" % [_workbench.parts[id].socket, end_name] if is_open else "[左键] 掰开 %s %s卡扣" % [_workbench.parts[id].socket, end_name],
 				})
 		if _workbench.installed.has(&"ssd") and not _workbench.ssd_fastened:
 			list.append({
@@ -1141,6 +1205,28 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"prompt": "[左键] 拔出 %s" % wire_name if attached else "[左键] 拿起 %s 线头" % wire_name,
 		})
 
+	if _workbench.installed.has(&"cooler") and is_instance_valid(_workbench.cooler_center_fan):
+		var fan_node: Node3D = _workbench.cooler_center_fan
+		var fan_removed: bool = _workbench.cooler_fan_removed
+		var fan_issue: String = _workbench.cooler_fan_change_issue(not fan_removed)
+		var fan_blocked := not fan_issue.is_empty()
+		var fan_prompt := "[左键] 将散热器中间风扇扣回双塔中央" if fan_removed else "[左键] 取下散热器中间风扇（露出双塔中央压条螺丝）"
+		list.append({
+			"kind": &"blocked" if fan_blocked else &"toggle_cooler_fan",
+			"model": fan_node,
+			"box_size": Vector3(0.145, 0.145, 0.028),
+			"pos": fan_node.global_position,
+			"normal": Vector3.UP,
+			"hit_radius": 0.036,
+			"min_px": 34.0,
+			"max_px": 92.0,
+			"priority": 4 if (fan_removed or not _session.tools.secured(&"cooler")) else 3,
+			"is_destination": (not fan_removed and not _session.tools.secured(&"cooler")) or (fan_removed and _session.tools.secured(&"cooler")),
+			"focus_dist": 0.36,
+			"message": fan_issue,
+			"prompt": fan_issue if fan_blocked else fan_prompt,
+		})
+
 	for id: StringName in [&"fan", &"cooler"]:
 		if not _workbench.installed.has(id):
 			continue
@@ -1150,7 +1236,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"kind": &"remove_mount" if issue.is_empty() else &"blocked", "part_id": id,
 			"box_size": _workbench.parts[id].size, "model": model, "pos": model.global_position,
 			"normal": Vector3.UP, "hit_radius": 0.035, "min_px": 22.0, "max_px": 86.0,
-			"priority": 2, "focus_dist": 0.35, "message": issue,
+			"priority": 3 if issue.is_empty() else 2, "focus_dist": 0.35, "message": issue,
 			"prompt": "[左键] 取下%s" % _workbench.parts[id].label if issue.is_empty() else issue,
 		})
 
@@ -1304,6 +1390,7 @@ func _collect_screw_hotspots(list: Array[Dictionary], with_driver: bool) -> void
 			var done := entry.complete()
 			var gpu_can_loosen: bool = (id == &"gpu" and done and not _workbench.connected.has(&"gpu"))
 			var name := "%s螺丝 %d" % [label, entry.index + 1]
+			var cooler_covered: bool = id == &"cooler" and not _workbench.cooler_fan_removed
 			if with_driver:
 				list.append({
 					"kind": &"drive_screw",
@@ -1318,11 +1405,11 @@ func _collect_screw_hotspots(list: Array[Dictionary], with_driver: bool) -> void
 					"min_px": 28.0,
 					"max_px": 58.0,
 					"priority": 4 if (not done or gpu_can_loosen) else 2,
-					"is_destination": not done,
+					"is_destination": not done and not cooler_covered,
 					"focus_dist": 0.28,
-					"prompt": _screw_prompt(name, entry.depth / maxf(0.0001, entry.travel), done),
+					"prompt": "%s（被中间风扇挡住 · 右键放回螺丝刀，先取下中间风扇）" % name if cooler_covered else _screw_prompt(name, entry.depth / maxf(0.0001, entry.travel), done),
 				})
-			elif not done:
+			elif not done and not cooler_covered:
 				list.append({
 					"kind": &"blocked",
 					"pos": entry.contact_point(),
@@ -1409,6 +1496,8 @@ func _dimm_slot_hotspot(id: StringName) -> Dictionary:
 	target.slot_radius = maxf(2.0, middle.distance_to(neighbor) * 0.32)
 	target.slot_start = a
 	target.slot_end = b
+	if _workbench.is_assessment_active():
+		return target
 	var size := DimmSlotGuide.BADGE_SIZE
 	var badge_x := maxf(a.x, b.x) + 12.0 if middle.x >= neighbor.x else minf(a.x, b.x) - 12.0 - size.x
 	target.badge = Rect2(Vector2(badge_x, middle.y - size.y * 0.5), size)
@@ -1434,7 +1523,7 @@ func _pick_hotspot(list: Array[Dictionary]) -> Dictionary:
 		if h.has("socket"):
 			if h.has("slot_start"):
 				var closest := Geometry2D.get_closest_point_to_segment(_pointer, h.slot_start, h.slot_end)
-				if _pointer.distance_to(closest) <= float(h.slot_radius) or (h.badge as Rect2).has_point(_pointer):
+				if _pointer.distance_to(closest) <= float(h.slot_radius) or (h.has("badge") and (h.badge as Rect2).has_point(_pointer)):
 					return h
 			continue
 		var pos: Vector3 = h.pos
@@ -1449,15 +1538,16 @@ func _pick_hotspot(list: Array[Dictionary]) -> Dictionary:
 		var box_hit := false
 		if h.has("model") and h.has("box_size"):
 			box_hit = _ray_hits_node_box(ray_o, ray_d, h.model as Node3D, h.box_size as Vector3)
+		var badge_hit: bool = h.has("badge") and (h.badge as Rect2).has_point(_pointer)
 
-		if not box_hit and screen_dist > radius_px:
+		if not box_hit and not badge_hit and screen_dist > radius_px:
 			continue
 
 		var prio: int = int(h.get("priority", 1))
 		# The visible module under the pointer wins over a nearby clip's pick halo.
 		if box_hit and h.kind == &"pick_part" and DimmOperation.supports(h.part_id):
 			prio = 4
-		var score := screen_dist * 0.65 if box_hit else screen_dist
+		var score := 0.0 if badge_hit else (screen_dist * 0.65 if box_hit else screen_dist)
 		if prio > best_prio or (prio == best_prio and score < best_score):
 			best_prio = prio
 			best_score = score
@@ -1494,9 +1584,18 @@ func _update_idle_or_carry(delta: float) -> void:
 	# Carrying a PC part (single or dual hand)
 	if _session.part_id != &"" and is_instance_valid(_session.item):
 		if _session.dimm.desktop_active():
-			# Keep both hands and the DIMM at the pickup until the player chooses a socket.
 			for hand in _hands:
 				hand.set_buttons(Btn.NONE)
+			if not _session.dimm.busy() and _session.dimm.phase == DimmOperation.Phase.CARRYING:
+				var half_y: float = (_workbench.parts[_session.part_id].size as Vector3).y * 0.5
+				var carry_y := maxf(0.96 + half_y, _session.pickup_pose.origin.y + DimmOperation.LIFT)
+				var pos := _project_cursor(cam, carry_y)
+				var lifted_y := _chassis_clear_height(_session.part_id, pos, carry_y)
+				if lifted_y > carry_y + 0.001:
+					pos = _project_cursor(cam, lifted_y)
+					pos.y = lifted_y
+				var goal := Transform3D(_session.item.global_basis, pos)
+				_session.dimm.move(_session.item.global_transform.interpolate_with(goal, alpha))
 		else:
 			_set_part_hand_poses(_desired_carry_part_pose(cam), alpha)
 		return
@@ -1581,16 +1680,54 @@ func _update_idle_or_carry(delta: float) -> void:
 		_hands[1].palm = _hands[1].palm.interpolate_with(Transform3D(REST_BASIS, idle_pos), alpha)
 
 
+func _attach_dest_badge(entry: Dictionary, label: String) -> void:
+	if _workbench.is_assessment_active():
+		return
+	var cam := _viewport.get_camera_3d()
+	if cam == null or cam.is_position_behind(entry.pos as Vector3):
+		return
+	var anchor := cam.unproject_position(entry.pos as Vector3)
+	var vp := _viewport.get_visible_rect().size
+	var text := label if not label.is_empty() else "安装位"
+	var width := clampf(ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22.0, 82.0, 190.0)
+	var badge_size := Vector2(width, 24.0)
+	var bx := clampf(anchor.x - badge_size.x * 0.5, 16.0, maxf(16.0, vp.x - badge_size.x - 16.0))
+	var by := clampf(anchor.y - 38.0, 16.0, maxf(16.0, vp.y - badge_size.y - 16.0))
+	entry.badge_anchor = anchor
+	entry.badge_label = text
+	entry.badge = Rect2(Vector2(bx, by), badge_size)
+
+
+func _chassis_clear_height(id: StringName, pos: Vector3, default_y: float) -> float:
+	if not (id in [&"board", &"psu", &"gpu", &"cooler", &"fan", &"standoff"]) and not _workbench.installed.has(&"board"):
+		return default_y
+	var chassis := _workbench.get_node_or_null(^"FractalNorthChassis/Geometry") as MeshInstance3D
+	if chassis == null:
+		return default_y
+	var bounds: AABB = chassis.global_transform * chassis.get_aabb()
+	var part_size: Vector3 = _workbench.parts[id].size
+	var margin := maxf(part_size.x, part_size.z) * 0.5 + 0.03
+	if pos.x >= bounds.position.x - margin and pos.x <= bounds.end.x + margin \
+			and pos.z >= bounds.position.z - margin and pos.z <= bounds.end.z + margin:
+		return maxf(default_y, maxf(bounds.end.y + part_size.y * 0.5 + 0.02, 1.26))
+	return default_y
+
+
 func _desired_carry_part_pose(cam: Camera3D) -> Transform3D:
 	var mount: Transform3D = _session.mount_pose()
 	if not _hover.is_empty() and _hover.get("kind") == &"install_part":
-		# Large parts need the lift and turn in the install sequence before approaching the case.
-		if _session.part_id in [&"psu", &"gpu"]:
+		# Keep chassis-scale parts clear of the case wall until the click starts their entry route.
+		if _session.part_id in [&"board", &"psu", &"gpu", &"cooler", &"fan"]:
 			return _session.item.global_transform
 		var axis: Vector3 = (mount.basis * (_session.profile.axis as Vector3)).normalized()
 		return Transform3D(_session.item.global_basis, mount.origin + axis * (float(_session.profile.travel) + 0.065))
 	var half_y: float = (_workbench.parts[_session.part_id].size as Vector3).y * 0.5
-	var pos := _project_cursor(cam, 0.96 + half_y)
+	var base_y := 0.96 + half_y
+	var pos := _project_cursor(cam, base_y)
+	var lifted_y := _chassis_clear_height(_session.part_id, pos, base_y)
+	if lifted_y > base_y + 0.001:
+		pos = _project_cursor(cam, lifted_y)
+		pos.y = lifted_y
 	return Transform3D(_session.item.global_basis, pos)
 
 
@@ -2058,34 +2195,38 @@ func _queue_am5_latch() -> void:
 	_mark_bench_pinch(first_step)
 
 
-func _queue_dimm_clip(_id: StringName, clip: Node3D, side: float = 1.0) -> void:
+func _queue_dimm_clip(_id: StringName, clip: Node3D, side: float = 1.0, closing := false) -> void:
 	if not is_instance_valid(clip):
 		return
 	var first_step := _queue.size()
 	var tip_pos := clip.to_global(Vector3(0.0, 0.0055, 0.0))
 	var start := Transform3D(REST_BASIS, tip_pos)
-	var pushed := Transform3D(REST_BASIS, tip_pos + clip.global_basis * Vector3(0.0, 0.0, side * 0.009))
-	_push_step(PARK_LEFT, Btn.NONE, start.translated(Vector3.UP * 0.02), Btn.NONE, 0.05, 1, "掰开 DIMM 卡扣...")
-	_push_step(PARK_LEFT, Btn.NONE, start, Btn.NONE, 0.03, 1, "掰开 DIMM 卡扣...")
-	_push_step(PARK_LEFT, Btn.NONE, start, Btn.PINCH, 0.0, 1, "掰开 DIMM 卡扣...")
-	_push_step(PARK_LEFT, Btn.NONE, pushed, Btn.PINCH, 0.06, 2, "掰开 DIMM 卡扣...")
+	var dir := -side if closing else side
+	var pushed := Transform3D(REST_BASIS, tip_pos + clip.global_basis * Vector3(0.0, 0.0, dir * 0.009))
+	var action_label := "扣回 DIMM 卡扣..." if closing else "掰开 DIMM 卡扣..."
+	_push_step(PARK_LEFT, Btn.NONE, start.translated(Vector3.UP * 0.02), Btn.NONE, 0.05, 1, action_label)
+	_push_step(PARK_LEFT, Btn.NONE, start, Btn.NONE, 0.03, 1, action_label)
+	_push_step(PARK_LEFT, Btn.NONE, start, Btn.PINCH, 0.0, 1, action_label)
+	_push_step(PARK_LEFT, Btn.NONE, pushed, Btn.PINCH, 0.06, 2, action_label)
 	_push_step(PARK_LEFT, Btn.NONE, pushed.translated(Vector3.UP * 0.02), Btn.NONE, 0.08, 1)
 	_mark_bench_pinch(first_step)
 	# Approach diagonally from the open end of the slot.
-	var outward := (pushed.origin - start.origin).normalized()
+	var outward := (pushed.origin - start.origin).normalized() * (-1.0 if closing else 1.0)
 	var yaw := atan2(outward.x - 0.65, outward.z)
 	for i in range(first_step, _queue.size()):
 		_queue[i].bench_yaw = yaw
 
 
-func _queue_pcie_clip() -> void:
+func _queue_pcie_clip(closing := false) -> void:
 	var latch: Vector3 = _session.controls.gpu_latch_position()
 	var start := Transform3D(REST_BASIS, latch)
-	var pressed := Transform3D(REST_BASIS, latch + Vector3(0.003, -0.006, 0.0))
-	_push_step(PARK_LEFT, Btn.NONE, start.translated(Vector3.UP * 0.02), Btn.NONE, 0.05, 1, "打开 PCI_E1 卡扣...")
-	_push_step(PARK_LEFT, Btn.NONE, start, Btn.NONE, 0.03, 1, "打开 PCI_E1 卡扣...")
-	_push_step(PARK_LEFT, Btn.NONE, start, Btn.PRESS, 0.0, 1, "打开 PCI_E1 卡扣...")
-	_push_step(PARK_LEFT, Btn.NONE, pressed, Btn.PRESS, 0.06, 2, "打开 PCI_E1 卡扣...")
+	var delta := Vector3(-0.003, 0.006, 0.0) if closing else Vector3(0.003, -0.006, 0.0)
+	var pushed := Transform3D(REST_BASIS, latch + delta)
+	var action_label := "扣回 PCI_E1 卡扣..." if closing else "打开 PCI_E1 卡扣..."
+	_push_step(PARK_LEFT, Btn.NONE, start.translated(Vector3.UP * 0.02), Btn.NONE, 0.05, 1, action_label)
+	_push_step(PARK_LEFT, Btn.NONE, start, Btn.NONE, 0.03, 1, action_label)
+	_push_step(PARK_LEFT, Btn.NONE, start, Btn.PRESS, 0.0, 1, action_label)
+	_push_step(PARK_LEFT, Btn.NONE, pushed, Btn.PRESS, 0.06, 2, action_label)
 	_push_step(PARK_LEFT, Btn.NONE, start.translated(Vector3.UP * 0.025), Btn.NONE, 0.05, 1)
 
 
@@ -2475,6 +2616,8 @@ func _queue_pick_part(id: StringName) -> void:
 	if DimmOperation.supports(id):
 		_session.dimm.begin_pick(id)
 		return
+	_pickup_id = id
+	_install_after_pickup = false
 	var visual: Node3D = _workbench.source_nodes[id].model
 	var pose: Transform3D = visual.global_transform
 	var part: Dictionary = _workbench.parts[id]
@@ -2814,6 +2957,10 @@ func _ensure_markers() -> void:
 	_dimm_slot_guide.name = "DimmSlotGuide"
 	add_child(_dimm_slot_guide)
 	_dimm_slot_guide.hide()
+	_part_dest_guide = PartDestGuide.new()
+	_part_dest_guide.name = "PartDestGuide"
+	add_child(_part_dest_guide)
+	_part_dest_guide.hide()
 
 	_hover_ring_mat = StandardMaterial3D.new()
 	_hover_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -2865,15 +3012,28 @@ func _update_markers() -> void:
 	for m in _target_markers:
 		m.hide()
 	_hover_marker.hide()
+	if _workbench.is_assessment_active():
+		_dimm_slot_guide.hide()
+		_part_dest_guide.hide()
+		return
 	if _session.dimm.accepts_slot_click() and not _hotspots.is_empty() and _hotspots[0].has("slot_start"):
 		_dimm_slot_guide.target = _hotspots[0]
 		_dimm_slot_guide.hovered = not _hover.is_empty()
 		_dimm_slot_guide.show()
 		_dimm_slot_guide.queue_redraw()
+		if is_instance_valid(_part_dest_guide):
+			_part_dest_guide.hide()
 		return
 	_dimm_slot_guide.hide()
-	if _session.dimm.desktop_active() or is_busy() or not _drive_target.is_empty():
+	if is_instance_valid(_part_dest_guide):
+		_part_dest_guide.hide()
+	if _session.dimm.desktop_active() or (is_busy() and _pickup_id == &"") or not _drive_target.is_empty():
 		return
+	if (_session.part_id != &"" or _pickup_id != &"") and not _hotspots.is_empty() and _hotspots[0].has("badge") and is_instance_valid(_part_dest_guide):
+		_part_dest_guide.target = _hotspots[0]
+		_part_dest_guide.hovered = not _hover.is_empty() and _hover.get("kind") == _hotspots[0].get("kind")
+		_part_dest_guide.show()
+		_part_dest_guide.queue_redraw()
 
 	var pulse := 1.0 + 0.14 * sin(_pulse_time * 5.2)
 	var dest_idx := 0

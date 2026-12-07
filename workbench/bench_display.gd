@@ -59,6 +59,7 @@ var _vr_help: Label3D
 var _screen_heading: Label3D
 var _screen_readout: Label3D
 var _vr := false
+var _assessment := false
 
 static func box(fill: Color, edge := Color.TRANSPARENT, radius := 0, inset := Vector2.ZERO) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -230,8 +231,20 @@ func _divider(parent: Control, anchor: float, x: float) -> void:
 	line.offset_top = 16
 	line.offset_bottom = 104
 
-func update_order(order: Dictionary, message: String) -> void:
+func update_order(order: Dictionary, message: String, assessment := false) -> void:
+	_assessment = assessment
+	locate.visible = not assessment
+	_strips.visible = not assessment
+	count.visible = not assessment
+	status.visible = not assessment
 	_order = order
+	if assessment:
+		_step.text = "独立考核"
+		_title.text = "平台 1 · 整机交付"
+		_detail.text = "F7 接线、操作外设或提交整机。"
+		_reticle.hide()
+		_vr_marker.hide()
+		return
 	if order.is_empty():
 		return
 	var stages: Array = order.steps
@@ -267,7 +280,7 @@ func update_order(order: Dictionary, message: String) -> void:
 		_vr_marker.global_position = order.target
 
 func project_target(camera: Camera3D) -> void:
-	if _vr or _order.is_empty() or _order.get("training_complete", _order.powered and _order.ready) or _order.get("panel_action", false) or not is_instance_valid(camera):
+	if _assessment or _vr or _order.is_empty() or _order.get("training_complete", _order.powered and _order.ready) or _order.get("panel_action", false) or not is_instance_valid(camera):
 		_reticle.hide()
 		return
 	var point: Vector3 = _order.target
@@ -283,7 +296,7 @@ func set_headset(enabled: bool) -> void:
 	_vr = enabled
 	if not _vr_board:
 		_build_vr_display()
-	_vr_marker.visible = enabled and not _order.get("training_complete", _order.get("powered", false) and _order.get("ready", false)) and not _order.get("panel_action", false)
+	_vr_marker.visible = enabled and not _assessment and not _order.get("training_complete", _order.get("powered", false) and _order.get("ready", false)) and not _order.get("panel_action", false)
 	update_monitor("无信号")
 	if enabled:
 		_reticle.hide()
@@ -295,12 +308,12 @@ func update_monitor(readout: String) -> void:
 	if _screen_readout == null:
 		return
 	# The headset uses the same screen for guidance until it has a video signal.
-	var show_firmware := not _vr or readout != "无信号"
+	var show_firmware := _assessment or not _vr or readout != "无信号"
 	for guidance in [_vr_step, _vr_title, _vr_detail, _vr_feedback, _vr_help]:
 		guidance.visible = not show_firmware
 	_screen_heading.visible = show_firmware
 	_screen_readout.visible = show_firmware
-	_screen_heading.text = "DisplayPort" if readout == "无信号" else "UEFI  /  硬件识别"
+	_screen_heading.text = "DisplayPort" if readout == "无信号" else "UEFI  /  硬件监测"
 	_screen_readout.text = readout
 
 func _build_vr_display() -> void:
@@ -330,7 +343,7 @@ func _build_vr_display() -> void:
 	_vr_help = _world_text(-0.096, 32, MINT)
 	_vr_help.text = "侧握键抓握　·　扳机捏取 / 压入\n长按 X / A 或 Menu 打开装机手册"
 	_screen_heading = _world_text(0.137, 44, MINT)
-	_screen_readout = _world_text(0.085, 39, PAPER)
+	_screen_readout = _world_text(0.095, 37, PAPER)
 	_vr_marker = Node3D.new()
 	_vr_marker.name = "AssemblyTarget"
 	add_child(_vr_marker)

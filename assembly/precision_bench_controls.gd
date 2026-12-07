@@ -4,6 +4,8 @@ extends Node3D
 ## Offsets on the simulated 7700X lid are training targets, in metres.
 const PASTE_SITES: Array[Vector3] = [Vector3.ZERO, Vector3(-0.010, 0, -0.010), Vector3(-0.010, 0, 0.010), Vector3(0.010, 0, -0.010), Vector3(0.010, 0, 0.010)]
 const PASTE_HOME := Vector3(-0.66, 0.892, -0.262)
+# Reach the exposed top of the NF-A15 frame between the fin towers.
+const FAN_GRIP := Vector3(0.0, 0.073, 0.0)
 const M2Cover := preload("res://assembly/mounts/precision_m2_cover.gd")
 const CoolerMount := preload("res://assembly/mounts/precision_cooler_mount.gd")
 
@@ -113,6 +115,14 @@ func gpu_latch_position() -> Vector3:
 	return gpu_clip.to_global(Vector3(0.003, 0.0007, 0))
 
 
+func _set_gpu_clip(opened: bool) -> void:
+	var angle := -0.62 if opened else 0.0
+	if is_equal_approx(gpu_clip.rotation.z, angle):
+		return
+	gpu_clip.rotation.z = angle
+	game.feedback.click_clip(gpu_latch_position(), opened, true)
+
+
 func ssd_lock_grip() -> Vector3:
 	return game.ssd_lock_model.to_global(Vector3(0.0014, 0.0051, 0))
 
@@ -135,7 +145,7 @@ func part_installed(id: StringName) -> void:
 	if id in [&"ram_a", &"ram_b"]:
 		_sync_dimm_clips()
 	elif id == &"gpu":
-		gpu_clip.rotation.z = 0.0
+		_set_gpu_clip(false)
 	if id == &"cooler":
 		for dot in paste_dots:
 			dot.hide()
@@ -167,7 +177,7 @@ func tick() -> void:
 			update_contact(index, hand)
 		elif not session.hand_busy(index) and not session.tools.occupied(index):
 			begin_contact(index, hand, board_ready, physical_index)
-	gpu_clip.rotation.z = -0.62 if (session.pcie_clip_open or gpu_release_held) else 0.0
+	_set_gpu_clip(session.pcie_clip_open or gpu_release_held)
 
 
 func begin_contact(index: int, hand: Dictionary, board_ready: bool, board_index: int) -> void:
@@ -178,14 +188,24 @@ func begin_contact(index: int, hand: Dictionary, board_ready: bool, board_index:
 		return
 	if game.powered:
 		return
+	if hand.just_grip and game.installed.has(&"cooler") and not cooler_fan_held() and session.part_id != &"cooler" and at.distance_to(cooler_fan_grip_position(game.cooler_fan_removed)) <= 0.021:
+		var issue: String = game.cooler_fan_change_issue(not game.cooler_fan_removed)
+		if issue.is_empty():
+			var offset: Transform3D = hand.pose.affine_inverse() * game.cooler_center_fan.global_transform
+			begin(index, &"cooler_fan", at, {"offset": offset})
+			session.feedback.emit(index, 0.15)
+			session.say("翻正风扇，对准双塔中央竖直放回。" if game.cooler_fan_removed else "握住风扇向上提离双塔，再平放到暂存位。")
+		else:
+			session.say(issue)
+		return
 	if hand.just_grip and at.distance_to(paste_tool.global_position) < 0.020 and not paste_in_hand():
 		begin(index, &"paste", at)
 		return
 	if game.installed.has(&"gpu") and hand.just_press and at.distance_to(gpu_latch_position()) <= 0.015 and session.tools.mount_clear(&"gpu"):
 		begin(index, &"gpu_clip", at)
 		return
-	if game.installed.has(&"board") and not game.installed.has(&"gpu") and not session.pcie_clip_open and (hand.just_press or hand.just_pinch) and at.distance_to(gpu_latch_position()) <= 0.015:
-		begin(index, &"pcie_open", at)
+	if game.installed.has(&"board") and not game.installed.has(&"gpu") and (hand.just_press or hand.just_pinch) and at.distance_to(gpu_latch_position()) <= 0.015:
+		begin(index, &"pcie_close" if session.pcie_clip_open else &"pcie_open", at)
 		return
 	if not board_ready:
 		return
@@ -200,11 +220,55 @@ func begin_contact(index: int, hand: Dictionary, board_ready: bool, board_index:
 			for end_index in pair.size():
 				var clip: Node3D = pair[end_index]
 				var tip_pos := clip.to_global(Vector3(0.0, 0.0055, 0.0))
-				if not session.ram_clip_open(id, end_index) and at.distance_to(tip_pos) < 0.012:
-					begin(index, &"dimm", at, {"id": id, "clip": clip, "end_index": end_index, "side": float(clip.get_meta(&"side"))})
+				if at.distance_to(tip_pos) < 0.012:
+					begin(index, &"dimm", at, {"id": id, "clip": clip, "end_index": end_index, "side": float(clip.get_meta(&"side")), "closing": session.ram_clip_open(id, end_index)})
 					return
 	if game.installed.has(&"ssd") and not game.ssd_fastened and hand.just_pinch and at.distance_to(ssd_lock_grip()) < 0.013:
 		begin(index, &"m2_lock", at, {"radial": at - game.ssd_lock.global_position})
+
+
+func cooler_fan_held() -> bool:
+	return hand_contact[0].get("kind") == &"cooler_fan" or hand_contact[1].get("kind") == &"cooler_fan"
+
+
+func cooler_fan_pose(removed: bool) -> Transform3D:
+	return game.cooler_fan_park_pose() if removed else game.slot_nodes[&"cooler"].model.global_transform
+
+
+func cooler_fan_grip_position(removed: bool) -> Vector3:
+	return cooler_fan_pose(removed) * FAN_GRIP
+
+
+func _move_cooler_fan(index: int, hand: Dictionary, state: Dictionary) -> void:
+	var target_removed := not bool(game.cooler_fan_removed)
+	var issue: String = game.cooler_fan_change_issue(target_removed)
+	if not issue.is_empty():
+		finish(index)
+		session.say(issue)
+		return
+	var fan: Node3D = game.cooler_center_fan
+	var seat := cooler_fan_pose(false)
+	var wanted: Transform3D = hand.pose * state.offset
+	# The narrow gap guides the frame vertically until it clears both towers.
+	var local := seat.affine_inverse() * wanted
+	var current := seat.affine_inverse() * fan.global_transform
+	var aligned_to_channel := Vector2(current.origin.x, current.origin.z).length() <= 0.004 and current.basis.get_rotation_quaternion().get_angle() < deg_to_rad(6.0)
+	var receivers: Array[Node3D] = []
+	if aligned_to_channel and current.origin.y <= 0.15:
+		wanted = seat.translated_local(Vector3.UP * maxf(local.origin.y, 0.0))
+		# The convex frame envelope includes the clip ears that straddle the fins.
+		# Only the seated cooler receives them on this axial, rotation-locked path.
+		receivers.append(game.slot_nodes[&"cooler"].model)
+	fan.global_transform = session.collision.move_mesh(fan, wanted, receivers)
+	if hand.grip:
+		return
+	var target := cooler_fan_pose(target_removed)
+	var aligned := fan.global_position.distance_to(target.origin) <= 0.012 and fan.global_basis.get_rotation_quaternion().angle_to(target.basis.get_rotation_quaternion()) < deg_to_rad(12.0)
+	finish(index)
+	if aligned and game.set_cooler_fan_removed(target_removed):
+		session.feedback.emit(index, 0.3)
+	else:
+		session.say("把风扇平放到暂存位再松手。" if target_removed else "把边框对准双塔中央，竖直放到底再松手。")
 
 
 func board_ready_for_paste() -> bool:
@@ -226,9 +290,12 @@ func update_contact(index: int, hand: Dictionary) -> void:
 	var origin: Vector3 = state.start
 	var motion := at - origin
 	match state.kind:
+		&"cooler_fan":
+			_move_cooler_fan(index, hand, state)
 		&"power":
 			if hand.press and motion.x <= -0.0018 and Vector2(motion.y, motion.z).length() < 0.006 and not state.get("fired", false):
 				state.fired = true
+				game.feedback.press_power(game.power_light)
 				game.power_on()
 				session.feedback.emit(index, 0.22)
 			elif not hand.press:
@@ -241,22 +308,36 @@ func update_contact(index: int, hand: Dictionary) -> void:
 				return
 			motion = (state.clip as Node3D).global_basis.inverse() * motion
 			var side: float = float(state.side)
+			var closing: bool = bool(state.get("closing", false))
 			if not hand.press and not hand.pinch:
 				finish(index)
-			elif motion.z * side > 0.005 and absf(motion.x) < 0.009:
+			elif not closing and motion.z * side > 0.005 and absf(motion.x) < 0.009:
 				session.set_ram_clip_open(state.id, int(state.end_index), true)
 				_sync_dimm_clips()
 				var socket_name: String = game.parts[state.id].socket
 				var action := "可沿插槽轴拔出内存。" if game.installed.has(state.id) else "可以插入内存。"
 				var msg := "%s 两侧卡扣均已打开，%s" % [socket_name, action] if session.ram_both_clips_open(state.id) else "%s 一侧卡扣已打开，请再掰开另一侧卡扣。" % socket_name
 				complete(index, msg, 0.24)
+			elif closing and motion.z * side < -0.005 and absf(motion.x) < 0.009:
+				session.set_ram_clip_open(state.id, int(state.end_index), false)
+				_sync_dimm_clips()
+				var socket_name: String = game.parts[state.id].socket
+				var end_name := "上端" if int(state.end_index) == 0 else "下端"
+				complete(index, "%s %s卡扣已扣回。" % [socket_name, end_name], 0.24)
 		&"pcie_open":
 			if not hand.press and not hand.pinch:
 				finish(index)
 			elif motion.y <= -0.003 or motion.x >= 0.004:
 				session.pcie_clip_open = true
-				gpu_clip.rotation.z = -0.62
+				_set_gpu_clip(true)
 				complete(index, "PCI_E1 显卡插槽卡扣已按下打开，可以插入显卡。", 0.24)
+		&"pcie_close":
+			if not hand.press and not hand.pinch:
+				finish(index)
+			elif motion.y >= 0.003 or motion.x <= -0.004:
+				session.pcie_clip_open = false
+				_set_gpu_clip(false)
+				complete(index, "PCI_E1 显卡插槽卡扣已扣回。", 0.24)
 		&"am5":
 			motion = (game.latch_target as Node3D).global_basis.inverse() * motion
 			if not hand.pinch:
@@ -266,12 +347,14 @@ func update_contact(index: int, hand: Dictionary) -> void:
 					state.unhooked = true
 				if state.get("unhooked", false) and motion.y >= 0.014 and absf(motion.z) < 0.022:
 					game.set_precision_latch(true)
+					game.feedback.click_clip(lever_tip(), true, true)
 					complete(index, "AM5 压杆已脱钩并抬起。捏住处理器两侧，按三角标放入。", 0.24)
 				else:
 					session.say("捏住压杆末端，先向插座外侧拨出挂钩，再抬起。")
 			elif motion.y <= -0.013 and motion.x <= 0.002 and absf(motion.z) < 0.022:
 				if game.installed.has(&"cpu"):
 					game.set_precision_latch(false)
+					game.feedback.click_clip(lever_tip(), false, true)
 					complete(index, "压杆已压下并扣回挂钩。", 0.43)
 				else:
 					finish(index)
@@ -296,7 +379,7 @@ func update_contact(index: int, hand: Dictionary) -> void:
 				finish(index)
 			elif motion.y < -0.003:
 				gpu_release_held = true
-				gpu_clip.rotation.z = -0.62
+				_set_gpu_clip(true)
 		&"m2_lock":
 			if not hand.pinch:
 				finish(index)
@@ -314,6 +397,7 @@ func update_contact(index: int, hand: Dictionary) -> void:
 				game.ssd_lock_model.rotation.y = maxf(0.0, PI * 0.5 - turn)
 				if turn >= 1.22:
 					game.fasten_ssd()
+					game.feedback.click_clip(game.ssd_lock.global_position, false, false)
 					complete(index, "M.2 锁扣已闭合。复位散热盖。", 0.32)
 
 
@@ -331,6 +415,8 @@ func paste_in_hand() -> bool:
 func finish(index: int) -> void:
 	var kind: StringName = hand_contact[index].get("kind", &"")
 	hand_contact[index] = {}
+	if kind == &"cooler_fan":
+		game.cooler_center_fan.global_transform = cooler_fan_pose(game.cooler_fan_removed)
 	if kind == &"paste":
 		park_paste_tool()
 	if kind == &"m2_lock" and not game.ssd_fastened:

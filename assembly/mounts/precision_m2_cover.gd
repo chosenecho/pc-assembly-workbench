@@ -203,7 +203,7 @@ func _target(action: StringName, pose: Transform3D, blocker := Blocker.NONE) -> 
 
 
 func _refit_blocker() -> Blocker:
-	if not liner_peeled:
+	if _game.manual_training.active and not liner_peeled:
 		return Blocker.PEEL_FILM
 	if not _game.ssd_fastened or not _game.installed.has(&"ssd"):
 		return Blocker.LOCK_SSD
@@ -250,6 +250,7 @@ func _sync() -> void:
 		cover.global_transform = tray_pose()
 	for screw in screws:
 		screw.update_head()
+	_label.visible = not _game.is_assessment_active()
 	_label.text = "M.2_1 · 翻面停放"
 	if _location == Location.TRAY:
 		_label.text = "对孔装回" if liner_peeled else ("← 捏起金色膜舌" if _tray_reversed else "捏起金色膜舌 →")
