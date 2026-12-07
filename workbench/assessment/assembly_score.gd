@@ -47,7 +47,8 @@ static func evaluate(game: Node3D, glass: bool, back: bool) -> Dictionary:
 	_award(row, 3, game.precision.controls.paste_applied, "CPU 顶盖硅脂未涂妥")
 	_award(row, 2, game.precision.controls.m2_cover.liner_peeled, "M.2 导热垫保护膜未撕")
 	_award(row, 2, game.installed.has(&"cooler") and not game.cooler_fan_removed, "双塔中央风扇未就位")
-	_award(row, 2, values.cpu_c > 0 and not values.cpu_hot, "CPU 温度 %d °C，偏高" % values.cpu_c if values.cpu_c > 0 else "CPU 尚无温度读数")
+	var cpu_temp_note := "CPU 温度 %d °C，偏高%s" % [values.cpu_c, "（散热器铜底保护膜未撕）" if not game.cooler_base_guard_removed else ""]
+	_award(row, 2, values.cpu_c > 0 and not values.cpu_hot, cpu_temp_note if values.cpu_c > 0 else "CPU 尚无温度读数")
 	_award(row, 2, values.ssd_c > 0 and not values.ssd_hot, "SSD 温度 %d °C，偏高" % values.ssd_c if values.ssd_c > 0 else "SSD 尚无温度读数")
 	for fan: StringName in FAN_NAMES:
 		_award(row, 1, int(values.fan_rpm.get(fan, 0)) > 0, "%s测速为 0 RPM" % FAN_NAMES[fan])
@@ -56,6 +57,10 @@ static func evaluate(game: Node3D, glass: bool, back: bool) -> Dictionary:
 	_award(row, 2, back, "理线侧板未装回")
 	for item: Dictionary in report.rows:
 		report.total += item.earned
+	if game.machine != null:
+		report["posture"] = game.chassis_posture
+		report["tripped"] = bool(game.machine.tripped)
+		report["cooler_base_guard_removed"] = bool(game.cooler_base_guard_removed)
 	return report
 
 static func _row(report: Dictionary, id: StringName, label: String) -> Dictionary:

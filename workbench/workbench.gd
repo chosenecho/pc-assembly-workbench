@@ -23,6 +23,7 @@ const WorkshopSurface := preload("res://workbench/workshop_surface.gd")
 const PCMachine := preload("res://core/pc_machine.gd")
 const MachineSync := preload("res://workbench/machine_sync.gd")
 const PhysicalCables3D := preload("res://workbench/physical_cables_3d.gd")
+const ModeController := preload("res://workbench/mode_controller.gd")
 const North7700XManifest := preload("res://platform/north_7700x/platform_manifest.gd")
 const WorkbenchLayout := preload("res://platform/north_7700x/workbench_layout.gd")
 const BOARD_ID := "msi.mag.b650.tomahawk.wifi"
@@ -142,6 +143,8 @@ var chassis_node: Node3D
 var chassis_base_transform := Transform3D.IDENTITY
 var chassis_posture: int = PCMachine.ChassisPosture.FLAT_BOARD
 var posture_buttons: Array[Button] = []
+var mode_controller: ModeController = ModeController.new(self)
+var mode_badge: Label
 var work_order: Dictionary = {}
 var guide_elapsed := 0.0
 var reset_hold_elapsed := -1.0
@@ -1565,6 +1568,8 @@ func build_comfort_controls(hud: Control) -> void:
 		p_btn.pressed.connect(set_chassis_posture.bind(p_idx))
 		posture_buttons.append(p_btn)
 	_sync_posture_buttons()
+	mode_badge = add_hud_label(actions, "模式 · 自由装配", 14)
+	mode_badge.add_theme_color_override(&"font_color", mode_controller.mode_color())
 	settings_button = add_comfort_button(actions, "F1  设置")
 	settings_button.pressed.connect(toggle_comfort_settings)
 	var browse_button := add_comfort_button(actions, "F2  硬件库")
@@ -1763,6 +1768,9 @@ func _sync_manual_launcher() -> void:
 		else:
 			assessment_launcher.offset_left = -447
 			assessment_launcher.offset_right = -324
+	if is_instance_valid(mode_badge) and mode_controller != null:
+		mode_badge.text = "模式 · %s" % mode_controller.mode_label()
+		mode_badge.add_theme_color_override(&"font_color", mode_controller.mode_color())
 
 
 func open_assessment() -> void:
@@ -1923,6 +1931,9 @@ func hardware_readings() -> Dictionary:
 
 
 func refresh_work_order() -> void:
+	if is_instance_valid(mode_badge) and mode_controller != null:
+		mode_badge.text = "模式 · %s" % mode_controller.mode_label()
+		mode_badge.add_theme_color_override(&"font_color", mode_controller.mode_color())
 	if training_ready:
 		update_debug_leds()
 		work_order = WorkOrder.snapshot(self)
