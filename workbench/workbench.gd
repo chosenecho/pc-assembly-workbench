@@ -21,6 +21,7 @@ const BenchDisplay := preload("res://workbench/bench_display.gd")
 const HardwareMonitor := preload("res://workbench/hardware_monitor.gd")
 const WorkshopSurface := preload("res://workbench/workshop_surface.gd")
 const PCMachine := preload("res://core/pc_machine.gd")
+const MachineSync := preload("res://workbench/machine_sync.gd")
 const North7700XManifest := preload("res://platform/north_7700x/platform_manifest.gd")
 const WorkbenchLayout := preload("res://platform/north_7700x/workbench_layout.gd")
 const BOARD_ID := "msi.mag.b650.tomahawk.wifi"
@@ -69,8 +70,13 @@ var parts := {}
 var powered := false
 var cpu_latch_open := false
 var ssd_fastened := false
-var cooler_fan_removed := false
+var cooler_fan_removed := true
 var cooler_center_fan: Node3D
+var gpu_covers_removed := false
+var am5_cap_installed := true
+var am5_cap_models: Array[Node3D] = []
+var cooler_base_guard_removed := false
+var cooler_base_guard_model: Node3D
 var training_ready := false
 var source_nodes := {}
 var slot_nodes := {}
@@ -311,6 +317,7 @@ func build_workbench() -> void:
 			slot_model.rotation.y = PI * 0.5 # Point the central fan toward the rear exhaust.
 		slot_nodes[id] = {"target": slot, "outline": outline, "model": slot_model}
 	prepare_fan_rotors()
+	_build_physical_guards()
 	build_board_fasteners()
 	var board: Node3D = slot_nodes[&"board"].model
 	latch_model = board.get_node("AM5Lever")
@@ -387,6 +394,11 @@ func chassis_posture_delta(posture: int = -1) -> Transform3D:
 
 
 func set_chassis_posture(target_posture: int) -> Dictionary:
+	MachineSync.sync_to_machine(self)
+	if powered and target_posture != chassis_posture:
+		MachineSync.guard_live_power(self, "翻转机箱")
+		_sync_posture_buttons()
+		return {"ok": false, "tripped": true, "reason": status.text}
 	var res := machine.set_chassis_posture(target_posture)
 	if not res.ok:
 		if is_instance_valid(status):
@@ -478,12 +490,13 @@ func build_connections() -> void:
 			start += Vector3(0.008, 0.005, 0.075)
 		else:
 			var cooler: Node3D = slot_nodes[&"cooler"].model
-			var ear := cooler.find_child("NF-A15 extended 150 mm mounting ear_003", true, false) as MeshInstance3D
+			var ear_owner: Node3D = cooler_center_fan if is_instance_valid(cooler_center_fan) else cooler
+			var ear := ear_owner.find_child("NF-A15 extended 150 mm mounting ear_003", true, false) as MeshInstance3D
 			var bounds := (cooler.global_transform.affine_inverse() * ear.global_transform) * ear.get_aabb()
 			var outlet := bounds.get_center()
 			outlet.x = bounds.end.x
 			anchor = cooler.to_global(outlet + Vector3.RIGHT * 0.012)
-			_add_fan_outlet(cooler, PackedVector3Array([cooler.to_global(outlet)]), anchor, 0.0023)
+			_add_fan_outlet(ear_owner, PackedVector3Array([cooler.to_global(outlet)]), anchor, 0.0023)
 			start = cooler.to_global(Vector3(0.035, 0.071, 0.091))
 		var start_port := add_anchor(start)
 		var end_port := add_anchor(at)
@@ -1068,26 +1081,119 @@ func prepare_fan_rotors() -> void:
 		feedback.add_fan(header, rotor, Vector3.UP)
 
 
+const COOLER_FAN_MESH_PATTERNS := [
+	"Fan swept blade*",
+	"Fan hub*",
+	"Fan circular housing*",
+	"Through-hole fan mounting boss*",
+	"Corner fan web*",
+	"Motor suspension arm*",
+	"NF-A15 extended 150 mm mounting ear*",
+	"Chromed fan mounting clip*",
+]
+
+
 func _group_cooler_center_fan(cooler_model: Node3D, rotor: Node3D) -> void:
 	cooler_center_fan = Node3D.new()
 	cooler_center_fan.name = "CoolerCenterFan"
-	cooler_model.add_child(cooler_center_fan)
+	add_child(cooler_center_fan)
+	cooler_center_fan.global_transform = cooler_model.global_transform
 	rotor.reparent(cooler_center_fan, true)
-	for pattern in [
-		"Fan circular housing*",
-		"Through-hole fan mounting boss*",
-		"Corner fan web*",
-		"Motor suspension arm*",
-		"NF-A15 extended 150 mm mounting ear*",
-		"Chromed fan mounting clip*",
-	]:
+	for pattern in COOLER_FAN_MESH_PATTERNS:
+		if pattern in ["Fan swept blade*", "Fan hub*"]:
+			continue
 		for node in cooler_model.find_children(pattern, "MeshInstance3D", true, false):
 			node.reparent(cooler_center_fan, true)
+	# Strip the NF-A15 fan meshes from the bench source NH-D15S so the tower starts bare,
+	# matching the real Noctua box-out-of-box state alongside the independent NF-A15 fan.
+	var source_cooler: Node3D = source_nodes[&"cooler"].model
+	for pattern in COOLER_FAN_MESH_PATTERNS:
+		for node in source_cooler.find_children(pattern, "MeshInstance3D", true, false):
+			node.free()
+
+
+func _build_physical_guards() -> void:
+	am5_cap_models.clear()
+	for board_root: Node3D in [source_nodes[&"board"].model, slot_nodes[&"board"].model]:
+		var cap := Node3D.new()
+		cap.name = "AM5SocketCap"
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.10, 0.12, 0.14, 0.86)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.roughness = 0.35
+		var plate := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.043, 0.0024, 0.043)
+		plate.mesh = bm
+		plate.material_override = mat
+		plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cap.add_child(plate)
+		var clip_tab := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(0.016, 0.0032, 0.006)
+		clip_tab.mesh = tm
+		clip_tab.material_override = mat
+		clip_tab.position = Vector3(0.0, 0.0012, 0.022)
+		clip_tab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cap.add_child(clip_tab)
+		board_root.add_child(cap)
+		cap.position = Vector3(0.0055, 0.0112, -0.065)
+		am5_cap_models.append(cap)
+
+	# Translucent amber peel-off protective guard on the NH-D15S nickel cold plate.
+	var source_cooler: Node3D = source_nodes[&"cooler"].model
+	var guard := Node3D.new()
+	guard.name = "CoolerBaseGuard"
+	var gmat := StandardMaterial3D.new()
+	gmat.albedo_color = Color(0.95, 0.72, 0.18, 0.72)
+	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gmat.roughness = 0.25
+	var film := MeshInstance3D.new()
+	var fm := BoxMesh.new()
+	fm.size = Vector3(0.044, 0.0014, 0.042)
+	film.mesh = fm
+	film.material_override = gmat
+	film.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	guard.add_child(film)
+	var pull_tab := MeshInstance3D.new()
+	var ptm := BoxMesh.new()
+	ptm.size = Vector3(0.014, 0.0014, 0.018)
+	pull_tab.mesh = ptm
+	pull_tab.material_override = gmat
+	pull_tab.position = Vector3(0.0, 0.0, 0.028)
+	pull_tab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	guard.add_child(pull_tab)
+	source_cooler.add_child(guard)
+	guard.position = Vector3(0.0, -0.0785, 0.0)
+	cooler_base_guard_model = guard
+
+
+func set_gpu_covers_removed(removed: bool) -> bool:
+	if MachineSync.guard_live_power(self, "拆装显卡槽挡板"):
+		return false
+	if not removed and installed.has(&"gpu"):
+		status.text = "显卡已安装，无法装回 PCIe 槽位挡板。"
+		return false
+	gpu_covers_removed = removed
+	refresh_parts()
+	status.text = "已拆下双槽显卡位 PCIe 挡板，露出显卡接口开口。" if removed else "已装回双槽 PCIe 挡板。"
+	return true
+
+
+func peel_cooler_base_guard() -> bool:
+	if MachineSync.guard_live_power(self, "撕除散热器底座保护膜"):
+		return false
+	if cooler_base_guard_removed:
+		return true
+	cooler_base_guard_removed = true
+	refresh_parts()
+	status.text = "已撕除 NH-D15S 铜底保护膜，可贴合 CPU 顶盖安装。"
+	return true
 
 
 func cooler_fan_park_pose() -> Transform3D:
 	# Face down, the mounting clips project 17.7 mm from the model origin.
-	var anchor: Vector3 = WorkbenchLayout.STAGING_ANCHORS[&"cooler"]
+	var anchor: Vector3 = WorkbenchLayout.STAGING_ANCHORS[&"cooler_fan"]
 	return Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(anchor.x, 0.876 + 0.0177, anchor.z))
 
 
@@ -1095,7 +1201,7 @@ func cooler_fan_change_issue(removed: bool) -> String:
 	if powered:
 		return "先关机，再操作散热器中间风扇。"
 	if not installed.has(&"cooler"):
-		return "先放稳散热器。"
+		return "请先安装 NH-D15S 散热裸塔体并拧紧弹簧螺丝，再扣装 NF-A15 中置风扇。"
 	if removed and connected.has(&"cpu_fan"):
 		return "先拔下 CPU_FAN 线头，再取下散热器中间风扇。"
 	return ""
@@ -2242,9 +2348,12 @@ func reset_build() -> void:
 	powered = false
 	cpu_latch_open = false
 	ssd_fastened = false
-	cooler_fan_removed = false
+	cooler_fan_removed = true
+	gpu_covers_removed = false
+	am5_cap_installed = true
+	cooler_base_guard_removed = false
 	if is_instance_valid(cooler_center_fan):
-		cooler_center_fan.transform = Transform3D.IDENTITY
+		cooler_center_fan.global_transform = cooler_fan_park_pose()
 	installed.clear()
 	connected.clear()
 	_cable_paths.clear()
@@ -2286,11 +2395,24 @@ func refresh_parts() -> void:
 	latch_target.visible = true
 	ssd_lock.visible = true
 	ssd_lock_model.rotation.y = 0.0 if ssd_fastened else PI / 2.0
+	# Auto-pop the AM5 socket protective cap once the CPU is seated and the load lever is closed.
+	if am5_cap_installed and installed.has(&"cpu") and not cpu_latch_open:
+		am5_cap_installed = false
+	for cap in am5_cap_models:
+		if is_instance_valid(cap):
+			cap.visible = am5_cap_installed
+	if is_instance_valid(cooler_base_guard_model):
+		cooler_base_guard_model.visible = not cooler_base_guard_removed and not installed.has(&"cooler")
+	if is_instance_valid(chassis_node):
+		var blanks := chassis_node.get_node_or_null(^"GPUExpansionCovers") as Node3D
+		if blanks != null:
+			blanks.visible = not gpu_covers_removed and not installed.has(&"gpu")
 	if is_instance_valid(cooler_center_fan) and not precision.controls.cooler_fan_held():
-		if installed.has(&"cooler") and cooler_fan_removed:
-			cooler_center_fan.global_transform = cooler_fan_park_pose()
+		cooler_center_fan.visible = true
+		if installed.has(&"cooler") and not cooler_fan_removed:
+			cooler_center_fan.global_transform = slot_nodes[&"cooler"].model.global_transform
 		else:
-			cooler_center_fan.transform = Transform3D.IDENTITY
+			cooler_center_fan.global_transform = cooler_fan_park_pose()
 	for id: StringName in CONNECTIONS:
 		var wire: Array = CONNECTIONS[id]
 		var ports: Dictionary = cable_ports[id]
@@ -2315,3 +2437,4 @@ func refresh_parts() -> void:
 			_cable_paths[id] = path
 			CableConnector.show_lead(cable, path, tip.global_transform)
 	count_label.text = "零件  %02d/%02d     主板螺丝  %d/%d     接线  %d/%d" % [installed.size(), parts.size(), fastened_screw_count(), screw_targets.size(), connected.size(), CONNECTIONS.size()]
+	MachineSync.sync_to_machine(self)

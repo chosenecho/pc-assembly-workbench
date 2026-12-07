@@ -172,6 +172,7 @@ func drive_center_screw(target: RefCounted) -> StringName:
 func check_center_fan() -> void:
 	game.installed[&"board"] = true
 	game.installed[&"cooler"] = true
+	game.cooler_fan_removed = false
 	game.connected[&"cpu_fan"] = true
 	game.refresh_parts()
 	var fan: Node3D = game.cooler_center_fan

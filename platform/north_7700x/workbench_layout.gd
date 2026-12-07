@@ -13,9 +13,9 @@ const ZONE_E_CHASSIS := Vector3(0.340, 0.880, 0.000)
 const STAGING_ANCHORS := {
 	# Zone A: Motherboard Pre-assembly Core (center, generous open perimeter)
 	&"board": Vector3(-0.450, MAT_Y, -0.080),
-	# Zone B: Large Components (left column + near-case fan & front GPU)
+	# Zone B: Large Components (left column + independent NF-A15 fan + near-case fan & front GPU)
 	&"cooler": Vector3(-0.805, MAT_Y, -0.100),
-	&"cooler_fan": Vector3(-0.805, MAT_Y, -0.100),
+	&"cooler_fan": Vector3(-0.155, MAT_Y, 0.080),
 	&"psu": Vector3(-0.805, MAT_Y, 0.105),
 	&"fan": Vector3(-0.155, MAT_Y, -0.065),
 	&"gpu": Vector3(-0.270, MAT_Y, 0.235),

@@ -43,6 +43,8 @@ static func sample(game: Node3D) -> Dictionary:
 		cpu_c = 40
 		if not controls.paste_applied:
 			cpu_c += 48 - controls.filled_sites.size()
+		if game.get("cooler_base_guard_removed") == false and game.installed.has(&"cooler"):
+			cpu_c += 28
 		if rpm[&"cpu_fan"] == 0:
 			cpu_c += 51 if game.cooler_fan_removed else 43
 		if not game.installed.has(&"cooler"):

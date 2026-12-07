@@ -315,10 +315,10 @@ func assemble_desktop_pc(check_training_hints: bool) -> bool:
 	verify(cm.ready_for_cooler(), "AM5 cooler mount kit fully installed")
 	park_driver()
 
-	# Remove the center NF-A15 fan to expose the real SecuFirm2 spring screws, tighten alternatingly, then refit the fan.
+	# NH-D15S arrives box-split: peel base guard, mount bare twin tower, tighten alternating spring screws, then clip NF-A15 fan.
+	game.peel_cooler_base_guard()
 	pick_and_install_part(&"cooler")
-	aim_and_click(game.cooler_center_fan.global_position, &"toggle_cooler_fan", 0.36)
-	verify(game.cooler_fan_removed, "Removed center NF-A15 fan to expose the SecuFirm2 bridge screws")
+	verify(game.cooler_fan_removed, "NH-D15S starts box-split with NF-A15 fan parked separately on the mat")
 	pick_driver()
 	var cooler_mounts: Array = session.tools.mount_fasteners[&"cooler"]
 	for _pass in 4:
@@ -328,7 +328,7 @@ func assemble_desktop_pc(check_training_hints: bool) -> bool:
 	verify(session.tools.secured(&"cooler"), "Alternating cooler screws tightened")
 	park_driver()
 	aim_and_click(game.cooler_center_fan.global_position, &"toggle_cooler_fan", 0.36)
-	verify(not game.cooler_fan_removed, "Refitted center NF-A15 fan between the twin towers")
+	verify(not game.cooler_fan_removed, "Clipped center NF-A15 fan between the twin towers")
 	aim_and_click(session.controls.gpu_latch_position(), &"pcie_clip", 0.28)
 	verify(session.pcie_clip_open, "One click opens PCI_E1 retention latch")
 	for id: StringName in [&"gpu", &"psu", &"fan"]:

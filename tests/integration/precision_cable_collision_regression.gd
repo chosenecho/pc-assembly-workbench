@@ -17,6 +17,7 @@ func _run() -> void:
 	game.set_physics_process(false)
 	for id: StringName in game.parts:
 		game.installed[id] = true
+	game.cooler_fan_removed = false
 	game.refresh_parts()
 	for id: StringName in game.CONNECTIONS:
 		_check(game.connect_cable(id), "Connect %s in the assembled case" % id)
@@ -77,8 +78,8 @@ func _check_span(game: Node3D, id: StringName, pose: Transform3D, radius: float,
 func _check_outlet_stubs(game: Node3D) -> void:
 	var psu: Node3D = game.slot_nodes[&"psu"].model
 	var stubs := psu.find_children("ModularLead_*", "Node3D", false, false)
-	for id: StringName in [&"cooler", &"fan"]:
-		stubs.append(game.slot_nodes[id].model.get_node(^"PWMOutlet"))
+	stubs.append(game.cooler_center_fan.get_node(^"PWMOutlet"))
+	stubs.append(game.slot_nodes[&"fan"].model.get_node(^"PWMOutlet"))
 	for stub: Node3D in stubs:
 		for segment: MeshInstance3D in stub.get_children():
 			var size: Vector3 = segment.mesh.size

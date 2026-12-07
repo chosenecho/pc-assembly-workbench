@@ -22,7 +22,9 @@ func run() -> void:
 	park_cover()
 	refit_cover()
 	verify(cover.replaced() and not cover.liner_peeled, "M.2 cover physically refits over its protective film")
+	game.peel_cooler_base_guard()
 	pick_and_install_part(&"cooler")
+	verify(game.set_cooler_fan_removed(false), "Clip NF-A15 fan onto mounted NH-D15S tower")
 	verify(not session.controls.paste_applied, "A dry cooler can seat on the fastened mounting kit")
 	game.installed[&"gpu"] = true
 	game.installed[&"fan"] = true

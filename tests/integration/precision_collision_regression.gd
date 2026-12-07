@@ -312,19 +312,19 @@ func _check_cooler(game: Node3D) -> void:
 	_cooler_sample(session, start.translated(Vector3.UP * 0.5), pads)
 	_cooler_sample(session, above, pads)
 
-	# This post fits below the fin stacks, directly under a solid fan mounting boss.
-	var boss := session.item.find_child("Through-hole fan mounting boss", true, false) as MeshInstance3D
+	# This post fits directly under the bare NH-D15S nickel contact base.
+	var boss := session.item.find_child("Nickel-plated cooler contact base", true, false) as MeshInstance3D
 	var cooler: Node3D = session.item
 	var boss_local := cooler.global_transform.affine_inverse() * boss.global_transform * boss.get_aabb()
 	var post := Node3D.new()
 	game.add_child(post)
 	var foot := free * boss_local.get_center()
 	var top := free.origin.y + boss_local.position.y + 0.006
-	post.global_position = Vector3(foot.x, top - 0.020, foot.z - 0.006)
+	post.global_position = Vector3(foot.x, top - 0.020, foot.z)
 	session.collision.register_box(post, AABB(Vector3(-0.002, -0.020, -0.002), Vector3(0.004, 0.040, 0.004)))
 	_cooler_sample(session, free, pads)
 	var bottom: float = session.item.global_position.y + boss_local.position.y
-	_check(bottom >= top - 0.001, "Held cooler's fan mount penetrated a post by %.1f mm" % ((top - bottom) * 1000.0))
+	_check(bottom >= top - 0.001, "Held cooler's contact base penetrated a post by %.1f mm" % ((top - bottom) * 1000.0))
 
 	# Stage the completed prerequisites before exercising the shared seating path.
 	for id: StringName in [&"standoff", &"board", &"cpu", &"ram_a", &"ram_b", &"ssd"]:

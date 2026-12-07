@@ -527,6 +527,10 @@ func _handle_left_click(shift_pressed: bool) -> void:
 			_session.dimm.begin_pick(_hover.part_id, true)
 		&"toggle_cooler_fan":
 			_workbench.set_cooler_fan_removed(not _workbench.cooler_fan_removed)
+		&"peel_cooler_guard":
+			_workbench.peel_cooler_base_guard()
+		&"toggle_gpu_covers":
+			_workbench.set_gpu_covers_removed(not _workbench.gpu_covers_removed)
 
 
 func _handle_right_click() -> void:
@@ -1231,12 +1235,46 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"prompt": "[左键] 拔出 %s" % wire_name if attached else "[左键] 拿起 %s 线头" % wire_name,
 		})
 
-	if _workbench.installed.has(&"cooler") and is_instance_valid(_workbench.cooler_center_fan):
+	# Cooler base protective guard (peel off before mounting NH-D15S tower)
+	if not _workbench.installed.has(&"cooler") and not _workbench.cooler_base_guard_removed and is_instance_valid(_workbench.cooler_base_guard_model):
+		list.append({
+			"kind": &"peel_cooler_guard",
+			"model": _workbench.cooler_base_guard_model,
+			"box_size": Vector3(0.050, 0.012, 0.065),
+			"pos": _workbench.cooler_base_guard_model.global_position,
+			"normal": Vector3.UP,
+			"hit_radius": 0.024,
+			"min_px": 22.0,
+			"max_px": 56.0,
+			"priority": 4,
+			"focus_dist": 0.30,
+			"prompt": "[左键] 撕除 NH-D15S 铜底保护膜（不撕除会导致 CPU 高温）",
+		})
+
+	# Removable rear GPU PCIe expansion slot covers
+	if not _workbench.installed.has(&"gpu") and not _workbench.gpu_covers_removed and is_instance_valid(_workbench.chassis_node):
+		var blanks := _workbench.chassis_node.get_node_or_null(^"GPUExpansionCovers") as Node3D
+		if blanks != null and blanks.visible:
+			list.append({
+				"kind": &"toggle_gpu_covers",
+				"model": blanks,
+				"box_size": Vector3(0.016, 0.120, 0.042),
+				"pos": blanks.global_position,
+				"normal": Vector3.LEFT,
+				"hit_radius": 0.024,
+				"min_px": 24.0,
+				"max_px": 60.0,
+				"priority": 3,
+				"focus_dist": 0.36,
+				"prompt": "[左键] 拆下双槽 PCIe 显卡位挡板",
+			})
+
+	if is_instance_valid(_workbench.cooler_center_fan):
 		var fan_node: Node3D = _workbench.cooler_center_fan
 		var fan_removed: bool = _workbench.cooler_fan_removed
 		var fan_issue: String = _workbench.cooler_fan_change_issue(not fan_removed)
 		var fan_blocked := not fan_issue.is_empty()
-		var fan_prompt := "[左键] 将散热器中间风扇扣回双塔中央" if fan_removed else "[左键] 取下散热器中间风扇（露出双塔中央压条螺丝）"
+		var fan_prompt := "[左键] 将 NF-A15 中置风扇扣入 NH-D15S 双塔中央" if fan_removed else "[左键] 取下 NF-A15 中置风扇（露出双塔中央弹簧螺丝）"
 		list.append({
 			"kind": &"blocked" if fan_blocked else &"toggle_cooler_fan",
 			"model": fan_node,
@@ -1246,8 +1284,8 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"hit_radius": 0.036,
 			"min_px": 34.0,
 			"max_px": 92.0,
-			"priority": 4 if (fan_removed or not _session.tools.secured(&"cooler")) else 3,
-			"is_destination": (not fan_removed and not _session.tools.secured(&"cooler")) or (fan_removed and _session.tools.secured(&"cooler")),
+			"priority": 4 if (_workbench.installed.has(&"cooler") and (fan_removed or not _session.tools.secured(&"cooler"))) else 2,
+			"is_destination": _workbench.installed.has(&"cooler") and ((not fan_removed and not _session.tools.secured(&"cooler")) or (fan_removed and _session.tools.secured(&"cooler"))),
 			"focus_dist": 0.36,
 			"message": fan_issue,
 			"prompt": fan_issue if fan_blocked else fan_prompt,
