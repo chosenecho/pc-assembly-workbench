@@ -57,10 +57,23 @@ static func evaluate(game: Node3D, glass: bool, back: bool) -> Dictionary:
 	_award(row, 2, back, "理线侧板未装回")
 	for item: Dictionary in report.rows:
 		report.total += item.earned
+	var handling_penalty := 0
+	var handling_notes := PackedStringArray()
 	if game.machine != null:
 		report["posture"] = game.chassis_posture
 		report["tripped"] = bool(game.machine.tripped)
 		report["cooler_base_guard_removed"] = bool(game.cooler_base_guard_removed)
+		report["handling_incidents"] = game.machine.handling_incidents.duplicate(true)
+		handling_penalty = game.machine.handling_deduction()
+		if handling_penalty > 0:
+			report.total = maxi(0, report.total - handling_penalty)
+			for inc: Dictionary in game.machine.handling_incidents:
+				if int(inc.get("penalty", 0)) > 0:
+					handling_notes.append("%s（−%d）" % [str(inc.get("note", "粗暴搬运")), int(inc.get("penalty", 0))])
+			var panels_row: Dictionary = report.rows[report.rows.size() - 1]
+			panels_row.reasons.append("规范搬运扣分（−%d）：%s" % [handling_penalty, "；".join(handling_notes)])
+	report["handling_deduction"] = handling_penalty
+	report["handling_notes"] = handling_notes
 	return report
 
 static func _row(report: Dictionary, id: StringName, label: String) -> Dictionary:

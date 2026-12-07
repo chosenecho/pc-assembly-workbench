@@ -4,6 +4,14 @@ extends Node3D
 
 const PCMachine := preload("res://core/pc_machine.gd")
 const MachineSync := preload("res://workbench/machine_sync.gd")
+const VerletCable := preload("res://workbench/verlet_cable.gd")
+
+const EXTERNAL_CABLE_SPECS := {
+	&"ac_cord": {"label": "交流电源线 (AC C13)", "max_length": 1.20, "radius": 0.0042, "wall_anchor": Vector3(0.02, 0.892, 0.34)},
+	&"video_cable": {"label": "DisplayPort 显示线", "max_length": 1.30, "radius": 0.0034, "wall_anchor": Vector3(-0.36, 1.05, -0.42)},
+	&"keyboard": {"label": "USB 键盘线", "max_length": 1.20, "radius": 0.0022, "wall_anchor": Vector3(-0.28, 0.892, 0.34)},
+}
+const BACK_CHANNEL_CLEARANCE_MM := 18.0
 
 const MODULAR_CABLES := {
 	&"board": {"label": "主板 24 针模组线", "grommet": &"Grommet_ATX24", "color": Color("2a3137"), "radius": 0.0052, "psu_offset": Vector3(0.0, 0.004, -0.025)},
@@ -55,6 +63,14 @@ var _ac_cord_visual: Node3D
 var _dp_cable_visual: Node3D
 var _kb_cable_visual: Node3D
 
+# P4: 15-cable Verlet gravity solvers, rigid external plugs & tension telemetry
+var verlet_cables: Dictionary[StringName, VerletCable] = {}
+var cable_plug_bodies: Dictionary[StringName, RigidBody3D] = {}
+var last_tension_force_n: float = 0.0
+var last_taut_cables: Array[StringName] = []
+var last_yanked_cables: Array[StringName] = []
+var _verlet_redraw_accum: float = 0.0
+
 
 func setup(game: Node3D) -> void:
 	_game = game
@@ -62,12 +78,232 @@ func setup(game: Node3D) -> void:
 	_reset_state()
 	_build_chassis_attachments()
 	_build_external_cable_roots()
+	_build_verlet_and_plug_bodies()
 	refresh()
 
 
 func reset() -> void:
 	_reset_state()
+	last_tension_force_n = 0.0
+	last_taut_cables.clear()
+	last_yanked_cables.clear()
+	for pid: StringName in cable_plug_bodies:
+		var pb: RigidBody3D = cable_plug_bodies[pid]
+		if is_instance_valid(pb):
+			pb.freeze = true
+			pb.collision_layer = 0
+			pb.collision_mask = 0
+			pb.linear_velocity = Vector3.ZERO
+			pb.angular_velocity = Vector3.ZERO
 	refresh()
+
+
+func _build_verlet_and_plug_bodies() -> void:
+	verlet_cables.clear()
+	cable_plug_bodies.clear()
+	# 3 external cables
+	for cid: StringName in EXTERNAL_CABLE_SPECS:
+		var sp: Dictionary = EXTERNAL_CABLE_SPECS[cid]
+		verlet_cables[cid] = VerletCable.new(cid, float(sp.max_length), float(sp.radius), 10)
+		var pb := RigidBody3D.new()
+		pb.name = "CablePlugBody_" + String(cid)
+		pb.mass = 0.038 if cid == &"ac_cord" else 0.022
+		pb.gravity_scale = 1.0
+		pb.linear_damp = 1.5
+		pb.angular_damp = 3.2
+		pb.collision_layer = 0
+		pb.collision_mask = 0
+		pb.continuous_cd = true
+		pb.freeze = true
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.024, 0.016, 0.024)
+		cs.shape = box
+		pb.add_child(cs)
+		pb.position = sp.wall_anchor
+		add_child(pb)
+		cable_plug_bodies[cid] = pb
+	# 4 PSU modular cables
+	for cid: StringName in MODULAR_CABLES:
+		verlet_cables[cid] = VerletCable.new(cid, 0.58, float(MODULAR_CABLES[cid].radius), 8)
+	# 6 front-IO & front-fan leads
+	for cid: StringName in DIRECT_FRONT_IO:
+		verlet_cables[cid] = VerletCable.new(cid, 0.46, 0.0019, 8)
+	# 2 internal fan leads (CPU cooler fan + rear exhaust fan) -> 15 Verlet cables total
+	verlet_cables[&"cpu_fan"] = VerletCable.new(&"cpu_fan", 0.30, 0.0018, 8)
+	verlet_cables[&"rear_fan"] = VerletCable.new(&"rear_fan", 0.32, 0.0018, 8)
+
+
+func _external_anchor_pos(cid: StringName) -> Vector3:
+	if cid == &"video_cable" and is_instance_valid(_game.guide_display) and is_instance_valid(_game.guide_display._monitor):
+		return _game.guide_display._monitor.global_position + Vector3(0.0, -0.04, -0.04)
+	return EXTERNAL_CABLE_SPECS[cid].wall_anchor
+
+
+func _external_port_pos(cid: StringName, procs: RefCounted) -> Dictionary:
+	if cid == &"ac_cord":
+		var ok: bool = _game.installed.has(&"psu") and procs.has_placement(52, &"ac_cord", &"psu_ac") and is_instance_valid(psu_ac_port)
+		return {"connected": ok, "pos": psu_ac_port.global_position if ok else Vector3.ZERO, "target": &"psu_ac"}
+	if cid == &"video_cable":
+		var tgt: StringName = procs.placed_target(52, &"video_cable")
+		if tgt == &"gpu_dp" and _game.installed.has(&"gpu") and is_instance_valid(gpu_dp_port):
+			return {"connected": true, "pos": gpu_dp_port.global_position, "target": tgt}
+		if tgt == &"board_dp" and _game.installed.has(&"board") and is_instance_valid(board_dp_port):
+			return {"connected": true, "pos": board_dp_port.global_position, "target": tgt}
+		return {"connected": false, "pos": Vector3.ZERO, "target": &""}
+	if cid == &"keyboard":
+		var ok: bool = _game.installed.has(&"board") and procs.has_placement(52, &"keyboard", &"rear_usb") and is_instance_valid(board_usb_port)
+		return {"connected": ok, "pos": board_usb_port.global_position if ok else Vector3.ZERO, "target": &"rear_usb"}
+	return {"connected": false, "pos": Vector3.ZERO, "target": &""}
+
+
+## Step Verlet gravity cable physics, apply elastic tension pullback on chassis_body, and force-unplug if overstretched!
+func tick_cable_physics(delta: float, chassis_body: RigidBody3D) -> Dictionary:
+	last_tension_force_n = 0.0
+	last_taut_cables.clear()
+	last_yanked_cables.clear()
+	if not is_instance_valid(_game) or _game.manual_training == null:
+		return {"tension_n": 0.0, "taut": [], "yanked": []}
+	var procs: RefCounted = _game.manual_training.procedures
+	var total_pull := Vector3.ZERO
+	var any_yanked := false
+
+	for cid: StringName in EXTERNAL_CABLE_SPECS:
+		var info := _external_port_pos(cid, procs)
+		if not bool(info.connected):
+			continue
+		var vc: VerletCable = verlet_cables.get(cid)
+		if vc == null:
+			continue
+		var anchor := _external_anchor_pos(cid)
+		var port_pos: Vector3 = info.pos
+		var res := vc.step(anchor, port_pos, delta)
+		if float(res.tension_n) > 0.0:
+			last_tension_force_n += float(res.tension_n)
+			last_taut_cables.append(cid)
+			total_pull += res.pull_force as Vector3
+		if bool(res.overstretched):
+			_force_unplug_external(cid, info.target, port_pos, anchor, procs)
+			last_yanked_cables.append(cid)
+			any_yanked = true
+
+	if not total_pull.is_zero_approx() and is_instance_valid(chassis_body) and not chassis_body.freeze:
+		chassis_body.apply_central_force(total_pull.limit_length(160.0))
+
+	if any_yanked:
+		_game.refresh_parts()
+		_game.refresh_work_order()
+		refresh()
+	else:
+		_verlet_redraw_accum += delta
+		if _verlet_redraw_accum >= 0.05 and _game.is_physics_processing():
+			_verlet_redraw_accum = 0.0
+			_redraw_verlet_external_visuals(procs)
+
+	return {
+		"tension_n": last_tension_force_n,
+		"taut": last_taut_cables.duplicate(),
+		"yanked": last_yanked_cables.duplicate(),
+	}
+
+
+func _force_unplug_external(cid: StringName, target: StringName, port_pos: Vector3, anchor_pos: Vector3, procs: RefCounted) -> void:
+	procs.remove_placement(52, cid, target)
+	if _game.machine != null and _game.machine.cables.has(cid):
+		_game.machine.cables[cid].connected_socket = &""
+	# Drop the rigid plug into live gravity toward its wall/monitor anchor
+	var pb: RigidBody3D = cable_plug_bodies.get(cid)
+	if is_instance_valid(pb):
+		var yank_dir := (anchor_pos - port_pos).normalized()
+		pb.collision_layer = 1 << 3 # LAYER_SMALL_PART
+		pb.collision_mask = (1 << 0) | (1 << 1)
+		pb.global_transform = Transform3D(Basis.IDENTITY, port_pos + yank_dir * 0.025)
+		pb.reset_physics_interpolation()
+		pb.freeze = not _game.is_physics_processing()
+		pb.sleeping = false
+		pb.linear_velocity = yank_dir * 0.65 + Vector3(0.0, -0.15, 0.0)
+	if is_instance_valid(_game.feedback) and _game.feedback.has_method(&"click_clip"):
+		_game.feedback.click_clip(port_pos, true, true)
+	var label := str(EXTERNAL_CABLE_SPECS[cid].label)
+	if cid == &"ac_cord" and _game.powered:
+		_game.powered = false
+		if _game.machine != null:
+			_game.machine.powered = false
+			_game.machine.record_handling_incident(cid, label, 2.2, 1.5, &"heavy", "带电强行扯脱交流电源线导致意外断电")
+		if is_instance_valid(_game.status):
+			_game.status.text = "警报：强行搬动机箱扯脱了交流电源线（AC C13），主机已瞬间断电！"
+	elif cid == &"video_cable" and _game.powered:
+		if is_instance_valid(_game.status):
+			_game.status.text = "强行拉扯导致 DisplayPort 显示线脱扣，显示器已失去信号！"
+	elif is_instance_valid(_game.status):
+		_game.status.text = "线缆拉扯过长，%s 已强制脱扣！" % label
+
+
+func _redraw_verlet_external_visuals(procs: RefCounted) -> void:
+	var vis_map := {
+		&"ac_cord": {"node": _ac_cord_visual, "color": Color("1c2024"), "cap": Color("1a1e22"), "cap_sz": Vector3(0.022, 0.016, 0.024)},
+		&"video_cable": {"node": _dp_cable_visual, "color": Color("2d363e"), "cap": Color("252c32"), "cap_sz": Vector3(0.020, 0.012, 0.016)},
+		&"keyboard": {"node": _kb_cable_visual, "color": Color("3c4852"), "cap": Color("2d3740"), "cap_sz": Vector3(0.016, 0.008, 0.013)},
+	}
+	for cid: StringName in EXTERNAL_CABLE_SPECS:
+		var vm: Dictionary = vis_map[cid]
+		var vis: Node3D = vm.node
+		if not is_instance_valid(vis):
+			continue
+		var info := _external_port_pos(cid, procs)
+		if not bool(info.connected):
+			continue
+		var vc: VerletCable = verlet_cables.get(cid)
+		if vc == null or vc.points.size() < 2:
+			continue
+		for child in vis.get_children():
+			child.free()
+		_add_plug_cap(vis, info.pos, vm.cap_sz, vm.cap)
+		var pts: Array = []
+		for p: Vector3 in vc.points:
+			pts.append(p)
+		_add_polyline(vis, pts, float(EXTERNAL_CABLE_SPECS[cid].radius), vm.color)
+
+
+## Evaluate back-channel cable crossing bulge against the 18 mm steel side-panel clearance.
+func check_back_panel_clearance() -> Dictionary:
+	var grommet_counts: Dictionary[StringName, int] = {}
+	var offending: Array[StringName] = []
+	var bulge_mm := 9.5 # Base loom channel thickness when neatly velcro-strapped
+
+	for cid: StringName in MODULAR_CABLES:
+		if not psu_modular_plugged.get(cid, true):
+			continue
+		var expected_g: StringName = MODULAR_CABLES[cid].grommet
+		var actual_g: StringName = routed_grommets.get(cid, expected_g)
+		grommet_counts[actual_g] = int(grommet_counts.get(actual_g, 0)) + 1
+		if actual_g != expected_g:
+			bulge_mm += 6.2
+			offending.append(cid)
+
+	# Extra crossing bulge if multiple thick modular cables bunch in one grommet
+	for gid: StringName in grommet_counts:
+		var cnt: int = int(grommet_counts[gid])
+		var allowed := 2 if gid == &"Grommet_EPS" else 1
+		if cnt > allowed:
+			bulge_mm += float(cnt - allowed) * 5.5
+
+	var can_close := bulge_mm <= BACK_CHANNEL_CLEARANCE_MM
+	var msg := "背线平整（厚度 %.1f mm ≤ %.0f mm），背线侧板可顺利合拢。" % [bulge_mm, BACK_CHANNEL_CLEARANCE_MM]
+	if not can_close:
+		var names := PackedStringArray()
+		for cid: StringName in offending:
+			names.append(str(MODULAR_CABLES[cid].label))
+		msg = "背线鼓包顶住侧板（厚度 %.1f mm > %.0f mm）！请将 %s 理回对应橡胶走线孔与魔术贴槽。" % [
+			bulge_mm, BACK_CHANNEL_CLEARANCE_MM, "、".join(names) if not names.is_empty() else "交叉模组线"
+		]
+	return {
+		"can_close": can_close,
+		"bulge_mm": bulge_mm,
+		"clearance_mm": BACK_CHANNEL_CLEARANCE_MM,
+		"offending_cables": offending,
+		"message": msg,
+	}
 
 
 func _reset_state() -> void:

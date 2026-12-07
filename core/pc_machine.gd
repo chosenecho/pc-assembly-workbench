@@ -34,6 +34,7 @@ var posture: ChassisPosture = ChassisPosture.FLAT_BOARD
 var powered: bool = false
 var tripped: bool = false
 var last_event: String = ""
+var handling_incidents: Array[Dictionary] = []
 
 
 func register_part(config: Dictionary) -> MountablePart:
@@ -71,6 +72,7 @@ func reset() -> void:
 	powered = false
 	tripped = false
 	last_event = ""
+	handling_incidents.clear()
 	for p in parts.values():
 		p.reset()
 	for f in fasteners.values():
@@ -82,6 +84,31 @@ func reset() -> void:
 	for s in surfaces.values():
 		s.reset()
 	state_changed.emit()
+
+
+func record_handling_incident(part_id: StringName, label: String, speed: float, impulse: float, severity: StringName, note := "") -> Dictionary:
+	var penalty := 0
+	if severity == &"heavy":
+		penalty = 2 if part_id in [&"board", &"glass_panel", &"gpu", &"cpu"] else 1
+	var entry := {
+		"part_id": part_id,
+		"label": label,
+		"speed": speed,
+		"impulse": impulse,
+		"severity": severity,
+		"penalty": penalty,
+		"note": note if not note.is_empty() else ("%s重摔冲击 (%.2f m/s, J=%.2f N·s)" % [label, speed, impulse]),
+		"time_ms": Time.get_ticks_msec(),
+	}
+	handling_incidents.append(entry)
+	return entry
+
+
+func handling_deduction() -> int:
+	var total := 0
+	for inc: Dictionary in handling_incidents:
+		total += int(inc.get("penalty", 0))
+	return mini(total, 5)
 
 
 func is_part_mounted(id: StringName) -> bool:

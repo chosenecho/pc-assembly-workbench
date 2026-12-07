@@ -27,6 +27,13 @@ func _ready() -> void:
 	_air = _wind_stream()
 
 
+func _exit_tree() -> void:
+	for child in get_children():
+		if child is AudioStreamPlayer3D:
+			child.stop()
+			child.queue_free()
+
+
 func _speaker(parent: Node3D, label: String, stream: AudioStreamWAV) -> AudioStreamPlayer3D:
 	var speaker := AudioStreamPlayer3D.new()
 	speaker.name = label
@@ -42,6 +49,44 @@ func click_clip(point: Vector3, opened: bool, pcie := false) -> void:
 	voice.global_position = point
 	voice.pitch_scale = (0.80 if pcie else 1.0) * (1.14 if opened else 0.94)
 	voice.volume_db = -7.0 if opened else -4.5
+	voice.finished.connect(voice.queue_free)
+	voice.play()
+
+
+## P4: Graded material-aware physical impact sound (pitch & volume modulated by material + speed + mass).
+func play_impact(point: Vector3, material_kind: StringName, speed: float, mass_kg: float) -> void:
+	if not is_inside_tree():
+		return
+	var base_pitch := 0.95
+	match material_kind:
+		&"esd_mat":
+			base_pitch = 0.56
+		&"painted_steel":
+			base_pitch = 0.68
+		&"pcb_fr4":
+			base_pitch = 1.06
+		&"tempered_glass":
+			base_pitch = 1.48
+		&"stainless_steel":
+			base_pitch = 1.62
+		&"aluminum_fin":
+			base_pitch = 1.18
+	var mass_mod := clampf(1.08 - log(maxf(mass_kg, 0.01) + 1.0) * 0.22, 0.52, 1.25)
+	var intensity := clampf((speed - 0.15) / 2.2, 0.12, 1.0)
+	var voice := _speaker(self, "ImpactAudio", _switch if material_kind in [&"tempered_glass", &"stainless_steel"] else _snap)
+	voice.global_position = point
+	voice.pitch_scale = clampf(base_pitch * mass_mod, 0.35, 2.2)
+	voice.volume_db = lerpf(-18.0, -1.5, intensity)
+	voice.finished.connect(voice.queue_free)
+	voice.play()
+
+
+func play_click(pitch := 1.0, strength := 0.4) -> void:
+	if not is_inside_tree():
+		return
+	var voice := _speaker(self, "PropClick", _snap)
+	voice.pitch_scale = clampf(pitch, 0.35, 2.2)
+	voice.volume_db = lerpf(-16.0, -3.0, clampf(strength, 0.05, 1.0))
 	voice.finished.connect(voice.queue_free)
 	voice.play()
 

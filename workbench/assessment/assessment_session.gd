@@ -177,6 +177,17 @@ func _panels(action: StringName) -> void:
 		if session.hand_busy(hand) or session.tools.occupied(hand):
 			feedback = "请先放下手中的零件和工具。"
 			return
+	var wants_back := (action == &"back_panel" and not back) or (action == &"cover" and not (glass and back))
+	if wants_back and is_instance_valid(_game.physical_cables) and _game.physical_cables.has_method(&"check_back_panel_clearance"):
+		var clear: Dictionary = _game.physical_cables.check_back_panel_clearance()
+		if not bool(clear.get("can_close", true)):
+			if action == &"cover":
+				glass = true
+				back = false
+				if is_instance_valid(_game.delivery_panels):
+					_game.delivery_panels.set_panels(glass, back)
+			feedback = str(clear.get("message", "背线鼓包顶住理线侧板，请先理顺背线。"))
+			return
 	match action:
 		&"glass": glass = not glass
 		&"back_panel": back = not back

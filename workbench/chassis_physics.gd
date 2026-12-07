@@ -14,15 +14,15 @@ const GRAVITY_ACCEL := 9.8
 
 # Per-part unfastened static friction coefficient & light mechanical detent force (Newtons)
 const UNFASTENED_RETENTION := {
-	&"board": {"mu": 0.55, "detent_n": 1.2, "normal_axis": Vector3.UP, "shock_sensitive": true},
-	&"cooler": {"mu": 0.48, "detent_n": 1.6, "normal_axis": Vector3.UP, "shock_sensitive": true},
-	&"gpu": {"mu": 0.46, "detent_n": 2.4, "normal_axis": Vector3.UP, "shock_sensitive": true},
-	&"psu": {"mu": 0.45, "detent_n": 1.5, "normal_axis": Vector3.LEFT, "shock_sensitive": true},
-	&"fan": {"mu": 0.52, "detent_n": 0.35, "normal_axis": Vector3.LEFT, "shock_sensitive": false},
-	&"cpu": {"mu": 0.62, "detent_n": 0.15, "normal_axis": Vector3.UP, "shock_sensitive": false},
-	&"ram_a": {"mu": 0.60, "detent_n": 0.25, "normal_axis": Vector3.UP, "shock_sensitive": false},
-	&"ram_b": {"mu": 0.60, "detent_n": 0.25, "normal_axis": Vector3.UP, "shock_sensitive": false},
-	&"ssd": {"mu": 0.55, "detent_n": 0.10, "normal_axis": Vector3.UP, "shock_sensitive": false},
+	&"board": {"mu": 0.55, "detent_n": 1.2, "normal_axis": Vector3.UP, "shock_sensitive": true, "rail_bay": false},
+	&"cooler": {"mu": 0.48, "detent_n": 1.6, "normal_axis": Vector3.UP, "shock_sensitive": true, "rail_bay": false},
+	&"gpu": {"mu": 0.46, "detent_n": 2.4, "normal_axis": Vector3.UP, "shock_sensitive": true, "rail_bay": false},
+	&"psu": {"mu": 0.45, "detent_n": 1.5, "normal_axis": Vector3.LEFT, "shock_sensitive": true, "rail_bay": true},
+	&"fan": {"mu": 0.52, "detent_n": 0.35, "normal_axis": Vector3.LEFT, "shock_sensitive": false, "rail_bay": true},
+	&"cpu": {"mu": 0.62, "detent_n": 0.15, "normal_axis": Vector3.UP, "shock_sensitive": false, "rail_bay": false},
+	&"ram_a": {"mu": 0.60, "detent_n": 0.25, "normal_axis": Vector3.UP, "shock_sensitive": false, "rail_bay": false},
+	&"ram_b": {"mu": 0.60, "detent_n": 0.25, "normal_axis": Vector3.UP, "shock_sensitive": false, "rail_bay": false},
+	&"ssd": {"mu": 0.55, "detent_n": 0.10, "normal_axis": Vector3.UP, "shock_sensitive": false, "rail_bay": false},
 }
 
 var _game: Node3D
@@ -177,14 +177,22 @@ func check_continuous_slips(chassis_basis: Basis, shock_accel: float) -> Array[S
 		var slot_normal := (chassis_basis * (spec.normal_axis as Vector3)).normalized()
 		var mass_kg := float(_world.PART_MASSES.get(pid, 0.25))
 
-		# Component of gravity pulling OUT of the mount (positive when inverted!)
-		var g_pull_out := g_dir.dot(slot_normal) # > 0 means mount faces downward!
-		var normal_support := maxf(0.0, -g_pull_out) * mass_kg * GRAVITY_ACCEL
-		var tangential_g := g_dir.slide(slot_normal).length() * mass_kg * GRAVITY_ACCEL
-		var hold_limit := float(spec.mu) * normal_support + float(spec.detent_n)
-
-		var inverted_fall := g_pull_out > 0.08
-		var tilt_slide := tangential_g > hold_limit
+		# Component of gravity pulling OUT of the mount (positive when exit faces downward!)
+		var g_pull_out := g_dir.dot(slot_normal)
+		var inverted_fall := false
+		var tilt_slide := false
+		if bool(spec.get("rail_bay", false)):
+			# Enclosed rail bay (PSU shroud / rear fan): supported by bay walls when level;
+			# slides out only when the rear exit tilts downward enough to overcome rail friction!
+			var exit_pull_n := maxf(0.0, g_pull_out) * mass_kg * GRAVITY_ACCEL
+			var rail_normal_n := g_dir.slide(slot_normal).length() * mass_kg * GRAVITY_ACCEL
+			tilt_slide = exit_pull_n > float(spec.mu) * rail_normal_n + float(spec.detent_n)
+		else:
+			var normal_support := maxf(0.0, -g_pull_out) * mass_kg * GRAVITY_ACCEL
+			var tangential_g := g_dir.slide(slot_normal).length() * mass_kg * GRAVITY_ACCEL
+			var hold_limit := float(spec.mu) * normal_support + float(spec.detent_n)
+			inverted_fall = g_pull_out > 0.08
+			tilt_slide = tangential_g > hold_limit
 		var shock_pop := bool(spec.shock_sensitive) and shock_accel >= SHOCK_DETACH_ACCEL
 
 		if inverted_fall or tilt_slide or shock_pop:

@@ -66,6 +66,8 @@ const FLIP_DURATION := 0.36
 const FLIP_LIFT_Y := 0.14
 const FLIP_DROP_GAP := 0.022
 const IMPACT_SPEED_MIN := 0.32
+const IMPACT_TIER_LIGHT := 0.45
+const IMPACT_TIER_HEAVY := 1.60
 const IMPACT_COOLDOWN_MS := 140
 
 var _game: Node3D
@@ -1147,6 +1149,10 @@ func tick(delta: float) -> void:
 		pcie_cover_collider.disabled = _game.gpu_covers_removed or _game.installed.has(&"gpu")
 	chassis_physics.tick(delta, _game.is_physics_processing())
 
+	# 1f. P4: Verlet cable gravity sag, external cord elastic pullback & over-stretch unplug
+	if _game.is_physics_processing() and is_instance_valid(_game.physical_cables) and _game.physical_cables.has_method(&"tick_cable_physics"):
+		_game.physical_cables.tick_cable_physics(delta, chassis_body)
+
 	# Room-bounds anti-tunneling protection for chassis (active in all modes including assessment)
 	if not chassis_grabbed and _is_out_of_room(chassis_body.global_position):
 		out_of_bounds_recoveries += 1
@@ -1259,6 +1265,62 @@ func _sync_visual_from_body(id: StringName, body: RigidBody3D, reset_interp := f
 			visual_node.reset_physics_interpolation()
 
 
+func _part_display_label(id: StringName) -> String:
+	if id == &"chassis":
+		return "Fractal North 机箱"
+	if id == &"glass_panel":
+		return "钢化玻璃侧板"
+	if id == &"cable_panel":
+		return "背线钢侧板"
+	if _game != null and _game.parts.has(id):
+		return str(_game.parts[id].label)
+	return String(id)
+
+
+## P4: Graded impulse telemetry (J = m * dv): Light (<0.45) / Moderate (0.45..1.6) / Heavy (>1.6 m/s).
+## Never bricks or locks the build; heavy impacts log into PCMachine.handling_incidents for assessment feedback.
+func report_impact_event(id: StringName, body: RigidBody3D, speed: float) -> Dictionary:
+	var mass_kg := body.mass if is_instance_valid(body) else 0.15
+	var impulse := mass_kg * speed
+	var severity: StringName = &"light"
+	if speed >= IMPACT_TIER_HEAVY:
+		severity = &"heavy"
+	elif speed >= IMPACT_TIER_LIGHT:
+		severity = &"moderate"
+
+	var mat_kind := &"tempered_glass" if id == &"glass_panel" else material_kind_for(id)
+	var pos := body.global_position if is_instance_valid(body) else Vector3.ZERO
+	if is_instance_valid(_game.feedback):
+		if _game.feedback.has_method(&"play_impact"):
+			_game.feedback.play_impact(pos, mat_kind, speed, mass_kg)
+		elif _game.feedback.has_method(&"play_click"):
+			_game.feedback.play_click(0.85, clampf(speed * 0.4, 0.12, 0.85))
+
+	if is_instance_valid(_game.precision_desktop) and _game.precision_desktop.orbit != null:
+		if severity == &"heavy":
+			_game.precision_desktop.orbit.add_shake(clampf(0.32 + mass_kg * 0.08, 0.35, 0.85))
+		elif severity == &"moderate" and mass_kg >= 0.45:
+			_game.precision_desktop.orbit.add_shake(clampf(0.12 + mass_kg * 0.03, 0.12, 0.30))
+
+	var label := _part_display_label(id)
+	if severity == &"heavy":
+		if _game.machine != null:
+			_game.machine.record_handling_incident(id, label, speed, impulse, &"heavy")
+		if is_instance_valid(_game.status):
+			_game.status.text = "注意：%s 重摔冲击（%.2f m/s），已记入规范搬运记录（不影响继续装机）。" % [label, speed]
+	elif severity == &"moderate" and mass_kg >= 0.45 and is_instance_valid(_game.status):
+		_game.status.text = "%s 落地冲击较大（%.2f m/s），建议轻拿轻放。" % [label, speed]
+
+	return {
+		"id": id,
+		"speed": speed,
+		"mass": mass_kg,
+		"impulse": impulse,
+		"severity": severity,
+		"material": mat_kind,
+	}
+
+
 func _on_body_impact(_other: Node, id: StringName, body: RigidBody3D) -> void:
 	if not is_instance_valid(_game) or not _game.is_physics_processing():
 		return
@@ -1269,8 +1331,4 @@ func _on_body_impact(_other: Node, id: StringName, body: RigidBody3D) -> void:
 	if now - int(_last_impact_ms.get(id, 0)) < IMPACT_COOLDOWN_MS:
 		return
 	_last_impact_ms[id] = now
-	if is_instance_valid(_game.feedback) and _game.feedback.has_method(&"play_click"):
-		var strength := clampf((speed - IMPACT_SPEED_MIN) * 0.45, 0.12, 0.75)
-		var mat_kind := material_kind_for(id)
-		var pitch := 0.52 if id == &"chassis" else (0.72 if mat_kind == &"painted_steel" else (1.18 if mat_kind == &"stainless_steel" else 0.96))
-		_game.feedback.play_click(pitch, strength)
+	report_impact_event(id, body, speed)

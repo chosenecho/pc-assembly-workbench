@@ -53,6 +53,12 @@ var last_clipped := false
 var _sphere := SphereShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
 var _last_safe_pos := Vector3(-0.16, 1.95, 0.92)
+var _shake_trauma: float = 0.0
+var _shake_time: float = 0.0
+
+
+func add_shake(intensity: float) -> void:
+	_shake_trauma = clampf(_shake_trauma + clampf(intensity, 0.0, 1.0), 0.0, 1.0)
 
 
 func _init() -> void:
@@ -286,6 +292,11 @@ func step(delta: float) -> void:
 	_yaw = lerpf(_yaw, _goal_yaw, alpha)
 	_pitch = lerpf(_pitch, _goal_pitch, alpha)
 	_distance = lerpf(_distance, _goal_distance, alpha)
+	if _shake_trauma > 0.001:
+		_shake_time += delta * 46.0
+		_shake_trauma = maxf(0.0, _shake_trauma - delta * 2.8)
+	else:
+		_shake_trauma = 0.0
 	_sync_camera()
 
 
@@ -373,7 +384,12 @@ func _sync_camera() -> void:
 	_last_safe_pos = safe_pos
 	var actual_dist := safe_pos.distance_to(_target)
 	_camera.near = clampf(actual_dist * 0.06, 0.010, 0.015)
-	_camera.global_position = safe_pos
+	if _shake_trauma > 0.001:
+		var amp := _shake_trauma * _shake_trauma * 0.014
+		var shake_vec := Vector3(sin(_shake_time * 1.3), cos(_shake_time * 1.9), sin(_shake_time * 2.3)) * amp
+		_camera.global_position = safe_pos + shake_vec
+	else:
+		_camera.global_position = safe_pos
 	if safe_pos.distance_squared_to(_target) > 0.000025:
 		var up := Vector3.UP
 		if absf((_target - safe_pos).normalized().dot(up)) > 0.995:
