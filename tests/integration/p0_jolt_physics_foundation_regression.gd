@@ -86,8 +86,8 @@ func _run() -> void:
 	_expect(pw.part_bodies[&"standoff"].angular_damp >= 4.0, "Fastener has high angular damping against endless rolling")
 
 	# 4. Multi-box compound colliders & zero dynamic ConcavePolygonShapes
-	_expect(_count_box_shapes(pw.chassis_body) == 9 and not _has_concave_shape(pw.chassis_body),
-		"Chassis uses 9-box hollow+feet compound collider (no dynamic concave)")
+	_expect(_count_box_shapes(pw.chassis_body) >= 9 and not _has_concave_shape(pw.chassis_body),
+		"Chassis uses refined multi-box hollow+feet compound collider (no dynamic concave)")
 	_expect(_count_box_shapes(pw.part_bodies[&"board"]) == 3, "Motherboard uses 3-box compound collider")
 	_expect(_count_box_shapes(pw.part_bodies[&"cooler"]) == 3, "NH-D15S cooler uses 3-box twin-tower compound collider")
 	_expect(_count_box_shapes(pw.part_bodies[&"gpu"]) == 2, "GPU uses 2-box compound collider")

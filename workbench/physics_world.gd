@@ -8,6 +8,7 @@ extends Node3D
 const PCMachine := preload("res://core/pc_machine.gd")
 const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
 const PhysicsGrabber := preload("res://workbench/physics_grabber.gd")
+const ChassisPhysics := preload("res://workbench/chassis_physics.gd")
 const Fasteners := preload("res://assembly/mounts/precision_fasteners.gd")
 
 # Collision Layer Matrix (Bits 0..6; Bit 23 reserved exclusively for PrecisionCollision)
@@ -70,7 +71,10 @@ var _game: Node3D
 var materials: Dictionary[StringName, PhysicsMaterial] = {}
 var _env_bodies: Dictionary[StringName, StaticBody3D] = {}
 var grabber := PhysicsGrabber.new()
+var chassis_physics := ChassisPhysics.new()
 var chassis_body: RigidBody3D
+var pcie_cover_collider: CollisionShape3D
+var panel_bodies: Dictionary[StringName, RigidBody3D] = {}
 var chassis_home_tf := Transform3D.IDENTITY
 var chassis_home_inv := Transform3D.IDENTITY
 var chassis_grabbed := false
@@ -101,8 +105,10 @@ func setup(game: Node3D) -> void:
 	_build_material_library()
 	_build_environment_colliders()
 	_build_chassis_body()
+	_build_side_panel_bodies()
 	_build_part_and_tool_bodies()
 	_build_magnetic_bit_area()
+	chassis_physics.setup(_game, self)
 	reset_all()
 
 
@@ -237,6 +243,14 @@ func _build_chassis_body() -> void:
 	_add_body_box(chassis_body, Vector3(-hs.x + wall_t * 0.5, 0.0, 0.0), Vector3(wall_t, s.y, s.z))
 	# Front walnut-slat bezel wall (+X)
 	_add_body_box(chassis_body, Vector3(hs.x - front_t * 0.5, 0.0, 0.0), Vector3(front_t, s.y, s.z))
+	# P2 Refined internal structure: PSU shroud deck + vertical partition + dual PSU slide rails + toggleable PCIe cover
+	var shroud_z := hs.z - foot_h - wall_t - 0.095
+	_add_body_box(chassis_body, Vector3(-hs.x * 0.12, 0.0, shroud_z), Vector3(s.x * 0.72, s.y * 0.84, 0.008))
+	_add_body_box(chassis_body, Vector3(hs.x * 0.24, 0.0, hs.z - foot_h - wall_t - 0.048), Vector3(0.008, s.y * 0.84, 0.092))
+	_add_body_box(chassis_body, Vector3(-hs.x * 0.22, -hs.y + back_t + 0.012, hs.z - foot_h - wall_t - 0.006), Vector3(s.x * 0.48, 0.014, 0.012))
+	_add_body_box(chassis_body, Vector3(-hs.x * 0.22, hs.y * 0.36, hs.z - foot_h - wall_t - 0.006), Vector3(s.x * 0.48, 0.014, 0.012))
+	pcie_cover_collider = _add_body_box(chassis_body, Vector3(-hs.x + wall_t + 0.004, 0.015, 0.048), Vector3(0.006, 0.115, 0.042))
+	pcie_cover_collider.name = "PCIeSlotCoverCollider"
 
 	chassis_body.global_transform = chassis_home_tf
 	chassis_body.reset_physics_interpolation()
@@ -244,13 +258,70 @@ func _build_chassis_body() -> void:
 	add_child(chassis_body)
 
 
-func _add_body_box(parent: CollisionObject3D, center: Vector3, size: Vector3) -> void:
+func _build_side_panel_bodies() -> void:
+	panel_bodies.clear()
+	var specs := {
+		&"glass_panel": {"mass": ChassisPhysics.GLASS_PANEL_MASS, "mat": &"tempered_glass", "size": Vector3(0.415, 0.006, 0.425)},
+		&"cable_panel": {"mass": ChassisPhysics.CABLE_PANEL_MASS, "mat": &"painted_steel", "size": Vector3(0.415, 0.005, 0.425)},
+	}
+	for pid: StringName in specs:
+		var sp: Dictionary = specs[pid]
+		var b := RigidBody3D.new()
+		b.name = "SidePanelBody_" + String(pid)
+		b.mass = float(sp.mass)
+		b.gravity_scale = 1.0
+		b.linear_damp = 0.8
+		b.angular_damp = 1.6
+		b.collision_layer = 0
+		b.collision_mask = 0
+		b.contact_monitor = true
+		b.max_contacts_reported = 4
+		b.continuous_cd = true
+		b.freeze = true
+		b.physics_material_override = materials[sp.mat]
+		_add_body_box(b, Vector3.ZERO, sp.size)
+		b.global_transform = chassis_home_tf.translated(Vector3(0.0, 0.11 if pid == &"glass_panel" else -0.11, 0.0))
+		b.body_entered.connect(_on_body_impact.bind(pid, b))
+		add_child(b)
+		panel_bodies[pid] = b
+
+
+func drop_side_panel(pid: StringName, world_tf: Transform3D, release_vel := Vector3.ZERO) -> bool:
+	var b: RigidBody3D = panel_bodies.get(pid)
+	if not is_instance_valid(b):
+		return false
+	b.collision_layer = LAYER_CHASSIS
+	b.collision_mask = MASK_CHASSIS
+	b.global_transform = world_tf
+	b.reset_physics_interpolation()
+	b.linear_velocity = release_vel.limit_length(1.6)
+	b.angular_velocity = Vector3.ZERO
+	b.freeze = not _game.is_physics_processing()
+	b.sleeping = false
+	chassis_physics.recompute_mass_and_com(true)
+	return true
+
+
+func reattach_side_panel(pid: StringName) -> void:
+	var b: RigidBody3D = panel_bodies.get(pid)
+	if not is_instance_valid(b):
+		return
+	b.freeze = true
+	b.collision_layer = 0
+	b.collision_mask = 0
+	b.linear_velocity = Vector3.ZERO
+	b.angular_velocity = Vector3.ZERO
+	chassis_physics.recompute_mass_and_com(true)
+
+
+func _add_body_box(parent: CollisionObject3D, center: Vector3, size: Vector3) -> CollisionShape3D:
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size.max(Vector3(0.004, 0.004, 0.004))
 	cs.shape = box
 	cs.position = center
 	parent.add_child(cs)
+	return cs
 
 
 func _build_part_and_tool_bodies() -> void:
@@ -421,6 +492,9 @@ func reset_all() -> void:
 
 	for id: StringName in part_bodies:
 		_park_body_at_home(id)
+	for pid: StringName in panel_bodies:
+		reattach_side_panel(pid)
+	chassis_physics.reset()
 	_pending_physics_unlock = true
 
 
@@ -818,6 +892,11 @@ func tick(delta: float) -> void:
 
 	# 1d. Update magnetic screwdriver tip area and any attached loose fastener
 	_tick_magnetic_bit()
+
+	# 1e. P2: Dynamic chassis mass/CoM, PCIe slot cover collider sync, real-time posture inference & continuous gravity/shock slip
+	if is_instance_valid(pcie_cover_collider):
+		pcie_cover_collider.disabled = _game.gpu_covers_removed or _game.installed.has(&"gpu")
+	chassis_physics.tick(delta, _game.is_physics_processing())
 
 	# Room-bounds anti-tunneling protection for chassis (active in all modes including assessment)
 	if not chassis_grabbed and _is_out_of_room(chassis_body.global_position):
