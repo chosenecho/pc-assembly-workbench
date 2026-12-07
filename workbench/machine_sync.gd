@@ -49,8 +49,8 @@ static func sync_to_machine(game: Node3D) -> void:
 		if is_instance_valid(m2) and m.parts.has(&"m2_cover"):
 			var cover_on: bool = m2._location == M2Cover.Location.FACTORY or m2._location == M2Cover.Location.REFITTED
 			m.parts[&"m2_cover"].state = MountablePart.State.MOUNTED if cover_on else MountablePart.State.TRAY
-			if m.surfaces.has(&"m2_thermal_film"):
-				var s_m2 = m.surfaces[&"m2_thermal_film"]
+			if m.surfaces.has(&"m2_liner"):
+				var s_m2 = m.surfaces[&"m2_liner"]
 				s_m2.reset()
 				if bool(m2.liner_peeled):
 					s_m2.complete_all()
@@ -90,8 +90,8 @@ static func sync_to_machine(game: Node3D) -> void:
 					var on_board: bool = sc.state == CoolerMount.State.ON_BOARD or sc.state == CoolerMount.State.FIXED
 					m.fasteners[fid].location = FastenerPrimitive.Location.SEATED if on_board else FastenerPrimitive.Location.TRAY
 					m.fasteners[fid].depth = m.fasteners[fid].travel if sc.state == CoolerMount.State.FIXED else 0.0
-		if m.surfaces.has(&"thermal_paste"):
-			var s_paste = m.surfaces[&"thermal_paste"]
+		if m.surfaces.has(&"cpu_paste"):
+			var s_paste = m.surfaces[&"cpu_paste"]
 			s_paste.reset()
 			for site_idx: int in precision.controls.filled_sites:
 				s_paste.apply_site(site_idx)
@@ -146,38 +146,67 @@ static func sync_to_machine(game: Node3D) -> void:
 				mf.location = FastenerPrimitive.Location.SEATED if mounted else FastenerPrimitive.Location.TRAY
 				mf.depth = mf.travel * clampf(float(entry.depth) / maxf(0.0001, float(entry.travel)), 0.0, 1.0) if mounted else 0.0
 
-	# 5. Mechanisms (AM5 lever, DIMM clips, M.2 rotary latch, PCIe clip)
-	if m.mechanisms.has(&"am5_latch"):
-		m.mechanisms[&"am5_latch"].open = bool(game.cpu_latch_open)
+	# 5. Mechanisms (AM5 lever, DIMM clips, M.2 rotary latch, PCIe clip, PSU rocker)
+	if m.mechanisms.has(&"am5_lever"):
+		m.mechanisms[&"am5_lever"].open = bool(game.cpu_latch_open)
 	if m.mechanisms.has(&"m2_latch"):
 		m.mechanisms[&"m2_latch"].open = not bool(game.ssd_fastened)
 	if has_precision:
-		if m.mechanisms.has(&"pcie_latch"):
-			m.mechanisms[&"pcie_latch"].open = bool(precision.pcie_clip_open)
-		if m.mechanisms.has(&"dimm_a2_clips"):
-			m.mechanisms[&"dimm_a2_clips"].open = precision.ram_clip_open(&"ram_a", 0) or precision.ram_clip_open(&"ram_a", 1)
-		if m.mechanisms.has(&"dimm_b2_clips"):
-			m.mechanisms[&"dimm_b2_clips"].open = precision.ram_clip_open(&"ram_b", 0) or precision.ram_clip_open(&"ram_b", 1)
+		if m.mechanisms.has(&"pcie_clip"):
+			m.mechanisms[&"pcie_clip"].open = bool(precision.pcie_clip_open)
+		if m.mechanisms.has(&"dimm_a2_north"):
+			m.mechanisms[&"dimm_a2_north"].open = precision.ram_clip_open(&"ram_a", 0)
+		if m.mechanisms.has(&"dimm_a2_south"):
+			m.mechanisms[&"dimm_a2_south"].open = precision.ram_clip_open(&"ram_a", 1)
+		if m.mechanisms.has(&"dimm_b2_north"):
+			m.mechanisms[&"dimm_b2_north"].open = precision.ram_clip_open(&"ram_b", 0)
+		if m.mechanisms.has(&"dimm_b2_south"):
+			m.mechanisms[&"dimm_b2_south"].open = precision.ram_clip_open(&"ram_b", 1)
 
-	# 6. Cables
+	# 6. Cables (6 internal + 6 front-IO/front-fan + 3 external + grommets + modular PSU ends)
 	var cable_sockets := {
 		&"board": &"atx_24pin",
-		&"cpu_1": &"eps_8pin_1",
-		&"cpu_2": &"eps_8pin_2",
-		&"gpu": &"gpu_12vhpwr",
+		&"cpu_1": &"cpu_eps1",
+		&"cpu_2": &"cpu_eps2",
+		&"gpu": &"gpu_16pin",
 		&"cpu_fan": &"cpu_fan1",
 		&"rear_fan": &"sys_fan1",
 	}
+	var phys = game.get("physical_cables")
 	for cid: StringName in cable_sockets:
 		if not m.cables.has(cid):
 			continue
 		var c = m.cables[cid]
-		if game.connected.has(cid):
-			if c.double_ended and c.source_connected_socket == &"" and not c.source_socket_ids.is_empty():
-				c.source_connected_socket = c.source_socket_ids[0]
-			c.connected_socket = cable_sockets[cid]
-		else:
-			c.connected_socket = &""
+		if c.double_ended:
+			var psu_ok: bool = not is_instance_valid(phys) or phys.is_psu_modular_plugged(cid)
+			c.source_connected_socket = c.source_socket_ids[0] if (psu_ok and not c.source_socket_ids.is_empty()) else &""
+		if is_instance_valid(phys) and phys.routed_grommets.has(cid):
+			c.routed_grommet = phys.routed_grommets[cid]
+		c.connected_socket = cable_sockets[cid] if game.connected.has(cid) else &""
+
+	if game.manual_training != null and game.manual_training.procedures != null:
+		var procs = game.manual_training.procedures
+		var proc_cables := [
+			[45, &"power_sw", &"power_sw"],
+			[46, &"hd_audio", &"hd_audio"],
+			[47, &"usb_a_lead", &"usb_a_lead"],
+			[47, &"usb_c_lead", &"usb_c_lead"],
+			[48, &"fan_front_top", &"fan_front_top"],
+			[48, &"fan_front_bottom", &"fan_front_bottom"],
+			[52, &"ac_cord", &"ac_cord"],
+			[52, &"video_cable", &"dp_cable"],
+			[52, &"keyboard", &"usb_keyboard"],
+		]
+		for row in proc_cables:
+			var cid: StringName = row[2]
+			if not m.cables.has(cid):
+				continue
+			var c = m.cables[cid]
+			c.connected_socket = procs.placed_target(int(row[0]), row[1])
+			if is_instance_valid(phys) and phys.routed_grommets.has(row[1]):
+				c.routed_grommet = phys.routed_grommets[row[1]]
+		if m.mechanisms.has(&"psu_switch"):
+			m.mechanisms[&"psu_switch"].open = procs.has_placement(52, &"psu_switch", &"switch_i")
 
 	m.powered = bool(game.powered)
 	m.posture = game.chassis_posture

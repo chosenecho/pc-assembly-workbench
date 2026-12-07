@@ -22,6 +22,7 @@ const HardwareMonitor := preload("res://workbench/hardware_monitor.gd")
 const WorkshopSurface := preload("res://workbench/workshop_surface.gd")
 const PCMachine := preload("res://core/pc_machine.gd")
 const MachineSync := preload("res://workbench/machine_sync.gd")
+const PhysicalCables3D := preload("res://workbench/physical_cables_3d.gd")
 const North7700XManifest := preload("res://platform/north_7700x/platform_manifest.gd")
 const WorkbenchLayout := preload("res://platform/north_7700x/workbench_layout.gd")
 const BOARD_ID := "msi.mag.b650.tomahawk.wifi"
@@ -83,6 +84,7 @@ var slot_nodes := {}
 var cable_meshes := {}
 var cable_ports := {}
 var cable_router: CableRouter
+var physical_cables: PhysicalCables3D
 var _cable_paths: Dictionary[StringName, PackedVector3Array] = {}
 var installed := {}
 var connected := {}
@@ -181,6 +183,9 @@ func _ready() -> void:
 	add_child(front_io)
 	front_io.setup(self, _front_io_task, manual_training.installed_front_io_harnesses)
 	front_io.feedback_presented.connect(func(text: String) -> void: status.text = text)
+	physical_cables = PhysicalCables3D.new()
+	add_child(physical_cables)
+	physical_cables.setup(self)
 	add_child(service_panel)
 	service_panel.setup(self)
 	service_panel.closed.connect(_service_panel_closed)
@@ -411,6 +416,16 @@ func set_chassis_posture(target_posture: int) -> Dictionary:
 		chassis_node.transform = delta * chassis_base_transform
 	if is_instance_valid(delivery_panels):
 		delivery_panels.transform = delta
+	var pulled_ext: Array = res.get("disconnected_external", [])
+	if not pulled_ext.is_empty() and manual_training != null and manual_training.procedures != null:
+		var procs = manual_training.procedures
+		for cid in pulled_ext:
+			var proc_src: StringName = &"video_cable" if cid == &"dp_cable" else (&"keyboard" if cid == &"usb_keyboard" else cid)
+			var tgt: StringName = procs.placed_target(52, proc_src)
+			if tgt != &"":
+				procs.remove_placement(52, proc_src, tgt)
+	if is_instance_valid(physical_cables):
+		physical_cables.refresh()
 	var slipped: Array = res.get("slipped_parts", [])
 	if not slipped.is_empty():
 		var names := PackedStringArray()
@@ -2171,6 +2186,9 @@ func connect_cable(id: StringName) -> bool:
 	if not wire[1].is_empty() and not installed.has(&"psu"):
 		status.text = "先安装电源。"
 		return false
+	if not wire[1].is_empty() and is_instance_valid(physical_cables) and not physical_cables.is_psu_modular_plugged(id):
+		status.text = "先在背线面把 %s 的电源模组端插紧。" % wire[0]
+		return false
 	if not wire[1].is_empty() and not catalog.matches_power_cable(wire[1], parts[&"psu"].definition, wire[2]):
 		status.text = "线材型号或插头规格不匹配。"
 		return false
@@ -2364,6 +2382,8 @@ func reset_build() -> void:
 	latch_model.position.y = 0.0
 	precision.reset()
 	precision_desktop.on_reset()
+	if is_instance_valid(physical_cables):
+		physical_cables.reset()
 	power_light.material_override = make_material(Color("ae742d"))
 	refresh_parts()
 	status.text = "按 H 定位，数字键切换视角。"
@@ -2436,5 +2456,7 @@ func refresh_parts() -> void:
 		else:
 			_cable_paths[id] = path
 			CableConnector.show_lead(cable, path, tip.global_transform)
+	if is_instance_valid(physical_cables):
+		physical_cables.refresh()
 	count_label.text = "零件  %02d/%02d     主板螺丝  %d/%d     接线  %d/%d" % [installed.size(), parts.size(), fastened_screw_count(), screw_targets.size(), connected.size(), CONNECTIONS.size()]
 	MachineSync.sync_to_machine(self)

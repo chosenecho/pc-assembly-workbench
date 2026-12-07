@@ -74,11 +74,13 @@ func _run() -> void:
 	_expect(absf(up_aabb.get_center().z) < 0.015, "UPRIGHT chassis centered on Z (z=%.4f)" % up_aabb.get_center().z)
 
 	# Flipping away from UPRIGHT while AC cord is plugged safely pulls external cords loose
-	game.machine.install_part(&"psu")
-	var r_ac: Dictionary = game.machine.connect_cable_device(&"ac_cord", &"psu_ac")
-	_expect(r_ac.ok, "AC cord plugs into installed PSU")
+	game.installed[&"psu"] = true
+	game.refresh_parts()
+	var r_ac: bool = game.physical_cables.toggle_ac_cord()
+	_expect(r_ac and game.machine.cables[&"ac_cord"].connected_socket == &"psu_ac", "AC cord plugs into installed PSU")
 	var r_flat: Dictionary = game.set_chassis_posture(PCMachine.ChassisPosture.FLAT_BOARD)
-	_expect(r_flat.ok and &"ac_cord" in r_flat.disconnected_external, "Flipping away from UPRIGHT disconnects external AC cord safely")
+	_expect(r_flat.ok and &"ac_cord" in r_flat.disconnected_external and game.manual_training.procedures.placed_target(52, &"ac_cord") == &"",
+		"Flipping away from UPRIGHT disconnects external AC cord safely")
 	_expect(chassis.transform.is_equal_approx(base_tf), "FLAT_BOARD restores exact original transform")
 	# Unfastened board slips back when flipped
 	game.machine.install_part(&"standoff")

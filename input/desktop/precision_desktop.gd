@@ -531,6 +531,20 @@ func _handle_left_click(shift_pressed: bool) -> void:
 			_workbench.peel_cooler_base_guard()
 		&"toggle_gpu_covers":
 			_workbench.set_gpu_covers_removed(not _workbench.gpu_covers_removed)
+		&"toggle_psu_rocker":
+			_workbench.physical_cables.toggle_psu_rocker()
+		&"toggle_ac_cord":
+			_workbench.physical_cables.toggle_ac_cord()
+		&"toggle_dp_cable":
+			_workbench.physical_cables.toggle_dp_cable(_hover.get("target", &"gpu_dp"))
+		&"toggle_keyboard_cable":
+			_workbench.physical_cables.toggle_keyboard_cable()
+		&"toggle_direct_front_io":
+			_workbench.physical_cables.toggle_front_io_cable(_hover.cable_id)
+		&"toggle_psu_modular_end":
+			_workbench.physical_cables.toggle_psu_modular_end(_hover.cable_id)
+		&"cycle_cable_grommet":
+			_workbench.physical_cables.cycle_cable_grommet(_hover.cable_id)
 
 
 func _handle_right_click() -> void:
@@ -890,6 +904,8 @@ func _collect_hotspots() -> Array[Dictionary]:
 		"focus_dist": 0.36,
 		"prompt": "[左键] 关闭模拟整机" if _workbench.powered else "[左键] 按下开机键（运行模拟自检）",
 	})
+	if is_instance_valid(_workbench.physical_cables):
+		_workbench.physical_cables.collect_desktop_hotspots(list)
 	if _workbench.powered:
 		return list
 
