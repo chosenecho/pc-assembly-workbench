@@ -7,6 +7,8 @@ extends Node3D
 
 const PCMachine := preload("res://core/pc_machine.gd")
 const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
+const PhysicsGrabber := preload("res://workbench/physics_grabber.gd")
+const Fasteners := preload("res://assembly/mounts/precision_fasteners.gd")
 
 # Collision Layer Matrix (Bits 0..6; Bit 23 reserved exclusively for PrecisionCollision)
 const LAYER_ENV_STATIC := 1 << 0       # 1  - ESD mat, bench slab, service bed, floor
@@ -67,15 +69,23 @@ const IMPACT_COOLDOWN_MS := 140
 var _game: Node3D
 var materials: Dictionary[StringName, PhysicsMaterial] = {}
 var _env_bodies: Dictionary[StringName, StaticBody3D] = {}
+var grabber := PhysicsGrabber.new()
 var chassis_body: RigidBody3D
 var chassis_home_tf := Transform3D.IDENTITY
 var chassis_home_inv := Transform3D.IDENTITY
 var chassis_grabbed := false
+var _chassis_grab_target := Transform3D.IDENTITY
 
 var part_bodies: Dictionary[StringName, RigidBody3D] = {}
 var part_home_tfs: Dictionary[StringName, Transform3D] = {}
+var loose_fastener_bodies: Dictionary[StringName, RigidBody3D] = {}
+var magnetic_bit_area: Area3D
+var magnetic_attached_id: StringName = &""
+var magnetic_attached_body: RigidBody3D = null
+var _magnetic_cooldown_ms := 0
 var _last_impact_ms: Dictionary[StringName, int] = {}
 var out_of_bounds_recoveries := 0
+var _session_pd_id: StringName = &""
 
 var _chassis_flip_active := false
 var _chassis_flip_elapsed := 0.0
@@ -92,6 +102,7 @@ func setup(game: Node3D) -> void:
 	_build_environment_colliders()
 	_build_chassis_body()
 	_build_part_and_tool_bodies()
+	_build_magnetic_bit_area()
 	reset_all()
 
 
@@ -377,9 +388,28 @@ func _collect_visual_meshes(node: Node3D, out: Array[MeshInstance3D]) -> void:
 			_collect_visual_meshes(child, out)
 
 
+func _build_magnetic_bit_area() -> void:
+	magnetic_bit_area = Area3D.new()
+	magnetic_bit_area.name = "MagneticDriverBitArea"
+	magnetic_bit_area.collision_layer = 0
+	magnetic_bit_area.collision_mask = LAYER_FASTENER
+	magnetic_bit_area.monitoring = true
+	magnetic_bit_area.monitorable = false
+	var cs := CollisionShape3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = 0.008
+	cs.shape = sph
+	magnetic_bit_area.add_child(cs)
+	add_child(magnetic_bit_area)
+
+
 func reset_all() -> void:
+	grabber.release_all(false)
+	_session_pd_id = &""
+	release_magnetic_fastener(Vector3.ZERO, false)
 	_chassis_flip_active = false
 	chassis_grabbed = false
+	_chassis_grab_target = chassis_home_tf
 	_last_chassis_delta = Transform3D.IDENTITY
 	if is_instance_valid(chassis_body):
 		chassis_body.freeze = true
@@ -467,32 +497,192 @@ func begin_chassis_drag() -> bool:
 		return false
 	_chassis_flip_active = false
 	chassis_grabbed = true
-	chassis_body.freeze = true
-	chassis_body.linear_velocity = Vector3.ZERO
-	chassis_body.angular_velocity = Vector3.ZERO
+	_chassis_grab_target = chassis_body.global_transform
+	grabber.begin_grab(&"chassis", chassis_body, _chassis_grab_target, _game.is_physics_processing())
 	return true
 
 
-func move_chassis_drag(world_origin: Vector3, yaw_rad := 0.0) -> void:
+func move_chassis_drag(world_origin: Vector3, yaw_rad := 0.0, snap_immediate := false) -> void:
 	if not chassis_grabbed or not is_instance_valid(chassis_body):
 		return
-	var cur := chassis_body.global_transform
-	var rot := cur.basis
+	var rot := _chassis_grab_target.basis
 	if absf(yaw_rad) > 0.0001:
 		rot = Basis(Vector3.UP, yaw_rad) * rot
-	chassis_body.global_transform = Transform3D(rot.orthonormalized(), world_origin)
-	sync_chassis_composite(true)
+	_chassis_grab_target = Transform3D(rot.orthonormalized(), world_origin)
+	grabber.set_target(&"chassis", _chassis_grab_target)
+	if snap_immediate or not _game.is_physics_processing():
+		chassis_body.global_transform = _chassis_grab_target
+		chassis_body.linear_velocity = Vector3.ZERO
+		chassis_body.angular_velocity = Vector3.ZERO
+		chassis_body.reset_physics_interpolation()
+		sync_chassis_composite(true)
+
+
+func set_chassis_drag_pose(target_tf: Transform3D, snap_immediate := false) -> void:
+	if not chassis_grabbed or not is_instance_valid(chassis_body):
+		return
+	_chassis_grab_target = Transform3D(target_tf.basis.orthonormalized(), target_tf.origin)
+	grabber.set_target(&"chassis", _chassis_grab_target)
+	if snap_immediate or not _game.is_physics_processing():
+		chassis_body.global_transform = _chassis_grab_target
+		chassis_body.linear_velocity = Vector3.ZERO
+		chassis_body.angular_velocity = Vector3.ZERO
+		chassis_body.reset_physics_interpolation()
+		sync_chassis_composite(true)
+
+
+func rotate_chassis_drag(delta_basis: Basis) -> void:
+	if not chassis_grabbed or not is_instance_valid(chassis_body):
+		return
+	_chassis_grab_target.basis = (delta_basis * _chassis_grab_target.basis).orthonormalized()
+	grabber.set_target(&"chassis", _chassis_grab_target)
+	if not _game.is_physics_processing():
+		chassis_body.global_transform = _chassis_grab_target
+		sync_chassis_composite(true)
+
+
+func get_chassis_drag_target() -> Transform3D:
+	return _chassis_grab_target
 
 
 func release_chassis_drag(release_vel := Vector3.ZERO) -> void:
 	if not chassis_grabbed or not is_instance_valid(chassis_body):
 		return
 	chassis_grabbed = false
-	if _game.is_physics_processing():
-		chassis_body.freeze = false
-		chassis_body.sleeping = false
-		chassis_body.linear_velocity = release_vel.limit_length(1.2)
+	grabber.release_grab(&"chassis", release_vel, _game.is_physics_processing())
 	sync_chassis_composite(true)
+
+
+func begin_pd_grab(id: StringName, target_tf: Transform3D) -> bool:
+	var body: RigidBody3D = chassis_body if id == &"chassis" else part_bodies.get(id, loose_fastener_bodies.get(id, null))
+	if not is_instance_valid(body):
+		return false
+	if id == &"chassis":
+		chassis_grabbed = true
+		_chassis_grab_target = target_tf
+	else:
+		body.collision_layer = layer_for(id)
+		body.collision_mask = mask_for(id)
+	grabber.begin_grab(id, body, target_tf, _game.is_physics_processing())
+	return true
+
+
+func set_pd_grab_target(id: StringName, target_tf: Transform3D, manual_press_n := 0.0) -> void:
+	if id == &"chassis":
+		_chassis_grab_target = Transform3D(target_tf.basis.orthonormalized(), target_tf.origin)
+	grabber.set_target(id, target_tf, manual_press_n)
+
+
+func release_pd_grab(id: StringName, release_vel := Vector3.ZERO) -> void:
+	if id == &"chassis":
+		chassis_grabbed = false
+	grabber.release_grab(id, release_vel, _game.is_physics_processing())
+
+
+func raycast_chassis_hit(ray_origin: Vector3, ray_dir: Vector3, max_dist := 4.0) -> Dictionary:
+	if not is_instance_valid(chassis_body):
+		return {}
+	var space := get_world_3d().direct_space_state
+	if space != null:
+		var q := PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + ray_dir.normalized() * max_dist, LAYER_CHASSIS)
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty() and hit.get("collider") == chassis_body:
+			return hit
+	# Fallback AABB hit when physics_process is disabled in headless tests
+	var geom := _game.chassis_node.get_node_or_null(^"Geometry") as MeshInstance3D
+	if geom != null:
+		var world_aabb := geom.global_transform * geom.get_aabb()
+		var hit_pos = world_aabb.intersects_ray(ray_origin, ray_dir.normalized())
+		if hit_pos is Vector3:
+			return {"position": hit_pos, "collider": chassis_body}
+	return {}
+
+
+func register_loose_fastener(id: StringName, body: RigidBody3D) -> void:
+	if is_instance_valid(body):
+		loose_fastener_bodies[id] = body
+
+
+func unregister_loose_fastener(id: StringName) -> void:
+	if magnetic_attached_id == id:
+		release_magnetic_fastener(Vector3.ZERO, false)
+	loose_fastener_bodies.erase(id)
+
+
+func try_magnetic_pickup_near(tip_pos: Vector3, radius := 0.012) -> StringName:
+	if magnetic_attached_id != &"":
+		return magnetic_attached_id
+	if Time.get_ticks_msec() < _magnetic_cooldown_ms:
+		return &""
+	var best_id: StringName = &""
+	var best_body: RigidBody3D = null
+	var best_dist := radius
+	# Check loose fasteners (standoff + P3 rigid screws/fasteners)
+	var candidates: Dictionary = loose_fastener_bodies.duplicate()
+	if part_bodies.has(&"standoff") and not _game.installed.has(&"standoff") and not _is_body_held_or_mounted(&"standoff"):
+		candidates[&"standoff"] = part_bodies[&"standoff"]
+	for fid: StringName in candidates:
+		var fb: RigidBody3D = candidates[fid]
+		if not is_instance_valid(fb) or fb.collision_layer == 0:
+			continue
+		var d := fb.global_position.distance_to(tip_pos)
+		if d < best_dist:
+			best_dist = d
+			best_id = fid
+			best_body = fb
+	if best_body == null:
+		return &""
+	magnetic_attached_id = best_id
+	magnetic_attached_body = best_body
+	best_body.freeze = true
+	best_body.collision_layer = 0
+	best_body.collision_mask = 0
+	best_body.linear_velocity = Vector3.ZERO
+	best_body.angular_velocity = Vector3.ZERO
+	if is_instance_valid(_game.feedback) and _game.feedback.has_method(&"play_click"):
+		_game.feedback.play_click(1.32, 0.24)
+	return best_id
+
+
+func release_magnetic_fastener(release_vel := Vector3.ZERO, cooldown := true) -> void:
+	if magnetic_attached_id == &"":
+		return
+	var fid := magnetic_attached_id
+	var fb := magnetic_attached_body
+	magnetic_attached_id = &""
+	magnetic_attached_body = null
+	if cooldown:
+		_magnetic_cooldown_ms = Time.get_ticks_msec() + 350
+	if is_instance_valid(fb):
+		fb.collision_layer = LAYER_FASTENER
+		fb.collision_mask = MASK_FASTENER
+		fb.freeze = not _game.is_physics_processing()
+		fb.sleeping = false
+		fb.linear_velocity = release_vel.limit_length(1.2)
+		fb.angular_velocity = Vector3.ZERO
+		if part_bodies.has(fid):
+			_sync_visual_from_body(fid, fb, true)
+
+
+func _tick_magnetic_bit() -> void:
+	if not is_instance_valid(magnetic_bit_area) or not is_instance_valid(_game.precision) or not is_instance_valid(_game.precision.tools):
+		return
+	var tools: Node3D = _game.precision.tools
+	if not is_instance_valid(tools.driver):
+		return
+	var tip_tf: Transform3D = tools.driver.global_transform.translated_local(Fasteners.DRIVER_TIP_OFFSET)
+	magnetic_bit_area.global_transform = tip_tf
+	var driver_held: bool = tools.driver_hand >= 0
+	if not driver_held:
+		if magnetic_attached_id != &"":
+			release_magnetic_fastener(Vector3.ZERO, false)
+		return
+	if magnetic_attached_id != &"" and is_instance_valid(magnetic_attached_body):
+		magnetic_attached_body.global_transform = tip_tf
+		if part_bodies.has(magnetic_attached_id):
+			_sync_visual_from_body(magnetic_attached_id, magnetic_attached_body, false)
+	elif not tools.held_screws.has(tools.driver_hand):
+		try_magnetic_pickup_near(tip_tf.origin, 0.014)
 
 
 ## Drop a held hardware part into real gravity at its exact current visual model world transform.
@@ -601,6 +791,34 @@ func tick(delta: float) -> void:
 			chassis_body.linear_velocity = Vector3(0.0, -0.15, 0.0)
 			chassis_body.angular_velocity = Vector3.ZERO
 
+	# 1b. Sync active PrecisionSession held part into live PD physics so carried parts genuinely push loose props!
+	var held_pid: StringName = _game.precision.part_id if is_instance_valid(_game.precision) else &""
+	if _game.is_physics_processing() and held_pid != &"" and part_bodies.has(held_pid) and is_instance_valid(_game.precision.item) and _game.source_nodes.has(held_pid):
+		var model_local: Transform3D = _game.source_nodes[held_pid].model.transform
+		var body_goal: Transform3D = _game.precision.item.global_transform * model_local.affine_inverse()
+		if _session_pd_id != held_pid:
+			if _session_pd_id != &"":
+				grabber.release_grab(_session_pd_id, Vector3.ZERO, false)
+			_session_pd_id = held_pid
+			var pb: RigidBody3D = part_bodies[held_pid]
+			pb.collision_layer = layer_for(held_pid)
+			pb.collision_mask = mask_for(held_pid)
+			pb.global_transform = body_goal
+			pb.reset_physics_interpolation()
+			grabber.begin_grab(held_pid, pb, body_goal, true)
+		else:
+			var press_n: float = _game.precision_desktop.grab_press_force_n if is_instance_valid(_game.precision_desktop) else 0.0
+			grabber.set_target(held_pid, body_goal, press_n)
+	elif _session_pd_id != &"":
+		grabber.release_grab(_session_pd_id, Vector3.ZERO, false)
+		_session_pd_id = &""
+
+	# 1c. Step all active PD velocity-driven grabs (chassis, carried parts, direct PD grabs)
+	grabber.step_all(delta, _game.is_physics_processing())
+
+	# 1d. Update magnetic screwdriver tip area and any attached loose fastener
+	_tick_magnetic_bit()
+
 	# Room-bounds anti-tunneling protection for chassis (active in all modes including assessment)
 	if not chassis_grabbed and _is_out_of_room(chassis_body.global_position):
 		out_of_bounds_recoveries += 1
@@ -617,6 +835,12 @@ func tick(delta: float) -> void:
 	for id: StringName in part_bodies:
 		var body: RigidBody3D = part_bodies[id]
 		if not is_instance_valid(body):
+			continue
+		if magnetic_attached_id == id:
+			continue
+		if grabber.is_grabbed(id):
+			if id != _session_pd_id:
+				_sync_visual_from_body(id, body, false)
 			continue
 		if _is_body_held_or_mounted(id):
 			if not body.freeze:

@@ -50,8 +50,8 @@ func _run() -> void:
 		var pos: Vector3 = WorkbenchLayout.STAGING_ANCHORS[key]
 		_expect(mat_rect.has_point(Vector2(pos.x, pos.z)), "Staging anchor %s inside ESD mat" % key)
 
-	# 4. Verify 3-posture chassis switching math and transforms
-	_expect(game.posture_buttons.size() == 3, "Three posture buttons created in HUD")
+	# 4. Verify pure-manual chassis HUD (no quick-flip buttons) & posture math API
+	_expect(game.posture_buttons.is_empty() and is_instance_valid(game.posture_badge), "Quick-flip posture buttons removed in favor of manual carrying + read-only posture badge")
 	_expect(game.chassis_posture == PCMachine.ChassisPosture.FLAT_BOARD, "Starts in FLAT_BOARD")
 	var base_tf: Transform3D = chassis.transform
 	var geom: MeshInstance3D = chassis.get_node(^"Geometry")

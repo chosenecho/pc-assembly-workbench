@@ -628,3 +628,35 @@ func _on_feedback(hand_index: int, strength: float) -> void:
 		return
 	var amount := clampf(strength, 0.0, 1.0)
 	controller.trigger_haptic_pulse(HAPTIC, 0.0, lerpf(0.12, 0.70, amount), lerpf(0.025, 0.075, amount), 0.0)
+
+
+## P1: Two-handed VR physical chassis carry via shared PhysicsGrabber PD controller.
+func sync_vr_chassis_grab(physics_world: Node) -> bool:
+	if not is_instance_valid(physics_world) or not is_instance_valid(_session):
+		return false
+	if _session.part_id != &"" or _session.cable_id != &"" or _session.tools.driver_hand >= 0:
+		return false
+	var h0 := _hands[0]
+	var h1 := _hands[1]
+	var both_live := h0.tracking == Tracking.LIVE and h1.tracking == Tracking.LIVE
+	var both_grip := both_live and h0.grip and h1.grip
+	if both_grip:
+		var mid := h0.palm.origin.lerp(h1.palm.origin, 0.5)
+		var span := h1.palm.origin - h0.palm.origin
+		if not physics_world.chassis_grabbed:
+			var d := mid.distance_to(physics_world.chassis_body.global_position)
+			if d <= 0.38 and span.length() >= 0.16:
+				physics_world.begin_chassis_drag()
+		if physics_world.chassis_grabbed:
+			var right_dir := span.normalized() if span.length() > 0.05 else Vector3.RIGHT
+			var avg_up := (h0.palm.basis.y + h1.palm.basis.y).normalized()
+			if avg_up.length_squared() < 0.01:
+				avg_up = Vector3.UP
+			var fwd := right_dir.cross(avg_up).normalized()
+			var up := fwd.cross(right_dir).normalized()
+			var target_tf := Transform3D(Basis(right_dir, up, fwd).orthonormalized(), mid)
+			physics_world.set_chassis_drag_pose(target_tf)
+			return true
+	elif physics_world.chassis_grabbed:
+		physics_world.release_chassis_drag(Vector3.ZERO)
+	return false

@@ -145,6 +145,7 @@ var chassis_interior: Node3D
 var chassis_base_transform := Transform3D.IDENTITY
 var chassis_posture: int = PCMachine.ChassisPosture.FLAT_BOARD
 var posture_buttons: Array[Button] = []
+var posture_badge: Label
 var tidy_button: Button
 var physics_world: PhysicsWorld
 var mode_controller: ModeController = ModeController.new(self)
@@ -475,6 +476,9 @@ func _sync_posture_buttons() -> void:
 	for i in posture_buttons.size():
 		if is_instance_valid(posture_buttons[i]):
 			posture_buttons[i].set_pressed_no_signal(i == chassis_posture)
+	if is_instance_valid(posture_badge):
+		var names := ["主板面", "背线面", "竖立"]
+		posture_badge.text = "机箱 · %s (Ctrl+左键/C手搬)" % names[clampi(chassis_posture, 0, names.size() - 1)]
 
 
 func build_connections() -> void:
@@ -1591,14 +1595,10 @@ func build_comfort_controls(hud: Control) -> void:
 		button.pressed.connect(set_view_preset.bind(index))
 		button.toggle_mode = true
 		view_buttons.append(button)
-	var posture_labels := ["主板面", "背线面", "竖立"]
-	var posture_tips := ["机箱平放：主板侧朝上", "机箱翻面：背线侧朝上走线", "机箱竖立：直立展示与通电交付"]
-	for p_idx in posture_labels.size():
-		var p_btn := add_comfort_button(toolbar, posture_labels[p_idx])
-		p_btn.tooltip_text = posture_tips[p_idx]
-		p_btn.toggle_mode = true
-		p_btn.pressed.connect(set_chassis_posture.bind(p_idx))
-		posture_buttons.append(p_btn)
+	# P1: Quick-flip posture buttons removed; chassis orientation is controlled purely by manual PD carrying (Ctrl+LMB or C + R-rotate).
+	posture_buttons.clear()
+	posture_badge = add_hud_label(toolbar, "机箱 · 主板面 (Ctrl+左键/C手搬)", 13)
+	posture_badge.add_theme_color_override(&"font_color", Color("a9c4cf"))
 	_sync_posture_buttons()
 	tidy_button = add_comfort_button(toolbar, "整理桌面")
 	tidy_button.tooltip_text = "将桌面上散落的未装零件和工具整理回防静电垫"

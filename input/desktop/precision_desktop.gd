@@ -16,7 +16,7 @@ const M2Cover := preload("res://assembly/mounts/precision_m2_cover.gd")
 const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
 const DimmOperation := preload("res://assembly/mounts/dimm_operation.gd")
 
-const CONTROLS: String = "左键 拿起/安装/放螺丝 · T 切换电动螺丝刀 · 按住左键 拧紧 · Shift+左键 反转拆松 · 右键短按 物理松手放下 · C 搬起/放下机箱\n右键拖拽 环视 · WASD 水平移动 · Q/E 升降视角 · Alt 微调镜头 · 滚轮 近景缩放 · F 聚焦 · 1-4 视角"
+const CONTROLS: String = "左键 拿起/安装/放螺丝 · T 电动螺丝刀 · 按住左键 拧紧 · Shift+左键 反转拆松 · 右键短按 重力放下\n抓握6DoF：滚轮 控高/下压 · R+鼠标 三轴旋转(Shift 15°) · Alt 0.25x微操 · Ctrl+左键/C 纯手搬翻转机箱\n右键拖拽 环视 · WASD 移动 · Q/E 升降 · 滚轮 缩放 · F 聚焦 · 1-4 视角"
 
 const REST_BASIS := Basis(Vector3.RIGHT, -PI * 0.5)
 const PARK_LEFT := Transform3D(REST_BASIS, Vector3(-1.35, 1.18, 0.52))
@@ -136,6 +136,16 @@ var _lmb_down := false
 var _cable_palm_basis := REST_BASIS
 var _hover: Dictionary = {}
 var _hotspots: Array[Dictionary] = []
+
+# P1 6DoF Hybrid Intuitive Grab State (wheel height/press + R+mouse 3-axis rotate + Alt 0.25x micro)
+var grab_height_offset := 0.0
+var grab_press_force_n := 0.0
+var grab_rot_basis := Basis.IDENTITY
+var _grab_base_basis := Basis.IDENTITY
+var _grab_base_part_id: StringName = &""
+var rotate_mode_active := false
+var _rot_snap_accum := Vector3.ZERO
+var _chassis_lift_y := 1.12
 
 # Sequenced multi-frame hand choreography queue
 var _queue: Array[Dictionary] = []
@@ -348,9 +358,128 @@ func part_hand_visual(index: int, input: Dictionary, on_part: bool, delta: float
 	return visual
 
 
+func _is_holding_6dof_object() -> bool:
+	if is_instance_valid(_workbench) and is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
+		return true
+	if is_instance_valid(_session):
+		if _session.part_id != &"" or _session.cable_id != &"":
+			return true
+		if is_instance_valid(_session.tools) and _session.tools.driver_hand >= 0:
+			return true
+	return false
+
+
+func reset_6dof_offsets() -> void:
+	grab_height_offset = 0.0
+	grab_press_force_n = 0.0
+	grab_rot_basis = Basis.IDENTITY
+	_grab_base_basis = Basis.IDENTITY
+	_grab_base_part_id = &""
+	rotate_mode_active = false
+	_rot_snap_accum = Vector3.ZERO
+
+
+func _apply_6dof_rotation(yaw_rad: float, pitch_rad: float, roll_rad: float, snap_15: bool) -> void:
+	var cam := _viewport.get_camera_3d() if is_instance_valid(_viewport) else null
+	var up_axis := cam.global_basis.y if cam != null else Vector3.UP
+	var right_axis := cam.global_basis.x if cam != null else Vector3.RIGHT
+	var fwd_axis := -cam.global_basis.z if cam != null else Vector3.FORWARD
+	var dy := yaw_rad
+	var dp := pitch_rad
+	var dr := roll_rad
+	if snap_15:
+		var step_rad := deg_to_rad(15.0)
+		_rot_snap_accum += Vector3(dy, dp, dr)
+		dy = floor(_rot_snap_accum.x / step_rad) * step_rad if _rot_snap_accum.x >= 0.0 else ceil(_rot_snap_accum.x / step_rad) * step_rad
+		dp = floor(_rot_snap_accum.y / step_rad) * step_rad if _rot_snap_accum.y >= 0.0 else ceil(_rot_snap_accum.y / step_rad) * step_rad
+		dr = floor(_rot_snap_accum.z / step_rad) * step_rad if _rot_snap_accum.z >= 0.0 else ceil(_rot_snap_accum.z / step_rad) * step_rad
+		_rot_snap_accum -= Vector3(dy, dp, dr)
+	if is_zero_approx(dy) and is_zero_approx(dp) and is_zero_approx(dr):
+		return
+	var delta_b := Basis.IDENTITY
+	if not is_zero_approx(dy):
+		delta_b = Basis(up_axis.normalized(), dy) * delta_b
+	if not is_zero_approx(dp):
+		delta_b = Basis(right_axis.normalized(), dp) * delta_b
+	if not is_zero_approx(dr):
+		delta_b = Basis(fwd_axis.normalized(), dr) * delta_b
+	delta_b = delta_b.orthonormalized()
+	if is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
+		_workbench.physics_world.rotate_chassis_drag(delta_b)
+	elif _session.cable_id != &"":
+		_cable_palm_basis = (delta_b * _cable_palm_basis).orthonormalized()
+	else:
+		if _session.part_id != &"" and is_instance_valid(_session.item) and _grab_base_part_id != _session.part_id:
+			_grab_base_part_id = _session.part_id
+			_grab_base_basis = _session.item.global_basis.orthonormalized()
+		grab_rot_basis = (delta_b * grab_rot_basis).orthonormalized()
+
+
+func _try_ctrl_grab_chassis(screen_pos: Vector2) -> bool:
+	if not is_instance_valid(_workbench) or not is_instance_valid(_workbench.physics_world):
+		return false
+	if _workbench.powered or _workbench.physics_world.chassis_grabbed:
+		return false
+	if is_busy() or not _held_summary().is_empty() or _session.dimm.desktop_active():
+		return false
+	var cam := _viewport.get_camera_3d()
+	if cam == null:
+		return false
+	var ray_o := cam.project_ray_origin(screen_pos)
+	var ray_d := cam.project_ray_normal(screen_pos)
+	var hit: Dictionary = _workbench.physics_world.raycast_chassis_hit(ray_o, ray_d)
+	if hit.is_empty():
+		return false
+	if _workbench.physics_world.begin_chassis_drag():
+		reset_6dof_offsets()
+		var p: Vector3 = _workbench.physics_world.chassis_body.global_position
+		_chassis_lift_y = maxf(p.y + 0.14, 1.12)
+		_workbench.physics_world.move_chassis_drag(Vector3(p.x, _chassis_lift_y, p.z), 0.0, true)
+		_session.call(&"say", "已抓住机箱边框（滚轮控高 · R+鼠标三轴翻转/Shift锁15° · Alt微操 · 左键/右键松手）。")
+		return true
+	return false
+
+
 func handle_input(event: InputEvent) -> bool:
 	if not is_instance_valid(_session) or not is_instance_valid(_viewport):
 		return false
+
+	# P1: Track R key for 3-axis object rotation mode while holding any physical object
+	if event is InputEventKey:
+		var rke := event as InputEventKey
+		var rkey: Key = rke.physical_keycode if rke.physical_keycode != KEY_NONE else rke.keycode
+		if rkey == KEY_R:
+			if rke.pressed and _is_holding_6dof_object():
+				if not rotate_mode_active:
+					rotate_mode_active = true
+					_rot_snap_accum = Vector3.ZERO
+				return true
+			if not rke.pressed and rotate_mode_active:
+				rotate_mode_active = false
+				_rot_snap_accum = Vector3.ZERO
+				return true
+
+	# P1: Wheel controls held object vertical height / downward seating force (or Roll while holding R)
+	if event is InputEventMouseButton:
+		var wmb := event as InputEventMouseButton
+		if wmb.pressed and wmb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and _is_holding_6dof_object() and not wmb.ctrl_pressed:
+			var dir := 1.0 if wmb.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
+			var micro := 0.25 if (wmb.alt_pressed or Input.is_physical_key_pressed(KEY_ALT)) else 1.0
+			if rotate_mode_active or Input.is_physical_key_pressed(KEY_R):
+				var roll_deg := (15.0 if wmb.shift_pressed else 6.0 * micro) * dir
+				_apply_6dof_rotation(0.0, 0.0, deg_to_rad(roll_deg), wmb.shift_pressed)
+			elif is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
+				_chassis_lift_y = clampf(_chassis_lift_y + dir * 0.022 * micro, 0.94, 1.54)
+				var cur_t: Transform3D = _workbench.physics_world.get_chassis_drag_target()
+				cur_t.origin.y = _chassis_lift_y
+				_workbench.physics_world.set_chassis_drag_pose(cur_t)
+			else:
+				grab_height_offset = clampf(grab_height_offset + dir * 0.014 * micro, -0.14, 0.28)
+				if dir < 0.0:
+					grab_press_force_n = clampf(grab_press_force_n + 4.5 * micro, 0.0, 32.0)
+				else:
+					grab_press_force_n = maxf(0.0, grab_press_force_n - 6.0)
+			return true
 
 	var cam_result := orbit.handle_input(event)
 	if cam_result == "consumed":
@@ -364,7 +493,17 @@ func handle_input(event: InputEvent) -> bool:
 		return true
 
 	if event is InputEventMouseMotion:
-		_pointer = (event as InputEventMouseMotion).position
+		var mm := event as InputEventMouseMotion
+		if _is_holding_6dof_object() and (rotate_mode_active or Input.is_physical_key_pressed(KEY_R)) and not orbit.is_dragging():
+			var micro := 0.25 if (mm.alt_pressed or Input.is_physical_key_pressed(KEY_ALT)) else 1.0
+			var snap_15 := mm.shift_pressed or Input.is_physical_key_pressed(KEY_SHIFT)
+			var sens := 0.011 * micro
+			_apply_6dof_rotation(mm.relative.x * sens, mm.relative.y * sens, 0.0, snap_15)
+			return true
+		if _is_holding_6dof_object() and (mm.alt_pressed or Input.is_physical_key_pressed(KEY_ALT)) and not mm.relative.is_zero_approx():
+			_pointer += mm.relative * 0.25
+		else:
+			_pointer = mm.position
 		return true
 
 	if event is InputEventMouseButton:
@@ -374,6 +513,8 @@ func handle_input(event: InputEvent) -> bool:
 			var new_press := mb.pressed and not _lmb_down
 			_lmb_down = mb.pressed
 			if new_press and not orbit.is_dragging():
+				if mb.ctrl_pressed and _try_ctrl_grab_chassis(mb.position):
+					return true
 				_handle_left_click(mb.shift_pressed)
 			elif not mb.pressed:
 				_stop_driving()
@@ -448,7 +589,8 @@ func readout() -> String:
 	if not _drive_target.is_empty():
 		return _driver_readout()
 	if is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
-		return "搬运整台机箱中 · 移动鼠标定位 · 左右方向键旋转 · [左键/右键/C] 松手重力放下"
+		var mod_tag := " [R 旋转中]" if rotate_mode_active else (" [Alt 0.25x微操]" if Input.is_physical_key_pressed(KEY_ALT) else "")
+		return "搬运整台机箱中%s · 滚轮升降 · R+鼠标三轴翻转(Shift 15°) · [左键/右键/C] 重力放下" % mod_tag
 	if not _hover.is_empty():
 		return _hover.get("prompt", "")
 	if _session.part_id != &"" or _session.cable_id != &"":
@@ -467,6 +609,7 @@ func readout() -> String:
 func _handle_left_click(shift_pressed: bool) -> void:
 	if is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
 		_workbench.physics_world.release_chassis_drag(Vector3(0.0, -0.10, 0.0))
+		reset_6dof_offsets()
 		_session.call(&"say", "已松手机箱，重力落回工作台。")
 		return
 	if (is_busy() and _pickup_id == &"" and not _session.dimm.accepts_slot_click()) or not _drive_target.is_empty():
@@ -572,6 +715,7 @@ func _handle_left_click(shift_pressed: bool) -> void:
 func _handle_right_click() -> void:
 	if is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
 		_workbench.physics_world.release_chassis_drag(Vector3(0.0, -0.10, 0.0))
+		reset_6dof_offsets()
 		_session.call(&"say", "已松手机箱，重力落回工作台。")
 		return
 	if _pickup_id != &"":
@@ -1687,13 +1831,15 @@ func _update_idle_or_carry(delta: float) -> void:
 	var alpha := clampf(1.0 - exp(-18.0 * delta), 0.0, 1.0)
 	var cam := _viewport.get_camera_3d()
 
-	# Dragging the entire physical chassis assembly with both virtual hands
+	# Dragging the entire physical chassis assembly with both virtual hands (PD velocity-driven)
 	if is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
-		var target_pos := _project_cursor(cam, 1.12)
-		target_pos.x = clampf(target_pos.x, -0.45, 0.65)
-		target_pos.z = clampf(target_pos.z, -0.25, 0.25)
-		var cur_pos: Vector3 = _workbench.physics_world.chassis_body.global_position
-		_workbench.physics_world.move_chassis_drag(cur_pos.lerp(target_pos, alpha))
+		var target_pos := _project_cursor(cam, _chassis_lift_y)
+		target_pos.x = clampf(target_pos.x, -0.55, 0.72)
+		target_pos.z = clampf(target_pos.z, -0.35, 0.35)
+		target_pos.y = _chassis_lift_y
+		var cur_target: Transform3D = _workbench.physics_world.get_chassis_drag_target()
+		cur_target.origin = cur_target.origin.lerp(target_pos, alpha)
+		_workbench.physics_world.set_chassis_drag_pose(cur_target)
 		var body_pos: Vector3 = _workbench.physics_world.chassis_body.global_position
 		var left_hold := Transform3D(REST_BASIS, body_pos + Vector3(-0.22, 0.0, 0.0))
 		var right_hold := Transform3D(REST_BASIS, body_pos + Vector3(0.22, 0.0, 0.0))
@@ -1895,13 +2041,16 @@ func _desired_carry_part_pose(cam: Camera3D) -> Transform3D:
 		return Transform3D(_session.item.global_basis, mount.origin + axis * (float(_session.profile.travel) + 0.065))
 	var half_y: float = (_workbench.parts[_session.part_id].size as Vector3).y * 0.5
 	var base_clearance := 1.065 if _session.part_id in [&"board", &"psu", &"gpu", &"cooler", &"fan"] else 0.96
-	var base_y := base_clearance + half_y
+	var base_y := maxf(0.895 + half_y, base_clearance + half_y + grab_height_offset)
 	var pos := _project_cursor(cam, base_y)
 	var lifted_y := _chassis_clear_height(_session.part_id, pos, base_y)
-	if lifted_y > base_y + 0.001:
+	if lifted_y > base_y + 0.001 and grab_height_offset >= -0.005:
 		pos = _project_cursor(cam, lifted_y)
 		pos.y = lifted_y
-	return Transform3D(_session.item.global_basis, pos)
+	var desired_basis: Basis = _session.item.global_basis
+	if not grab_rot_basis.is_equal_approx(Basis.IDENTITY) and _grab_base_part_id == _session.part_id:
+		desired_basis = (grab_rot_basis * _grab_base_basis).orthonormalized()
+	return Transform3D(desired_basis, pos)
 
 
 func _set_part_hand_poses(item_pose: Transform3D, alpha: float) -> void:
@@ -2303,15 +2452,18 @@ func toggle_chassis_grab_hotkey() -> bool:
 		return false
 	if _workbench.physics_world.chassis_grabbed:
 		_workbench.physics_world.release_chassis_drag(Vector3(0.0, -0.10, 0.0))
+		reset_6dof_offsets()
 		_session.call(&"say", "已放下机箱。")
 		return true
 	if is_busy() or not _held_summary().is_empty() or _session.dimm.desktop_active():
 		_session.call(&"say", "请先放下手中物品，再按 C 搬起机箱。")
 		return false
 	if _workbench.physics_world.begin_chassis_drag():
+		reset_6dof_offsets()
 		var p: Vector3 = _workbench.physics_world.chassis_body.global_position
-		_workbench.physics_world.move_chassis_drag(Vector3(p.x, maxf(p.y + 0.14, 1.12), p.z))
-		_session.call(&"say", "已双手搬起整台机箱（移动鼠标搬运 · 左右方向键旋转 · 左键/右键/C 重力放下）。")
+		_chassis_lift_y = maxf(p.y + 0.14, 1.12)
+		_workbench.physics_world.move_chassis_drag(Vector3(p.x, _chassis_lift_y, p.z), 0.0, true)
+		_session.call(&"say", "已双手搬起整台机箱（滚轮升降 · R+鼠标三轴翻转/Shift 15° · Alt微操 · 左键/右键/C 重力放下）。")
 		return true
 	return false
 
