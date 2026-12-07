@@ -1894,7 +1894,8 @@ func _desired_carry_part_pose(cam: Camera3D) -> Transform3D:
 		var axis: Vector3 = (mount.basis * (_session.profile.axis as Vector3)).normalized()
 		return Transform3D(_session.item.global_basis, mount.origin + axis * (float(_session.profile.travel) + 0.065))
 	var half_y: float = (_workbench.parts[_session.part_id].size as Vector3).y * 0.5
-	var base_y := 0.96 + half_y
+	var base_clearance := 1.065 if _session.part_id in [&"board", &"psu", &"gpu", &"cooler", &"fan"] else 0.96
+	var base_y := base_clearance + half_y
 	var pos := _project_cursor(cam, base_y)
 	var lifted_y := _chassis_clear_height(_session.part_id, pos, base_y)
 	if lifted_y > base_y + 0.001:

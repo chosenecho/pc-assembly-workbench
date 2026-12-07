@@ -518,8 +518,8 @@ func verify_restart() -> void:
 	aim_and_click(game.power_light.global_position, &"power", 0.34)
 	verify(game.powered and game.display_has_signal(), "Second POST after GPU removal, refit and DP reconnection")
 	verify_firmware_screen()
-	send_key_edge(KEY_R, true)
+	send_key_edge(KEY_F9, true)
 	for frame in ceili(game.RESET_HOLD_SECONDS / STEP):
 		game._physics_process(STEP)
-	send_key_edge(KEY_R, false)
+	send_key_edge(KEY_F9, false)
 	verify(game.installed.is_empty() and game.connected.is_empty() and not game.powered and session.item == null, "Reset after POST and GPU refit")

@@ -187,7 +187,7 @@ func build(hud: Control, on_locate: Callable) -> void:
 	_reset_panel.anchor_right = 0.62
 	_reset_panel.add_theme_stylebox_override(&"panel", box(INK))
 	label(_reset_panel, "重新装机", 23).position = Vector2(22, 11)
-	label(_reset_panel, "继续按住 R 将清空当前工单，松开即可取消。", 16, PAPER).position = Vector2(22, 48)
+	label(_reset_panel, "继续按住 F9 将清空当前工单，松开即可取消。", 16, PAPER).position = Vector2(22, 48)
 	_reset_progress = ProgressBar.new()
 	_reset_panel.add_child(_reset_progress)
 	_reset_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE

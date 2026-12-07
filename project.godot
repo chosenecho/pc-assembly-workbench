@@ -31,3 +31,16 @@ openxr/reference_space=1
 [autoload]
 
 McpInteractionServer="*res://autoload/mcp_interaction_server.gd"
+
+[physics]
+
+common/physics_ticks_per_second=90
+common/physics_interpolation=true
+3d/physics_engine="Jolt Physics"
+jolt_physics_3d/simulation/velocity_steps=12
+jolt_physics_3d/simulation/position_steps=4
+jolt_physics_3d/simulation/penetration_slop=0.001
+jolt_physics_3d/simulation/speculative_contact_distance=0.004
+jolt_physics_3d/simulation/bounce_velocity_threshold=0.25
+jolt_physics_3d/simulation/continuous_cd_movement_threshold=0.25
+jolt_physics_3d/collisions/collision_margin_fraction=0.02

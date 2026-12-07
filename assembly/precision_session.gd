@@ -832,10 +832,23 @@ func resolve_part_pose(wanted: Transform3D) -> Transform3D:
 	# The guided insertion can include deliberate overlap with a modeled socket.
 	# The rest of the bench and all other components continue to block movement.
 	var insertion := guide_entered and delta.slide(axis).length() <= float(profile.clearance) and along >= -0.003 and along <= float(profile.travel) + 0.018 and Profiles.rotation_error(wanted.basis, mount.basis) <= deg_to_rad(profile.degrees)
-	if (part_id in [&"cpu", &"ram_a", &"ram_b"] and insertion) or (part_id == &"ssd" and (guide_entered or ssd_socket_engaged) and delta.length() < 0.028):
+	if (part_id in [&"cpu", &"ram_a", &"ram_b", &"gpu"] and insertion) or (part_id == &"ssd" and (guide_entered or ssd_socket_engaged) and delta.length() < 0.028):
 		receivers.append(active_model(&"board"))
 	if part_id == &"cpu" and insertion and game.cpu_latch_open:
 		receivers.append(game.latch_model)
+	if part_id == &"standoff" and insertion:
+		var case_geom := game.get_node_or_null(^"FractalNorthChassis/Geometry")
+		if case_geom != null:
+			receivers.append(case_geom)
+	if part_id in [&"ram_a", &"ram_b"] and insertion and dimm.both_clips_open(part_id):
+		var board_idx := 1 if game.installed.has(&"board") else 0
+		if controls.clips.has(part_id):
+			for clip in controls.clips[part_id][board_idx]:
+				receivers.append(clip)
+	if part_id == &"gpu" and insertion and pcie_clip_open and is_instance_valid(controls.gpu_clip):
+		receivers.append(controls.gpu_clip)
+	if part_id == &"ssd" and (guide_entered or ssd_socket_engaged) and delta.length() < 0.028 and is_instance_valid(game.ssd_lock):
+		receivers.append(game.ssd_lock)
 	return collision.move_volume(item, wanted, item_volumes, receivers)
 
 

@@ -20,8 +20,8 @@ const ORBIT_SENSITIVITY := 0.0065
 const PAN_SPEED := 0.65
 const VERTICAL_SPEED := 0.48
 const SMOOTH_RATE := 15.0
-const BOUNDS_MIN := Vector3(-1.25, 0.84, -0.78)
-const BOUNDS_MAX := Vector3(1.05, 1.72, 0.78)
+const BOUNDS_MIN := Vector3(-1.45, 0.06, -0.95)
+const BOUNDS_MAX := Vector3(1.15, 1.72, 0.95)
 const ROOM_MIN := Vector3(-2.30, 0.12, -2.30)
 const ROOM_MAX := Vector3(2.30, 2.35, 2.30)
 const TABLE_RECT := Rect2(Vector2(-1.08, -0.405), Vector2(1.90, 0.81))
@@ -77,6 +77,8 @@ func start(workbench: Node3D) -> void:
 	_camera.far = 25.0
 	_camera.v_offset = 0.0
 	_camera.h_offset = 0.0
+	# Camera is driven per-input/frame; disable physics interpolation so mouse unproject & look have zero lag.
+	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_camera.make_current()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_preset(0, true)
@@ -187,6 +189,8 @@ func snap_to_goal() -> void:
 	_pitch = _goal_pitch
 	_distance = _goal_distance
 	_sync_camera()
+	if is_instance_valid(_camera):
+		_camera.reset_physics_interpolation()
 
 
 ## Directly test or move the free camera toward a desired look-at pose (used by scripts & tests).

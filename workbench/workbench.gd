@@ -145,6 +145,7 @@ var chassis_interior: Node3D
 var chassis_base_transform := Transform3D.IDENTITY
 var chassis_posture: int = PCMachine.ChassisPosture.FLAT_BOARD
 var posture_buttons: Array[Button] = []
+var tidy_button: Button
 var physics_world: PhysicsWorld
 var mode_controller: ModeController = ModeController.new(self)
 var mode_badge: Label
@@ -1599,9 +1600,9 @@ func build_comfort_controls(hud: Control) -> void:
 		p_btn.pressed.connect(set_chassis_posture.bind(p_idx))
 		posture_buttons.append(p_btn)
 	_sync_posture_buttons()
-	var tidy_btn := add_comfort_button(toolbar, "整理桌面")
-	tidy_btn.tooltip_text = "将桌面上散落的未装零件和工具整理回防静电垫"
-	tidy_btn.pressed.connect(func() -> void:
+	tidy_button = add_comfort_button(toolbar, "整理桌面")
+	tidy_button.tooltip_text = "将桌面上散落的未装零件和工具整理回防静电垫"
+	tidy_button.pressed.connect(func() -> void:
 		if is_instance_valid(physics_world):
 			physics_world.tidy_loose_parts()
 	)
@@ -1637,7 +1638,7 @@ func build_comfort_controls(hud: Control) -> void:
 	rows.add_theme_constant_override(&"separation", 12)
 	panel.add_child(rows)
 	add_hud_label(rows, "工作台设置", 23)
-	var controls := BenchDisplay.label(rows, PrecisionDesktop.CONTROLS + "\nH 定位工单目标 · 长按 R 重新装机，松开取消", 15, BenchDisplay.MUTED)
+	var controls := BenchDisplay.label(rows, PrecisionDesktop.CONTROLS + "\nH 定位工单目标 · 长按 F9 重新装机，松开取消", 15, BenchDisplay.MUTED)
 	controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	first_setting = add_comfort_slider(rows, "鼠标灵敏度", 0.20, 1.25, 0.05, look_multiplier, " 倍", set_look_multiplier)
 	var graphics := HBoxContainer.new()
@@ -1808,6 +1809,8 @@ func _sync_manual_launcher() -> void:
 	if is_instance_valid(mode_badge) and mode_controller != null:
 		mode_badge.text = "模式 · %s" % mode_controller.mode_label()
 		mode_badge.add_theme_color_override(&"font_color", mode_controller.mode_color())
+	if is_instance_valid(tidy_button):
+		tidy_button.visible = not is_assessment_active()
 
 
 func open_assessment() -> void:
@@ -1927,7 +1930,7 @@ func _input(event: InputEvent) -> void:
 		open_assessment()
 		get_viewport().set_input_as_handled()
 		return
-	if event.physical_keycode == KEY_R and not precision_xr:
+	if event.physical_keycode == KEY_F9 and not precision_xr:
 		if not event.pressed:
 			cancel_reset_hold()
 		elif key_down and reset_hold_elapsed < 0.0 and not settings_panel.visible and not catalog_browser.visible:
@@ -1971,6 +1974,8 @@ func refresh_work_order() -> void:
 	if is_instance_valid(mode_badge) and mode_controller != null:
 		mode_badge.text = "模式 · %s" % mode_controller.mode_label()
 		mode_badge.add_theme_color_override(&"font_color", mode_controller.mode_color())
+	if is_instance_valid(tidy_button):
+		tidy_button.visible = not is_assessment_active()
 	if training_ready:
 		update_debug_leds()
 		work_order = WorkOrder.snapshot(self)
