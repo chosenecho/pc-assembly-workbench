@@ -16,7 +16,7 @@ const M2Cover := preload("res://assembly/mounts/precision_m2_cover.gd")
 const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
 const DimmOperation := preload("res://assembly/mounts/dimm_operation.gd")
 
-const CONTROLS: String = "左键 拿起/安装/批量抓螺丝 · 按住左键 启动电动螺丝刀 · Shift+左键 单拿或反向 · 右键短按 放下 · G 放回背包螺丝\n右键拖拽 旋转视角 · WASD/中键 平移 · Q/E 转视角 · 方向键 转内存/插头 · 滚轮 缩放 · F 聚焦 · 1-4 视角 · Tab 接触点"
+const CONTROLS: String = "左键 拿起/安装/放螺丝 · T 切换电动螺丝刀 · 按住左键 拧紧 · Shift+左键 反转拆松 · 右键短按 放下\n右键拖拽 环视 · WASD 水平移动 · Q/E 升降视角 · Alt 微调镜头 · 滚轮 近景缩放 · F 聚焦 · 1-4 视角"
 
 const REST_BASIS := Basis(Vector3.RIGHT, -PI * 0.5)
 const PARK_LEFT := Transform3D(REST_BASIS, Vector3(-1.35, 1.18, 0.52))
@@ -125,6 +125,8 @@ class Hand:
 
 
 var orbit := OrbitCamera.new()
+## Desktop mode uses native glove-free WYSIWYG manipulation by default (PCVR retains dual 3D gloves).
+var show_virtual_gloves := false
 var _session: Node3D
 var _workbench: Node3D
 var _viewport: Viewport
@@ -387,6 +389,9 @@ func handle_input(event: InputEvent) -> bool:
 			return true
 		if ke.pressed and not ke.echo:
 			match key:
+				KEY_T:
+					toggle_driver_hotkey()
+					return true
 				KEY_F:
 					_focus_current()
 					return true
@@ -469,6 +474,8 @@ func _handle_left_click(shift_pressed: bool) -> void:
 			_queue_seat_board_screw(int(_hover.hole_index))
 		&"seat_board_screw_from_bag":
 			_queue_seat_board_screw_from_bag(int(_hover.hole_index))
+		&"seat_board_screw_with_driver":
+			_seat_board_screw_while_holding_driver(int(_hover.hole_index))
 		&"drive_screw":
 			_begin_driving(_hover, shift_pressed)
 		&"am5_latch":
@@ -833,6 +840,25 @@ func _collect_hotspots() -> Array[Dictionary]:
 	if _session.tools.driver_hand >= 0:
 		if not _workbench.powered:
 			_collect_screw_hotspots(list, true)
+			# Allow continuous click-to-place loose motherboard screws directly while holding the driver!
+			if _workbench.installed.has(&"board") and _has_available_board_screw():
+				for hole_index in _workbench.screw_targets.size():
+					if _workbench.occupied_screw_holes.has(hole_index):
+						continue
+					var hole: Node3D = _workbench.screw_targets[hole_index]
+					list.append({
+						"kind": &"seat_board_screw_with_driver",
+						"hole_index": hole_index,
+						"pos": hole.global_position,
+						"normal": hole.global_basis.y.normalized(),
+						"hit_radius": 0.010,
+						"min_px": 18.0,
+						"max_px": 38.0,
+						"priority": 2,
+						"is_destination": true,
+						"focus_dist": 0.28,
+						"prompt": "[左键] 放入主板螺丝 #%d · 再按住左键拧紧 · [T] 收起电批" % (hole_index + 1),
+					})
 		list.append({
 			"kind": &"park_driver",
 			"pos": _session.tools.driver_rest.origin,
@@ -843,7 +869,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"priority": 1,
 			"is_destination": false,
 			"focus_dist": 0.45,
-			"prompt": "[左键/右键] 放回电动螺丝刀",
+			"prompt": "[左键/右键/T] 放回电动螺丝刀",
 		})
 		return list
 
@@ -1716,9 +1742,10 @@ func _chassis_clear_height(id: StringName, pos: Vector3, default_y: float) -> fl
 func _desired_carry_part_pose(cam: Camera3D) -> Transform3D:
 	var mount: Transform3D = _session.mount_pose()
 	if not _hover.is_empty() and _hover.get("kind") == &"install_part":
-		# Keep chassis-scale parts clear of the case wall until the click starts their entry route.
+		# Smoothly align chassis-scale parts right above their real mount so placement is WYSIWYG.
 		if _session.part_id in [&"board", &"psu", &"gpu", &"cooler", &"fan"]:
-			return _session.item.global_transform
+			var clear_y := _chassis_clear_height(_session.part_id, mount.origin, mount.origin.y + 0.08)
+			return Transform3D(mount.basis, Vector3(mount.origin.x, clear_y, mount.origin.z))
 		var axis: Vector3 = (mount.basis * (_session.profile.axis as Vector3)).normalized()
 		return Transform3D(_session.item.global_basis, mount.origin + axis * (float(_session.profile.travel) + 0.065))
 	var half_y: float = (_workbench.parts[_session.part_id].size as Vector3).y * 0.5
@@ -2100,6 +2127,77 @@ func _queue_power() -> void:
 func _driver_pickup_pose(rest: Transform3D) -> Transform3D:
 	# Approach the horizontal handle from above, with its bit still on the mat.
 	return Transform3D(Basis.looking_at(-rest.basis.z, Vector3.UP), rest.origin)
+
+
+func toggle_driver_hotkey() -> bool:
+	if not is_instance_valid(_session) or not is_instance_valid(_workbench):
+		return false
+	if _workbench.powered:
+		_session.call(&"say", "请先断电再操作电动螺丝刀。")
+		return false
+	if _session.tools.driver_hand >= 0:
+		_stop_driving(true)
+		_queue.clear()
+		_active_step = {}
+		_session.tools.cancel_hand(_session.tools.driver_hand)
+		_hands[1].palm = PARK_RIGHT
+		_hands[1].set_buttons(Btn.NONE)
+		_session.call(&"say", "电动螺丝刀已收起回托盘。")
+		_refresh_hover()
+		return true
+	if is_busy() or not _held_summary().is_empty() or _session.dimm.desktop_active():
+		_session.call(&"say", "请先放下手中部件，再按 T 切换电动螺丝刀。")
+		return false
+	# Instantly equip electric screwdriver into ready pose above bench (hotkey fast-draw).
+	_queue.clear()
+	_active_step = {}
+	var grab := _driver_pickup_pose(_session.tools.driver.global_transform)
+	var ready := Transform3D(_basis_with_z(Vector3.UP, DRIVER_NEUTRAL_ROLL), grab.origin + Vector3.UP * 0.14)
+	_session.tools.driver_hand = 1
+	_session.tools.driver_reverse = false
+	_session.tools.driver.global_transform = ready
+	_hands[1].palm = ready
+	_hands[1].set_buttons(Btn.GRIP)
+	_session.set_hand(1, ready, false, true, false, true)
+	_session.call(&"say", "电动螺丝刀已就绪（T 收起 · 按住左键拧紧 · Shift+左键反转拆松）。")
+	_refresh_hover()
+	return true
+
+
+func _has_available_board_screw() -> bool:
+	if not _bag_board_screws.is_empty():
+		return true
+	for screw: BoardScrew in _workbench.screw_instances:
+		if screw.definition_id == BoardScrew.DEFINITION_ID and screw.state == BoardScrew.State.TRAY:
+			return true
+	return false
+
+
+func _seat_board_screw_while_holding_driver(hole_index: int) -> bool:
+	if not _workbench.installed.has(&"board") or _workbench.occupied_screw_holes.has(hole_index):
+		return false
+	var screw: BoardScrew = null
+	if not _bag_board_screws.is_empty():
+		screw = _bag_board_screws.pop_back()
+		_workbench.update_precision_bag_hud()
+	else:
+		for candidate: BoardScrew in _workbench.screw_instances:
+			if candidate.definition_id == BoardScrew.DEFINITION_ID and candidate.state == BoardScrew.State.TRAY:
+				screw = candidate
+				break
+	if screw == null:
+		return false
+	var hole: Node3D = _workbench.screw_targets[hole_index]
+	screw.seat(screw.session_parent.to_local(hole.global_position))
+	_workbench.occupied_screw_holes[hole_index] = screw
+	var entry = _session.tools._board_entry(hole_index, screw)
+	entry.depth = 0.0
+	entry.update_head()
+	_workbench.refresh_parts()
+	_session.feedback.emit(1, 0.22)
+	_session.call(&"say", "主板螺丝 #%02d 已放入孔位 #%d，按住左键直接拧紧。" % [screw.serial, hole_index + 1])
+	_refresh_hover()
+	return true
 
 
 func _queue_pick_driver() -> void:

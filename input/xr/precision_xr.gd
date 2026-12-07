@@ -13,6 +13,7 @@ const HAPTIC := "haptic"
 const WORKBENCH_MENU := &"workbench_menu"
 const WorkOrder := preload("res://workbench/work_order.gd")
 const MenuScene := preload("res://input/xr/precision_xr_menu.tscn")
+const ChestHolster := preload("res://input/xr/xr_chest_holster.gd")
 const PINCH_THRESHOLDS := Vector2(0.48, 0.32)
 const GRIP_THRESHOLDS := Vector2(0.56, 0.38)
 const PRESS_THRESHOLDS := Vector2(0.72, 0.52)
@@ -71,6 +72,8 @@ var _session: Node3D
 var _interface: OpenXRInterface
 var _viewport: Viewport
 var _origin: XROrigin3D
+var _camera: XRCamera3D
+var _chest_holster: Node3D
 var _menu: Node3D
 var _menu_hand := -1
 var _menu_since := 0
@@ -118,6 +121,8 @@ func start(session: Node3D, at: Vector3) -> bool:
 
 	_create_rig(at)
 	_viewport.use_xr = true
+	if is_instance_valid(_session) and is_instance_valid(_session.tools):
+		_session.tools.chest_holster = _chest_holster
 	if session.has_signal(&"feedback"):
 		session.connect(&"feedback", _on_feedback)
 	return true
@@ -130,7 +135,11 @@ func _create_rig(at: Vector3) -> void:
 	_origin.transform = Transform3D(Basis.IDENTITY, at)
 	var camera := XRCamera3D.new()
 	camera.name = "HeadsetCamera"
+	_camera = camera
 	_origin.add_child(camera)
+	_chest_holster = ChestHolster.new()
+	_chest_holster.setup()
+	_origin.add_child(_chest_holster)
 	_menu = MenuScene.instantiate() as Node3D
 	camera.add_child(_menu)
 	_inspection_mark = _menu.get_node("InspectionMark") as Label3D
@@ -163,6 +172,7 @@ func sample() -> void:
 		_recenter_requested = not _align_to_head()
 		_clear_hands()
 		return
+	_update_chest_holster()
 	var now := _now_msec()
 	for index in _controllers.size():
 		_read_hand(_hands[index], _controllers[index], now)
@@ -235,6 +245,18 @@ func _now_msec() -> int:
 	return Time.get_ticks_msec()
 
 
+func _update_chest_holster() -> void:
+	if not is_instance_valid(_chest_holster) or _origin == null:
+		return
+	var head := XRServer.get_tracker(&"head") as XRPositionalTracker
+	var head_pose := _tracked_pose(head, &"default")
+	if head_pose != null:
+		var world_head := _origin.global_transform * head_pose.get_adjusted_transform()
+		_chest_holster.update_from_head(world_head)
+	elif is_instance_valid(_camera):
+		_chest_holster.update_from_head(_camera.global_transform)
+
+
 func recenter() -> void:
 	if _origin != null:
 		_recenter_requested = true
@@ -244,6 +266,9 @@ func stop() -> void:
 	if _origin == null:
 		return
 	if is_instance_valid(_session):
+		if is_instance_valid(_session.tools):
+			_session.tools.chest_holster = null
+			_session.tools.driver_holstered = false
 		if _session.has_signal(&"feedback") and _session.is_connected(&"feedback", _on_feedback):
 			_session.disconnect(&"feedback", _on_feedback)
 		_clear_hands()
@@ -258,6 +283,8 @@ func stop() -> void:
 	XRServer.set_world_origin(_previous_world_origin)
 
 	_origin = null
+	_camera = null
+	_chest_holster = null
 	_menu = null
 	_controllers.clear()
 	_session = null
@@ -503,13 +530,13 @@ func _sample_driver_controls(index: int, driver_hand: int) -> bool:
 		return false
 	var tools: Node3D = _session.tools
 	if driver_hand == index:
-		if tools.can_stow_driver(hand.palm):
+		if tools.can_dock_driver(hand.palm):
 			hand.select_use = SelectUse.STOW
 		return false
 	if _session.hand_busy(index) or tools.occupied(index):
 		return false
 	if driver_hand < 0:
-		if hand.palm.origin.distance_to(tools.driver.global_position) < tools.DRIVER_PICK_RADIUS:
+		if hand.palm.origin.distance_to(tools.driver.global_position) < tools.driver_pick_radius():
 			hand.select_use = SelectUse.PICKUP
 		return false
 	if _aims_at_driver_rocker(hand, driver_hand):
@@ -551,7 +578,7 @@ func _publish_hand(index: int, driver_hand: int, allows_driver: bool) -> void:
 	if allows_driver and hand.simple_profile:
 		if index == driver_hand:
 			pinch = false
-			var stowing: bool = hand.select_use == SelectUse.STOW and not hand.simple_select and _session.tools.can_stow_driver(hand.palm)
+			var stowing: bool = hand.select_use == SelectUse.STOW and not hand.simple_select and _session.tools.can_dock_driver(hand.palm)
 			grip = not stowing
 			press = hand.press and hand.select_use == SelectUse.DEFAULT
 		elif hand.select_use != SelectUse.DEFAULT:

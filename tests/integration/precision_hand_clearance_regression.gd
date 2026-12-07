@@ -32,6 +32,7 @@ func _run() -> void:
 	game.set_physics_process(false)
 	session = game.precision
 	desktop = game.precision_desktop
+	desktop.show_virtual_gloves = true
 	_expect(game.training_ready, "Training scene loads")
 	_tick()
 

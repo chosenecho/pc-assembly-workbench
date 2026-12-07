@@ -359,7 +359,9 @@ func update_hands(delta: float) -> void:
 		if check_clearance and not clearance_synced:
 			collision.sync()
 			clearance_synced = true
-		shown_hands[i].display(hand, headset or operating or hand.get("pregrasp", false), delta,
+		var desktop_gloves: bool = is_instance_valid(game.precision_desktop) and game.precision_desktop.show_virtual_gloves
+		var show_glove: bool = headset or (desktop_gloves and (operating or hand.get("pregrasp", false)))
+		shown_hands[i].display(hand, show_glove, delta,
 			collision if check_clearance else null, headset, item if on_part else null)
 
 

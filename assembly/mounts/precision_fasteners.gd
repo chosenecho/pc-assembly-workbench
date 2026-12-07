@@ -78,6 +78,8 @@ var _board_screw_volumes: Array
 var cooler_ears: Node3D
 var driver_hand := -1
 var driver_rest: Transform3D
+var chest_holster: Node3D
+var driver_holstered := false
 var driver_reverse := false
 var driver_running := false
 var driver_stop_reason: StringName = &""
@@ -121,6 +123,7 @@ func reset() -> void:
 	for index: int in held_screws.keys():
 		cancel_hand(index)
 	driver_hand = -1
+	driver_holstered = false
 	_reset_trigger()
 	driver_reverse = false
 	_press_amount = 0.0
@@ -174,7 +177,11 @@ func driver_visual_hand(hand: Dictionary, index: int) -> Dictionary:
 func cancel_hand(index: int) -> void:
 	if driver_hand == index:
 		driver_hand = -1
-		driver.global_transform = driver_rest
+		if driver_holstered and is_instance_valid(chest_holster):
+			driver.global_transform = chest_holster.holster_driver_transform()
+		else:
+			driver_holstered = false
+			driver.global_transform = driver_rest
 		_reset_trigger()
 		_press_amount = 0.0
 		_light_amount = 0.0
@@ -186,6 +193,11 @@ func cancel_hand(index: int) -> void:
 
 func tick(delta: float) -> void:
 	_sync_mounts()
+	if driver_hand < 0 and driver_holstered and is_instance_valid(chest_holster):
+		driver.global_transform = chest_holster.holster_driver_transform()
+		chest_holster.set_docked(true)
+	elif is_instance_valid(chest_holster):
+		chest_holster.set_docked(false)
 	if workbench.powered:
 		suspend_driver()
 		return
@@ -218,8 +230,9 @@ func tick(delta: float) -> void:
 			else:
 				_drop_driver(driver.global_transform)
 		elif not session.hand_busy(index):
-			if hand.just_grip and driver_hand < 0 and pose.origin.distance_to(driver.global_position) < DRIVER_PICK_RADIUS:
+			if hand.just_grip and driver_hand < 0 and pose.origin.distance_to(driver.global_position) < driver_pick_radius():
 				driver_hand = index
+				driver_holstered = false
 				driver.global_transform = session.collision.move_volume(driver, pose, driver_volumes)
 				_reset_trigger()
 				_must_release = hand.press
@@ -229,6 +242,20 @@ func tick(delta: float) -> void:
 				session.say("已拿起电动螺丝刀。把批头对准螺丝槽，再按住开关。")
 			elif hand.just_pinch:
 				_pick_board_screw(index, pose.origin)
+
+
+func driver_pick_radius() -> float:
+	if driver_holstered and is_instance_valid(chest_holster):
+		return float(chest_holster.PICK_RADIUS)
+	return DRIVER_PICK_RADIUS
+
+
+func can_holster_driver(pose: Transform3D) -> bool:
+	return is_instance_valid(chest_holster) and chest_holster.is_within_dock_zone(pose.origin)
+
+
+func can_dock_driver(pose: Transform3D) -> bool:
+	return can_holster_driver(pose) or can_stow_driver(pose)
 
 
 func can_stow_driver(pose: Transform3D) -> bool:
@@ -251,6 +278,15 @@ func driver_rocker_position() -> Vector3:
 
 
 func _drop_driver(pose: Transform3D) -> void:
+	if can_holster_driver(pose):
+		var hand_idx := driver_hand
+		driver_holstered = true
+		cancel_hand(hand_idx)
+		if hand_idx >= 0:
+			session.feedback.emit(hand_idx, 0.14)
+		session.say("电动螺丝刀已挂回胸口快挂，左右手均可随时抓取。")
+		return
+	driver_holstered = false
 	if can_stow_driver(pose):
 		var local_pose := workbench.global_transform.affine_inverse() * pose
 		var point := local_pose.origin

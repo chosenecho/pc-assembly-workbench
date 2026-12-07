@@ -13,6 +13,7 @@ func run() -> void:
 	game.set_physics_process(false)
 	session = game.precision
 	desktop = game.precision_desktop
+	desktop.show_virtual_gloves = true
 	pick_and_install_part(&"standoff")
 	aim_and_click(session.controls.lever_tip(), &"am5_latch", 0.24)
 	pick_and_install_part(&"cpu")
