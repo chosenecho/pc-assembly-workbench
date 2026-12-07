@@ -30,12 +30,12 @@ func _run() -> void:
 	var tools: Node3D = session.tools
 	var cam: Camera3D = game.fixed_camera
 
-	# 1. Glove-free Desktop default
-	_expect(not desktop.show_virtual_gloves, "Desktop defaults to glove-free WYSIWYG mode")
+	# 1. Desktop 3D virtual hands enabled by default for immersion
+	_expect(desktop.show_virtual_gloves, "Desktop defaults to 3D virtual hands enabled")
 	desktop.sample(1.0 / 60.0)
 	session.update_hands(1.0 / 60.0)
-	_expect(not session.shown_hands[0]._model.visible and not session.shown_hands[1]._model.visible,
-		"Desktop renders zero 3D virtual gloves")
+	_expect(is_instance_valid(session.shown_hands[0]) and is_instance_valid(session.shown_hands[1]),
+		"Desktop initializes both 3D virtual glove rigs")
 
 	# 2. Free anti-clipping camera: macro zoom + anti-clipping against table & chassis
 	desktop.orbit.set_free_pose(Vector3(0.28, 0.91, 0.08), 0.0, 0.45, 0.050, true)

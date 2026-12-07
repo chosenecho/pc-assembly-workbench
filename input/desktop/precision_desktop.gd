@@ -16,7 +16,7 @@ const M2Cover := preload("res://assembly/mounts/precision_m2_cover.gd")
 const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
 const DimmOperation := preload("res://assembly/mounts/dimm_operation.gd")
 
-const CONTROLS: String = "左键 拿起/安装/放螺丝 · T 切换电动螺丝刀 · 按住左键 拧紧 · Shift+左键 反转拆松 · 右键短按 放下\n右键拖拽 环视 · WASD 水平移动 · Q/E 升降视角 · Alt 微调镜头 · 滚轮 近景缩放 · F 聚焦 · 1-4 视角"
+const CONTROLS: String = "左键 拿起/安装/放螺丝 · T 切换电动螺丝刀 · 按住左键 拧紧 · Shift+左键 反转拆松 · 右键短按 物理松手放下 · C 搬起/放下机箱\n右键拖拽 环视 · WASD 水平移动 · Q/E 升降视角 · Alt 微调镜头 · 滚轮 近景缩放 · F 聚焦 · 1-4 视角"
 
 const REST_BASIS := Basis(Vector3.RIGHT, -PI * 0.5)
 const PARK_LEFT := Transform3D(REST_BASIS, Vector3(-1.35, 1.18, 0.52))
@@ -125,8 +125,8 @@ class Hand:
 
 
 var orbit := OrbitCamera.new()
-## Desktop mode uses native glove-free WYSIWYG manipulation by default (PCVR retains dual 3D gloves).
-var show_virtual_gloves := false
+## Desktop mode keeps 3D virtual hands enabled by default for strong physical immersion.
+var show_virtual_gloves := true
 var _session: Node3D
 var _workbench: Node3D
 var _viewport: Viewport
@@ -286,6 +286,14 @@ func driver_wrap_override() -> float:
 	return _driver_wrap
 
 
+func show_idle_hand() -> bool:
+	if not show_virtual_gloves or not is_instance_valid(_workbench) or not is_instance_valid(_session):
+		return false
+	if not _workbench.is_physics_processing() or orbit.is_dragging():
+		return false
+	return _session.part_id == &"" and _session.cable_id == &"" and _session.tools.driver_hand < 0 and not _session.controls.paste_in_hand()
+
+
 ## Only the displayed glove follows this arc. Sampled palms and button edges
 ## still reach the precision session through set_hand on the same tick.
 func part_hand_visual(index: int, input: Dictionary, on_part: bool, delta: float) -> Dictionary:
@@ -387,10 +395,18 @@ func handle_input(event: InputEvent) -> bool:
 				var turn := deg_to_rad(8.0) if key in [KEY_RIGHT, KEY_DOWN] else deg_to_rad(-8.0)
 				_cable_palm_basis = _cable_palm_basis.rotated(axis, turn).orthonormalized()
 			return true
+		if is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed and key in [KEY_LEFT, KEY_RIGHT]:
+			if ke.pressed:
+				var yaw := deg_to_rad(15.0) if key == KEY_RIGHT else deg_to_rad(-15.0)
+				_workbench.physics_world.move_chassis_drag(_workbench.physics_world.chassis_body.global_position, yaw)
+			return true
 		if ke.pressed and not ke.echo:
 			match key:
 				KEY_T:
 					toggle_driver_hotkey()
+					return true
+				KEY_C:
+					toggle_chassis_grab_hotkey()
 					return true
 				KEY_F:
 					_focus_current()
@@ -431,6 +447,8 @@ func readout() -> String:
 			return action_name
 	if not _drive_target.is_empty():
 		return _driver_readout()
+	if is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
+		return "搬运整台机箱中 · 移动鼠标定位 · 左右方向键旋转 · [左键/右键/C] 松手重力放下"
 	if not _hover.is_empty():
 		return _hover.get("prompt", "")
 	if _session.part_id != &"" or _session.cable_id != &"":
@@ -447,6 +465,10 @@ func readout() -> String:
 # =============================================================================
 
 func _handle_left_click(shift_pressed: bool) -> void:
+	if is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
+		_workbench.physics_world.release_chassis_drag(Vector3(0.0, -0.10, 0.0))
+		_session.call(&"say", "已松手机箱，重力落回工作台。")
+		return
 	if (is_busy() and _pickup_id == &"" and not _session.dimm.accepts_slot_click()) or not _drive_target.is_empty():
 		return
 	_refresh_hover()
@@ -548,6 +570,10 @@ func _handle_left_click(shift_pressed: bool) -> void:
 
 
 func _handle_right_click() -> void:
+	if is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
+		_workbench.physics_world.release_chassis_drag(Vector3(0.0, -0.10, 0.0))
+		_session.call(&"say", "已松手机箱，重力落回工作台。")
+		return
 	if _pickup_id != &"":
 		_pickup_id = &""
 		_install_after_pickup = false
@@ -1661,6 +1687,20 @@ func _update_idle_or_carry(delta: float) -> void:
 	var alpha := clampf(1.0 - exp(-18.0 * delta), 0.0, 1.0)
 	var cam := _viewport.get_camera_3d()
 
+	# Dragging the entire physical chassis assembly with both virtual hands
+	if is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
+		var target_pos := _project_cursor(cam, 1.12)
+		target_pos.x = clampf(target_pos.x, -0.45, 0.65)
+		target_pos.z = clampf(target_pos.z, -0.25, 0.25)
+		var cur_pos: Vector3 = _workbench.physics_world.chassis_body.global_position
+		_workbench.physics_world.move_chassis_drag(cur_pos.lerp(target_pos, alpha))
+		var body_pos: Vector3 = _workbench.physics_world.chassis_body.global_position
+		var left_hold := Transform3D(REST_BASIS, body_pos + Vector3(-0.22, 0.0, 0.0))
+		var right_hold := Transform3D(REST_BASIS, body_pos + Vector3(0.22, 0.0, 0.0))
+		_hands[0].palm = _hands[0].palm.interpolate_with(left_hold, alpha)
+		_hands[1].palm = _hands[1].palm.interpolate_with(right_hold, alpha)
+		return
+
 	# Carrying a PC part (single or dual hand)
 	if _session.part_id != &"" and is_instance_valid(_session.item):
 		if _session.dimm.desktop_active():
@@ -1740,13 +1780,13 @@ func _update_idle_or_carry(delta: float) -> void:
 		_hands[1].palm = _hands[1].palm.interpolate_with(Transform3D(REST_BASIS, tip_goal), alpha)
 		return
 
-	# Holding screwdriver
+	# Holding screwdriver: lift cleanly over the chassis rim so the driver drags freely into and around the case
 	if _session.tools.driver_hand == 1:
-		var driver_goal := Transform3D(_basis_with_z(Vector3.UP, DRIVER_NEUTRAL_ROLL), _project_cursor(cam, 0.98) + Vector3.UP * (-Fasteners.DRIVER_TIP_OFFSET.z))
-		if _hover.get("kind") == &"drive_screw":
-			driver_goal = _driver_pose(_hover.pos, _hover.normal, DRIVER_APPROACH_CLEARANCE)
+		var driver_goal := _desired_driver_step_pose(cam)
+		var cur_pose: Transform3D = _session.tools.driver.global_transform
+		var follow_alpha := 1.0 - exp(-22.0 * delta)
 		_hands[0].palm = _hands[0].palm.interpolate_with(PARK_LEFT, alpha)
-		_hands[1].palm = _hands[1].palm.interpolate_with(driver_goal, alpha)
+		_hands[1].palm = cur_pose.interpolate_with(driver_goal, follow_alpha)
 		return
 
 	# Empty-handed: keep left hand parked, gently hover right hand near hovered item
@@ -1776,6 +1816,57 @@ func _attach_dest_badge(entry: Dictionary, label: String) -> void:
 	entry.badge_anchor = anchor
 	entry.badge_label = text
 	entry.badge = Rect2(Vector2(bx, by), badge_size)
+
+
+func _desired_driver_step_pose(cam: Camera3D) -> Transform3D:
+	var tip_len := -Fasteners.DRIVER_TIP_OFFSET.z
+	var neutral_basis := _basis_with_z(Vector3.UP, DRIVER_NEUTRAL_ROLL)
+	var cur_pose: Transform3D = _session.tools.driver.global_transform
+	var cur_tip: Vector3 = cur_pose * Fasteners.DRIVER_TIP_OFFSET
+
+	var want_pose: Transform3D
+	if _hover.get("kind") == &"drive_screw":
+		want_pose = _driver_pose(_hover.pos, _hover.normal, DRIVER_APPROACH_CLEARANCE)
+	elif _hover.get("kind") == &"seat_board_screw_with_driver":
+		want_pose = _driver_pose(_hover.pos, _hover.normal, 0.032)
+	else:
+		var projected := _project_cursor(cam, 0.955)
+		want_pose = Transform3D(neutral_basis, projected + Vector3.UP * tip_len)
+
+	var chassis := _workbench.get_node_or_null(^"FractalNorthChassis/Geometry") as MeshInstance3D
+	if chassis == null:
+		return want_pose
+	var bounds: AABB = chassis.global_transform * chassis.get_aabb()
+	var rim_clear_tip_y := bounds.end.y + 0.042
+	var pad_out := 0.028
+	var wall_in_x0 := bounds.position.x + 0.026
+	var wall_in_x1 := bounds.end.x - 0.048
+	var wall_in_z0 := bounds.position.z + 0.026
+	var wall_in_z1 := bounds.end.z - 0.026
+
+	var want_tip: Vector3 = want_pose * Fasteners.DRIVER_TIP_OFFSET
+	var cur_in_outer := cur_tip.x >= bounds.position.x - pad_out and cur_tip.x <= bounds.end.x + pad_out and cur_tip.z >= bounds.position.z - pad_out and cur_tip.z <= bounds.end.z + pad_out
+	var want_in_outer := want_tip.x >= bounds.position.x - pad_out and want_tip.x <= bounds.end.x + pad_out and want_tip.z >= bounds.position.z - pad_out and want_tip.z <= bounds.end.z + pad_out
+	var cur_in_cavity := cur_tip.x >= wall_in_x0 and cur_tip.x <= wall_in_x1 and cur_tip.z >= wall_in_z0 and cur_tip.z <= wall_in_z1
+	var want_in_cavity := want_tip.x >= wall_in_x0 and want_tip.x <= wall_in_x1 and want_tip.z >= wall_in_z0 and want_tip.z <= wall_in_z1
+
+	# If hovering directly over the rim wall (outside the open cavity), hover cleanly above the rim.
+	if want_in_outer and not want_in_cavity and _hover.get("kind") != &"drive_screw":
+		want_pose = Transform3D(neutral_basis, Vector3(want_tip.x, rim_clear_tip_y + tip_len, want_tip.z))
+		want_tip = want_pose * Fasteners.DRIVER_TIP_OFFSET
+
+	# Crossing between outside and inside the chassis (or crossing over a chassis wall) while below the rim:
+	var crossing_wall := (cur_in_cavity != want_in_cavity) or (cur_in_outer and not cur_in_cavity) or (want_in_outer and not want_in_cavity)
+	var horizontal_dist := Vector2(want_tip.x - cur_tip.x, want_tip.z - cur_tip.z).length()
+	if crossing_wall and horizontal_dist > 0.015:
+		var clear_origin_y := maxf(rim_clear_tip_y + tip_len, want_pose.origin.y)
+		if cur_tip.y < rim_clear_tip_y - 0.010:
+			# Phase 1: Lift straight up above the chassis rim before traversing horizontally.
+			return Transform3D(neutral_basis, Vector3(cur_pose.origin.x, clear_origin_y, cur_pose.origin.z))
+		# Phase 2: Traverse horizontally safely above the chassis rim until aligned over cavity or outside.
+		return Transform3D(want_pose.basis if absf(want_pose.basis.z.y) > 0.5 else neutral_basis, Vector3(want_pose.origin.x, clear_origin_y, want_pose.origin.z))
+
+	return want_pose
 
 
 func _chassis_clear_height(id: StringName, pos: Vector3, default_y: float) -> float:
@@ -2128,6 +2219,18 @@ func _queue_release_all() -> void:
 	_stop_driving(true)
 	_queue.clear()
 	_active_step = {}
+	# Real-time gameplay gravity drop: releasing a held part lets it physically fall under gravity!
+	if _workbench.is_physics_processing() and is_instance_valid(_workbench.physics_world) and _session.part_id != &"" and not _session.pending_removal and not _session.guide_entered and not _session.cpu_resting and not _session.standoff_engaged and not _session.ssd_socket_engaged:
+		var drop_id: StringName = _session.part_id
+		var drop_tf: Transform3D = _session.item.global_transform
+		var label_txt: String = _workbench.parts[drop_id].label
+		_session.clear_hold()
+		_hands[0].set_buttons(Btn.NONE)
+		_hands[1].set_buttons(Btn.NONE)
+		_workbench.physics_world.drop_part(drop_id, drop_tf, Vector3(0.0, -0.08, 0.0))
+		_session.call(&"say", "已松手放下 %s（受重力自然落台）。" % label_txt)
+		_refresh_hover()
+		return
 	# Return a loose component to the spot that clear_hold() reveals when the
 	# buttons open. Keep a guided insertion or removal at its current engagement.
 	if _session.part_id != &"" and not _session.pending_removal and not _session.guide_entered and not _session.cpu_resting and not _session.standoff_engaged and not _session.ssd_socket_engaged and (not _session.profile.dual or _session.secondary >= 0):
@@ -2156,8 +2259,16 @@ func _queue_release_all() -> void:
 		var retreat_time := PSU_REACH_TIME if _session.part_id == &"psu" else WITHDRAW_TIME
 		_push_step(PARK_LEFT, Btn.NONE, PARK_RIGHT, Btn.NONE, retreat_time, 1, label)
 		return
-	# If holding screwdriver, drop it cleanly back onto desk rest area
+	# If holding screwdriver, drop with real gravity in live play (or return cleanly in deterministic tests)
 	if _session.tools.driver_hand == 1:
+		if _workbench.is_physics_processing() and is_instance_valid(_workbench.physics_world):
+			var drv_tf: Transform3D = _session.tools.driver.global_transform
+			_session.tools.cancel_hand(1)
+			_hands[1].set_buttons(Btn.NONE)
+			_workbench.physics_world.drop_driver(drv_tf, Vector3(0.0, -0.06, 0.0))
+			_session.call(&"say", "电动螺丝刀已松手自然落下（按 T 可随时快捷收回/取出）。")
+			_refresh_hover()
+			return
 		var rest := _driver_pickup_pose(_session.tools.driver_rest)
 		_push_step(PARK_LEFT, Btn.NONE, rest.translated(Vector3.UP * 0.14), Btn.GRIP, 0.18, 1, "放回电动螺丝刀...")
 		_push_step(PARK_LEFT, Btn.NONE, rest, Btn.GRIP, 0.17, 4, "放回电动螺丝刀...")
@@ -2183,6 +2294,27 @@ func _driver_pickup_pose(rest: Transform3D) -> Transform3D:
 	return Transform3D(Basis.looking_at(-rest.basis.z, Vector3.UP), rest.origin)
 
 
+func toggle_chassis_grab_hotkey() -> bool:
+	if not is_instance_valid(_workbench) or not is_instance_valid(_workbench.physics_world):
+		return false
+	if _workbench.powered:
+		_session.call(&"say", "请先关机断电，再搬动机箱。")
+		return false
+	if _workbench.physics_world.chassis_grabbed:
+		_workbench.physics_world.release_chassis_drag(Vector3(0.0, -0.10, 0.0))
+		_session.call(&"say", "已放下机箱。")
+		return true
+	if is_busy() or not _held_summary().is_empty() or _session.dimm.desktop_active():
+		_session.call(&"say", "请先放下手中物品，再按 C 搬起机箱。")
+		return false
+	if _workbench.physics_world.begin_chassis_drag():
+		var p: Vector3 = _workbench.physics_world.chassis_body.global_position
+		_workbench.physics_world.move_chassis_drag(Vector3(p.x, maxf(p.y + 0.14, 1.12), p.z))
+		_session.call(&"say", "已双手搬起整台机箱（移动鼠标搬运 · 左右方向键旋转 · 左键/右键/C 重力放下）。")
+		return true
+	return false
+
+
 func toggle_driver_hotkey() -> bool:
 	if not is_instance_valid(_session) or not is_instance_valid(_workbench):
 		return false
@@ -2194,6 +2326,8 @@ func toggle_driver_hotkey() -> bool:
 		_queue.clear()
 		_active_step = {}
 		_session.tools.cancel_hand(_session.tools.driver_hand)
+		if is_instance_valid(_workbench.physics_world):
+			_workbench.physics_world._park_body_at_home(&"driver")
 		_hands[1].palm = PARK_RIGHT
 		_hands[1].set_buttons(Btn.NONE)
 		_session.call(&"say", "电动螺丝刀已收起回托盘。")
@@ -2206,7 +2340,7 @@ func toggle_driver_hotkey() -> bool:
 	_queue.clear()
 	_active_step = {}
 	var grab := _driver_pickup_pose(_session.tools.driver.global_transform)
-	var ready := Transform3D(_basis_with_z(Vector3.UP, DRIVER_NEUTRAL_ROLL), grab.origin + Vector3.UP * 0.14)
+	var ready := Transform3D(_basis_with_z(Vector3.UP, DRIVER_NEUTRAL_ROLL), Vector3(grab.origin.x, maxf(grab.origin.y + 0.24, 1.24), grab.origin.z))
 	_session.tools.driver_hand = 1
 	_session.tools.driver_reverse = false
 	_session.tools.driver.global_transform = ready

@@ -23,6 +23,7 @@ const WorkshopSurface := preload("res://workbench/workshop_surface.gd")
 const PCMachine := preload("res://core/pc_machine.gd")
 const MachineSync := preload("res://workbench/machine_sync.gd")
 const PhysicalCables3D := preload("res://workbench/physical_cables_3d.gd")
+const PhysicsWorld := preload("res://workbench/physics_world.gd")
 const ModeController := preload("res://workbench/mode_controller.gd")
 const North7700XManifest := preload("res://platform/north_7700x/platform_manifest.gd")
 const WorkbenchLayout := preload("res://platform/north_7700x/workbench_layout.gd")
@@ -140,9 +141,11 @@ var service_xr_station: FrontIOStation
 var service_wiring_xr: bool:
 	get: return service_xr_station != null
 var chassis_node: Node3D
+var chassis_interior: Node3D
 var chassis_base_transform := Transform3D.IDENTITY
 var chassis_posture: int = PCMachine.ChassisPosture.FLAT_BOARD
 var posture_buttons: Array[Button] = []
+var physics_world: PhysicsWorld
 var mode_controller: ModeController = ModeController.new(self)
 var mode_badge: Label
 var work_order: Dictionary = {}
@@ -225,6 +228,9 @@ func _ready() -> void:
 	cable_router = CableRouter.new(get_world_3d(), precision.collision)
 	precision_desktop = PrecisionDesktop.new()
 	add_child(precision_desktop)
+	physics_world = PhysicsWorld.new()
+	add_child(physics_world)
+	physics_world.setup(self)
 	training_ready = true
 	reset_build()
 	var engine_args := OS.get_cmdline_args()
@@ -283,6 +289,9 @@ func build_workbench() -> void:
 	WorkshopSurface.dress(self)
 	WorkbenchLayout.build_zone_dividers(self)
 	build_case()
+	chassis_interior = Node3D.new()
+	chassis_interior.name = "ChassisInterior"
+	add_child(chassis_interior)
 	for id: StringName in parts:
 		var part: Dictionary = parts[id]
 		var mesh_size: Vector3 = part.size
@@ -311,7 +320,7 @@ func build_workbench() -> void:
 		elif id == &"psu":
 			slot_at = part.mount - Vector3.UP * mesh_size.z * 0.5
 			pad_size = Vector3(mesh_size.x, 0.018, mesh_size.y)
-		var slot := add_anchor(slot_at)
+		var slot := add_case_anchor(slot_at)
 		var outline := add_box(slot, Vector3.DOWN * 0.003, Vector3(pad_size.x, 0.003, pad_size.z), Color("40666b"))
 		var corner_z := pad_size.z * 0.32 if id == &"cpu" else -pad_size.z * 0.32
 		add_box(outline, Vector3(-pad_size.x * 0.39, 0.002, corner_z), Vector3(0.009, 0.003, 0.007), Color("f5bd69"))
@@ -329,15 +338,15 @@ func build_workbench() -> void:
 	build_board_fasteners()
 	var board: Node3D = slot_nodes[&"board"].model
 	latch_model = board.get_node("AM5Lever")
-	latch_target = add_anchor(latch_model.global_position)
+	latch_target = add_case_anchor(latch_model.global_position)
 	latch_model.reparent(latch_target, true)
 	source_nodes[&"board"].model.get_node("AM5Lever").hide()
 	ssd_lock_model = board.get_node("M2RotaryLatch")
-	ssd_lock = add_anchor(ssd_lock_model.global_position)
+	ssd_lock = add_case_anchor(ssd_lock_model.global_position)
 	ssd_lock_model.reparent(ssd_lock, true)
 	source_nodes[&"board"].model.get_node("M2RotaryLatch").hide()
 	build_connections()
-	var power := add_anchor(POWER_POSITION)
+	var power := add_case_anchor(POWER_POSITION)
 	var bezel := board_disc(power, Vector3(0.001, 0, 0), 0.009, 0.004, Color("302b28"))
 	bezel.rotation.z = PI / 2.0
 	power_light = board_disc(power, Vector3(0.003, 0, 0), 0.0057, 0.002, Color("ae742d"))
@@ -354,7 +363,7 @@ func build_board_fasteners() -> void:
 	ring.ring_segments = 8
 	for index in BOARD_SCREWS.size():
 		var point: Vector2 = BOARD_SCREWS[index]
-		var hole := add_anchor(Vector3(point.x, board_surface, point.y))
+		var hole := add_case_anchor(Vector3(point.x, board_surface, point.y))
 		var rim := MeshInstance3D.new()
 		rim.mesh = ring
 		rim.material_override = make_material(Color("6b7d82"))
@@ -414,11 +423,22 @@ func set_chassis_posture(target_posture: int) -> Dictionary:
 		_sync_posture_buttons()
 		return res
 	chassis_posture = target_posture
-	var delta := chassis_posture_delta(target_posture)
-	if is_instance_valid(chassis_node):
-		chassis_node.transform = delta * chassis_base_transform
-	if is_instance_valid(delivery_panels):
-		delivery_panels.transform = delta
+	var slot_world_tfs := {}
+	var slipped: Array = res.get("slipped_parts", [])
+	for part_id in slipped:
+		var pid: StringName = StringName(part_id)
+		if slot_nodes.has(pid) and is_instance_valid(slot_nodes[pid].model):
+			slot_world_tfs[pid] = slot_nodes[pid].model.global_transform
+	if is_instance_valid(physics_world):
+		physics_world.request_chassis_posture(target_posture)
+	else:
+		var delta := chassis_posture_delta(target_posture)
+		if is_instance_valid(chassis_node):
+			chassis_node.transform = delta * chassis_base_transform
+		if is_instance_valid(chassis_interior):
+			chassis_interior.transform = delta
+		if is_instance_valid(delivery_panels):
+			delivery_panels.transform = delta
 	var pulled_ext: Array = res.get("disconnected_external", [])
 	if not pulled_ext.is_empty() and manual_training != null and manual_training.procedures != null:
 		var procs = manual_training.procedures
@@ -429,7 +449,6 @@ func set_chassis_posture(target_posture: int) -> Dictionary:
 				procs.remove_placement(52, proc_src, tgt)
 	if is_instance_valid(physical_cables):
 		physical_cables.refresh()
-	var slipped: Array = res.get("slipped_parts", [])
 	if not slipped.is_empty():
 		var names := PackedStringArray()
 		for part_id in slipped:
@@ -438,9 +457,11 @@ func set_chassis_posture(target_posture: int) -> Dictionary:
 				names.append(str(parts[part_id].label))
 			else:
 				names.append(str(part_id))
+		if is_instance_valid(physics_world):
+			physics_world.drop_slipped_parts(slipped, slot_world_tfs)
 		refresh_parts()
 		if is_instance_valid(status):
-			status.text = "翻转机箱时未锁紧部件滑落回托盘：%s" % "、".join(names)
+			status.text = "翻转机箱时未锁紧部件滑落掉出：%s" % "、".join(names)
 	else:
 		var labels := ["主板面平放", "背线面平放", "竖立交付姿态"]
 		if is_instance_valid(status):
@@ -516,15 +537,15 @@ func build_connections() -> void:
 			anchor = cooler.to_global(outlet + Vector3.RIGHT * 0.012)
 			_add_fan_outlet(ear_owner, PackedVector3Array([cooler.to_global(outlet)]), anchor, 0.0023)
 			start = cooler.to_global(Vector3(0.035, 0.071, 0.091))
-		var start_port := add_anchor(start)
-		var end_port := add_anchor(at)
+		var start_port := add_case_anchor(start)
+		var end_port := add_case_anchor(at)
 		start_port.basis = CableConnector.orientation(id)
 		end_port.basis = start_port.basis
 		var loose := CableConnector.make(id)
 		var seated := CableConnector.make(id)
 		start_port.add_child(loose)
 		end_port.add_child(seated)
-		var cable := CableConnector.new_lead(self, id)
+		var cable := CableConnector.new_lead(chassis_interior, id)
 		cable_meshes[id] = cable
 		cable_ports[id] = {"start": start_port, "end": end_port, "anchor": anchor, "loose": loose, "seated": seated}
 
@@ -1465,6 +1486,16 @@ func add_anchor(at: Vector3) -> Node3D:
 	return anchor
 
 
+func add_case_anchor(at: Vector3) -> Node3D:
+	var anchor := Node3D.new()
+	if is_instance_valid(chassis_interior):
+		chassis_interior.add_child(anchor)
+	else:
+		add_child(anchor)
+	anchor.position = at
+	return anchor
+
+
 func build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -1568,6 +1599,12 @@ func build_comfort_controls(hud: Control) -> void:
 		p_btn.pressed.connect(set_chassis_posture.bind(p_idx))
 		posture_buttons.append(p_btn)
 	_sync_posture_buttons()
+	var tidy_btn := add_comfort_button(toolbar, "整理桌面")
+	tidy_btn.tooltip_text = "将桌面上散落的未装零件和工具整理回防静电垫"
+	tidy_btn.pressed.connect(func() -> void:
+		if is_instance_valid(physics_world):
+			physics_world.tidy_loose_parts()
+	)
 	mode_badge = add_hud_label(actions, "模式 · 自由装配", 14)
 	mode_badge.add_theme_color_override(&"font_color", mode_controller.mode_color())
 	settings_button = add_comfort_button(actions, "F1  设置")
@@ -2046,6 +2083,8 @@ func _physics_process(delta: float) -> void:
 		_sync_precision_view_buttons()
 		update_precision_bag_hud()
 	precision.update_hands(delta)
+	if is_instance_valid(physics_world):
+		physics_world.tick(delta)
 
 
 func start_assembly_input(request_vr: bool) -> void:
@@ -2395,6 +2434,8 @@ func reset_build() -> void:
 	precision_desktop.on_reset()
 	if is_instance_valid(physical_cables):
 		physical_cables.reset()
+	if is_instance_valid(physics_world):
+		physics_world.reset_all()
 	power_light.material_override = make_material(Color("ae742d"))
 	refresh_parts()
 	status.text = "按 H 定位，数字键切换视角。"
@@ -2458,6 +2499,8 @@ func refresh_parts() -> void:
 	for id: StringName in CONNECTIONS:
 		var cable: Node3D = cable_meshes[id]
 		if not cable.visible:
+			continue
+		if chassis_posture != PCMachine.ChassisPosture.FLAT_BOARD and _cable_paths.has(id) and not _cable_paths[id].is_empty():
 			continue
 		var ports: Dictionary = cable_ports[id]
 		var tip: Node3D = ports.seated if connected.has(id) else ports.loose
