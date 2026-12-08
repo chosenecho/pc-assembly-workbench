@@ -8,6 +8,7 @@ signal screwdriver_practice_requested
 signal chassis_practice_requested
 signal back_cable_practice_requested
 signal back_cable_check_requested
+signal cpu_alignment_practice_requested
 
 const Manual := preload("res://workbench/manual/assembly_manual.gd")
 const HUD := preload("res://workbench/bench_display.gd")
@@ -32,6 +33,7 @@ var _screwdriver_practice_button: Button
 var _chassis_practice_button: Button
 var _back_cable_practice_button: Button
 var _back_cable_check_button: Button
+var _cpu_alignment_practice_button: Button
 var _practice_issue: Label
 var _close_button: Button
 var _summary: Label
@@ -134,7 +136,7 @@ func close() -> void:
 	visibility_changed_for_game.emit(false)
 
 
-func set_practices_active(dimm_active: bool, screwdriver_active: bool, chassis_active: bool, back_cable_active: bool) -> void:
+func set_practices_active(dimm_active: bool, screwdriver_active: bool, chassis_active: bool, back_cable_active: bool, cpu_alignment_active: bool) -> void:
 	if _practice_button != null:
 		_practice_button.text = "退出内存微练习" if dimm_active else "微练习 · 内存防呆"
 	if _screwdriver_practice_button != null:
@@ -144,6 +146,8 @@ func set_practices_active(dimm_active: bool, screwdriver_active: bool, chassis_a
 	if _back_cable_practice_button != null:
 		_back_cable_practice_button.text = "退出背线微练习" if back_cable_active else "微练习 · 背线整理"
 		_back_cable_check_button.visible = back_cable_active
+	if _cpu_alignment_practice_button != null:
+		_cpu_alignment_practice_button.text = "退出对位微练习" if cpu_alignment_active else "微练习 · CPU 对位"
 
 
 func show_practice_issue(issue: String) -> void:
@@ -193,8 +197,9 @@ func _build_layout() -> void:
 	_back_cable_check_button.hide()
 	_close_button = _button(header, "关闭", close)
 	_close_button.name = "CloseManual"
-	var practices := HBoxContainer.new()
-	practices.add_theme_constant_override(&"separation", 8)
+	var practices := HFlowContainer.new()
+	practices.add_theme_constant_override(&"h_separation", 8)
+	practices.add_theme_constant_override(&"v_separation", 5)
 	column.add_child(practices)
 	_practice_button = _button(practices, "微练习 · 内存防呆", func(): dimm_practice_requested.emit())
 	_practice_button.name = "DimmPracticeButton"
@@ -208,6 +213,9 @@ func _build_layout() -> void:
 	_back_cable_practice_button = _button(practices, "微练习 · 背线整理", func(): back_cable_practice_requested.emit())
 	_back_cable_practice_button.name = "BackCablePracticeButton"
 	_back_cable_practice_button.tooltip_text = "体验背线鼓包，再把线理回各自走线孔复查间隙。"
+	_cpu_alignment_practice_button = _button(practices, "微练习 · CPU 对位", func(): cpu_alignment_practice_requested.emit())
+	_cpu_alignment_practice_button.name = "CpuAlignmentPracticeButton"
+	_cpu_alignment_practice_button.tooltip_text = "自行平移、转正并降低处理器，落座后锁上 AM5 压杆。"
 	_practice_issue = _wrapped_label(column, 15, ERROR_COLOR)
 	_practice_issue.hide()
 	_bar = ProgressBar.new()
@@ -536,7 +544,7 @@ func _update_focus_order() -> void:
 	if _jump == null:
 		return
 	var controls: Array[Control] = []
-	for control in [_close_button, _back_cable_check_button, _practice_button, _screwdriver_practice_button, _chassis_practice_button, _back_cable_practice_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
+	for control in [_close_button, _back_cable_check_button, _practice_button, _screwdriver_practice_button, _chassis_practice_button, _back_cable_practice_button, _cpu_alignment_practice_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
 		if control.is_visible_in_tree() and (not control is BaseButton or not control.disabled):
 			controls.append(control)
 	for i in controls.size():

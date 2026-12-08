@@ -1,6 +1,7 @@
 extends Node3D
 
 signal feedback(hand_index: int, strength: float)
+signal cpu_seated_on_release(pickup: Transform3D, released: Transform3D)
 
 const Profiles := preload("res://assembly/precision_profiles.gd")
 const PrecisionKit := preload("res://assembly/precision_kit.gd")
@@ -699,7 +700,10 @@ func update_item() -> void:
 		var released_pose: Transform3D = hands[primary].pose * hold_offset
 		var target := mount_pose()
 		if released_pose.origin.distance_to(target.origin) <= 0.002 and Profiles.rotation_error(released_pose.basis, target.basis) <= deg_to_rad(profile.degrees):
+			var picked_up := pickup_pose
 			commit_part()
+			if game.installed.has(&"cpu"):
+				cpu_seated_on_release.emit(picked_up, released_pose)
 		else:
 			clear_hold()
 		return
