@@ -547,18 +547,24 @@ func refresh() -> void:
 		_rebuild_backside_front_io_loom(cid, board_installed)
 
 	# 3) Physical PSU rocker switch pose & indicator
-	if is_instance_valid(psu_rocker_pivot):
-		var switch_on: bool = procs.has_placement(52, &"psu_switch", &"switch_i")
-		psu_rocker_pivot.get_parent().visible = psu_installed
-		psu_rocker_pivot.rotation.y = deg_to_rad(18.0 if switch_on else -18.0)
-		if psu_rocker_led_mat != null:
-			psu_rocker_led_mat.albedo_color = Color("c94438") if switch_on else Color("34393e")
-			psu_rocker_led_mat.emission_enabled = switch_on
-			psu_rocker_led_mat.emission = Color("e05644")
-			psu_rocker_led_mat.emission_energy_multiplier = 0.45 if switch_on else 0.0
+	refresh_psu_rocker()
 
 	# 4) 3D External Cables (AC C13 cord, DisplayPort cable, USB keyboard cable)
 	_rebuild_external_cables(procs, psu_installed, board_installed)
+
+
+## Menu actions must update this even while the chassis is stationary.
+func refresh_psu_rocker() -> void:
+	if not is_instance_valid(psu_rocker_pivot):
+		return
+	var switch_on: bool = _game.manual_training.procedures.has_placement(52, &"psu_switch", &"switch_i")
+	psu_rocker_pivot.get_parent().visible = _game.installed.has(&"psu")
+	psu_rocker_pivot.rotation.y = deg_to_rad(18.0 if switch_on else -18.0)
+	if psu_rocker_led_mat != null:
+		psu_rocker_led_mat.albedo_color = Color("c94438") if switch_on else Color("34393e")
+		psu_rocker_led_mat.emission_enabled = switch_on
+		psu_rocker_led_mat.emission = Color("e05644")
+		psu_rocker_led_mat.emission_energy_multiplier = 0.45 if switch_on else 0.0
 
 
 func _rebuild_backside_loom(cid: StringName, active: bool) -> void:
@@ -805,13 +811,10 @@ func toggle_psu_rocker() -> bool:
 	var currently_on: bool = procs.has_placement(52, &"psu_switch", &"switch_i")
 	if currently_on:
 		procs.remove_placement(52, &"psu_switch", &"switch_i")
-		if _game.powered:
-			_game.turn_power_off()
-		_game.status.text = "电源总开关已拨至 O（已切断市电）。"
 	else:
 		procs._record_placement(52, &"psu_switch", &"switch_i")
-		_game.confirm_psu_rocker_on()
-		_game.status.text = "电源总开关已拨至 I（通电就绪）。"
+	_game.confirm_psu_rocker_change(currently_on)
+	_game.status.text = "电源总开关已拨至 O（已切断市电）。" if currently_on else "电源总开关已拨至 I（通电就绪）。"
 	_game.refresh_parts()
 	_game.refresh_work_order()
 	return true

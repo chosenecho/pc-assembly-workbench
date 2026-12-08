@@ -21,7 +21,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	if await _open_bench():
-		_check_protection_latch()
+		await _check_protection_latch()
 	if await _open_bench():
 		_check_rejected_psu_unplug()
 	if await _open_bench():
@@ -105,7 +105,41 @@ func _check_protection_latch() -> void:
 		"Operating the actual rocker from O to I, not case power, clears protection")
 	_expect(not _game.powered, "Restoring mains does not implicitly press the case button")
 	_game.power_on()
-	_expect(_game.powered and _game.machine.powered, "A subsequent case button press can start normally")
+	if _expect(_game.powered and _game.machine.powered, "A subsequent case button press can start normally"):
+		await _check_manual_rocker_without_motion()
+
+
+func _check_manual_rocker_without_motion() -> void:
+	var physical: Node3D = _game.physical_cables
+	var chassis: RigidBody3D = _game.physics_world.chassis_body
+	if not _expect(not physical.toggle_front_io_cable(&"hd_audio") and _game.machine.tripped,
+			"The working bench can trip again before testing the manual controls"):
+		return
+	for _frame in 120:
+		if chassis.sleeping:
+			break
+		await physics_frame
+	if not _expect(chassis.sleeping and physical.psu_rocker_pivot.rotation.y < 0.0
+			and not physical.psu_rocker_led_mat.emission_enabled,
+			"A naturally sleeping chassis displays the tripped rocker in O"):
+		return
+
+	# This is the same Step 52 handler used by the F7 supply/rocker action.
+	# Check before any physics tick can accidentally refresh a stale visual.
+	var parked := chassis.global_transform
+	_game.manual_training.perform(52, &"psu_switch", &"switch_i")
+	_expect(_game.mains_on() and not _game.machine.tripped and not _game.powered,
+		"Manual step 52 clears the trip without pressing case power")
+	_expect(physical.psu_rocker_pivot.rotation.y > 0.0 and physical.psu_rocker_led_mat.emission_enabled
+		and chassis.sleeping and chassis.global_transform.is_equal_approx(parked),
+		"Manual step 52 immediately moves the rocker to I and lights its LED without moving the chassis")
+	_game.manual_training.perform(52, &"psu_switch", &"switch_o")
+	_expect(not _game.mains_on() and physical.psu_rocker_pivot.rotation.y < 0.0
+		and not physical.psu_rocker_led_mat.emission_enabled and chassis.global_transform.is_equal_approx(parked),
+		"Manual step 52 immediately returns the stationary rocker and LED to O")
+	_game.manual_training.perform(52, &"psu_switch", &"switch_i")
+	_game.power_on()
+	_expect(_game.powered and _game.machine.powered, "The case button starts normally after manual rocker recovery")
 
 
 func _check_rejected_psu_unplug() -> void:

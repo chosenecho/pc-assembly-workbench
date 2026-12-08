@@ -2491,12 +2491,17 @@ func mains_on() -> bool:
 	return not machine.tripped and ports.has_placement(52, &"ac_cord", &"psu_ac") and ports.has_placement(52, &"psu_switch", &"switch_i")
 
 
-## Called only after an explicit, successful O -> I rocker action.
-func confirm_psu_rocker_on() -> void:
-	if not installed.has(&"psu") or not manual_training.procedures.has_placement(52, &"psu_switch", &"switch_i"):
+## Confirm an actual switch transition and update the rocker without moving the case.
+func confirm_psu_rocker_change(was_on: bool) -> void:
+	var rocker_on := manual_training.procedures.has_placement(52, &"psu_switch", &"switch_i")
+	if rocker_on == was_on or not installed.has(&"psu"):
 		return
+	if not rocker_on and powered:
+		turn_power_off()
 	MachineSync.sync_to_machine(self)
-	machine.toggle_mechanism(&"psu_switch", true)
+	machine.toggle_mechanism(&"psu_switch", rocker_on)
+	if is_instance_valid(physical_cables):
+		physical_cables.refresh_psu_rocker()
 
 
 func dimm_recognized(id: StringName) -> bool:
