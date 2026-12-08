@@ -174,6 +174,10 @@ func can_drive() -> bool:
 	return _location != Location.TRAY and not is_held() and not _game.powered and _game.board_accepts_components() and _session.part_id != &"board"
 
 
+func has_factory_screws_on_board() -> bool:
+	return _location == Location.FACTORY and can_drive()
+
+
 func screw_targets() -> Array[Dictionary]:
 	var targets: Array[Dictionary] = []
 	if can_drive():

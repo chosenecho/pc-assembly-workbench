@@ -1,5 +1,7 @@
 extends Node3D
 
+signal drive_limit_reached(part: StringName, index: int, loosened: bool)
+
 const Profiles := preload("res://assembly/precision_profiles.gd")
 const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
 const DriverVisual := preload("res://assembly/mounts/electric_driver_visual.gd")
@@ -496,6 +498,8 @@ func _advance_drive(index: int, target: Fastener, delta: float) -> void:
 			if accepted == 0.0:
 				session.say("螺丝已旋松到位。" if driver_reverse else "螺丝已拧紧到位。")
 			driver.stop_feedback(not driver_reverse)
+			if accepted != 0.0:
+				drive_limit_reached.emit(target.part, target.index, driver_reverse)
 	elif floori(before / target.pitch) != floori(target.depth / target.pitch):
 		session.feedback.emit(index, 0.09)
 
