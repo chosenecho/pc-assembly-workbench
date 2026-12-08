@@ -105,8 +105,8 @@ func _run() -> void:
 	_expect(pw.chassis_grabbed and not pw.chassis_body.freeze and pw.grabber.is_grabbed(&"chassis"),
 		"Ctrl+Left-Click grabs Fractal North chassis directly into live PD control")
 
-	# 5. 6DoF hybrid controls while holding chassis:
-	# 5a) Wheel raises chassis height without zooming camera
+	# 5. Standard 3D viewport mouse ergonomics + 6DoF controls while holding chassis:
+	# 5a) Bare mouse wheel ALWAYS zooms camera (never hijacked while holding objects!)
 	var cam_dist_before: float = desktop.orbit._goal_distance
 	var lift_before: float = desktop._chassis_lift_y
 	var wheel_up := InputEventMouseButton.new()
@@ -114,23 +114,44 @@ func _run() -> void:
 	wheel_up.pressed = true
 	wheel_up.position = screen_case
 	desktop.handle_input(wheel_up)
-	_expect(desktop._chassis_lift_y > lift_before + 0.015 and is_equal_approx(desktop.orbit._goal_distance, cam_dist_before),
-		"Mouse wheel adjusts grabbed chassis height without fighting camera zoom")
+	_expect(desktop.orbit._goal_distance < cam_dist_before - 0.05 and is_equal_approx(desktop._chassis_lift_y, lift_before),
+		"Bare mouse wheel ALWAYS zooms camera even while holding chassis (dist %.3f -> %.3f)" % [cam_dist_before, desktop.orbit._goal_distance])
 
-	# 5b) Alt + Wheel scales height step to 0.25x millimeter micro control
+	# 5b) Short right-click NEVER accidentally drops the held chassis (RMB is pure camera orbit)
+	var rmb_tap := InputEventMouseButton.new()
+	rmb_tap.button_index = MOUSE_BUTTON_RIGHT
+	rmb_tap.pressed = true
+	rmb_tap.position = screen_case
+	desktop.handle_input(rmb_tap)
+	rmb_tap.pressed = false
+	desktop.handle_input(rmb_tap)
+	_expect(pw.chassis_grabbed, "Short right-click does not accidentally drop held chassis")
+
+	# 5c) Ctrl+Wheel raises chassis height without zooming camera; Ctrl+Alt+Wheel scales to 0.25x micro
+	var cam_dist_after_zoom: float = desktop.orbit._goal_distance
+	var ctrl_wheel := InputEventMouseButton.new()
+	ctrl_wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	ctrl_wheel.pressed = true
+	ctrl_wheel.ctrl_pressed = true
+	ctrl_wheel.position = screen_case
+	desktop.handle_input(ctrl_wheel)
+	_expect(desktop._chassis_lift_y > lift_before + 0.015 and is_equal_approx(desktop.orbit._goal_distance, cam_dist_after_zoom),
+		"Ctrl+Wheel adjusts grabbed chassis height without zooming camera")
+
 	var lift_mid: float = desktop._chassis_lift_y
-	var alt_wheel := InputEventMouseButton.new()
-	alt_wheel.button_index = MOUSE_BUTTON_WHEEL_UP
-	alt_wheel.pressed = true
-	alt_wheel.alt_pressed = true
-	alt_wheel.position = screen_case
-	desktop.handle_input(alt_wheel)
+	var ctrl_alt_wheel := InputEventMouseButton.new()
+	ctrl_alt_wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	ctrl_alt_wheel.pressed = true
+	ctrl_alt_wheel.ctrl_pressed = true
+	ctrl_alt_wheel.alt_pressed = true
+	ctrl_alt_wheel.position = screen_case
+	desktop.handle_input(ctrl_alt_wheel)
 	var delta_normal := lift_mid - lift_before
 	var delta_micro: float = desktop._chassis_lift_y - lift_mid
 	_expect(absf(delta_micro - delta_normal * 0.25) < 0.001,
-		"Alt modifier scales 6DoF wheel step to exact 0.25x micro precision")
+		"Ctrl+Alt+Wheel scales 6DoF height step to exact 0.25x micro precision")
 
-	# 5c) R + Mouse Motion (+ Shift 15 deg snap) freely tilts/flips the grabbed chassis in 3 axes!
+	# 5d) R + Mouse Motion (+ Shift 15 deg snap) freely tilts/flips the grabbed chassis in 3 axes!
 	var basis_before: Basis = pw.get_chassis_drag_target().basis
 	var r_down := InputEventKey.new()
 	r_down.keycode = KEY_R
@@ -155,14 +176,24 @@ func _run() -> void:
 	var body_angle_deg := rad_to_deg(Basis.IDENTITY.get_rotation_quaternion().angle_to(pw.chassis_body.global_basis.get_rotation_quaternion()))
 	_expect(body_angle_deg > 10.0, "PD controller physically rotates 7.7 kg chassis toward target (%.1f deg)" % body_angle_deg)
 
-	# Release chassis back onto bench under gravity
-	pw.release_chassis_drag(Vector3.ZERO)
+	# Release chassis back onto bench cleanly via dedicated X key
+	var x_key := InputEventKey.new()
+	x_key.keycode = KEY_X
+	x_key.physical_keycode = KEY_X
+	x_key.pressed = true
+	desktop.handle_input(x_key)
+	_expect(not pw.chassis_grabbed, "Pressing X releases grabbed chassis back under gravity")
 	await _step_physics(15)
 	pw.reset_all()
 	await _step_physics(6)
 
-	# 6. Magnetic screwdriver bit latches onto nearby loose standoff and releases cleanly
+	# 6. Magnetic screwdriver bit latches onto nearby loose standoff and releases cleanly,
+	#    and bare mouse wheel STILL zooms camera while holding screwdriver!
 	_expect(desktop.toggle_driver_hotkey(), "Equip electric screwdriver")
+	var dist_with_driver: float = desktop.orbit._goal_distance
+	desktop.handle_input(wheel_up)
+	_expect(desktop.orbit._goal_distance < dist_with_driver - 0.02,
+		"Bare mouse wheel zooms camera smoothly even while holding electric screwdriver")
 	await _step_physics(25)
 	var st_body: RigidBody3D = pw.part_bodies[&"standoff"]
 	var driver_tip: Vector3 = game.precision.tools.driver.global_transform * game.precision.tools.DRIVER_TIP_OFFSET

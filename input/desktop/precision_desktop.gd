@@ -16,7 +16,7 @@ const M2Cover := preload("res://assembly/mounts/precision_m2_cover.gd")
 const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
 const DimmOperation := preload("res://assembly/mounts/dimm_operation.gd")
 
-const CONTROLS: String = "左键 拿起/安装/放螺丝 · T 电动螺丝刀 · 按住左键 拧紧 · Shift+左键 反转拆松 · 右键短按 重力放下\n抓握6DoF：滚轮 控高/下压 · R+鼠标 三轴旋转(Shift 15°) · Alt 0.25x微操 · Ctrl+左键/C 纯手搬翻转机箱\n右键拖拽 环视 · WASD 移动 · Q/E 升降 · 滚轮 缩放 · F 聚焦 · 1-4 视角"
+const CONTROLS: String = "左键 拿起/安装/放螺丝 · T 电动螺丝刀 · 按住左键 拧紧 · Shift+左键 反转拆松 · X / Esc 放下\n右键拖拽 锁指针环视(Shift+右键/中键平移) · 滚轮 始终缩放(Shift精调) · WASD 移动 · Q/E 升降 · F 聚焦 · 1-4 视角\n6DoF微操：Ctrl+滚轮 调高/下压(Alt 0.25x) · 按住R+鼠标 锁指针三轴旋转(Shift 15°/R+滚轮滚转) · Ctrl+左键/C 手搬机箱"
 
 const REST_BASIS := Basis(Vector3.RIGHT, -PI * 0.5)
 const PARK_LEFT := Transform3D(REST_BASIS, Vector3(-1.35, 1.18, 0.52))
@@ -137,7 +137,7 @@ var _cable_palm_basis := REST_BASIS
 var _hover: Dictionary = {}
 var _hotspots: Array[Dictionary] = []
 
-# P1 6DoF Hybrid Intuitive Grab State (wheel height/press + R+mouse 3-axis rotate + Alt 0.25x micro)
+# P1 6DoF Hybrid Intuitive Grab State (Ctrl+wheel height/press + R+mouse captured 3-axis rotate + Alt 0.25x micro)
 var grab_height_offset := 0.0
 var grab_press_force_n := 0.0
 var grab_rot_basis := Basis.IDENTITY
@@ -145,6 +145,8 @@ var _grab_base_basis := Basis.IDENTITY
 var _grab_base_part_id: StringName = &""
 var rotate_mode_active := false
 var _rot_snap_accum := Vector3.ZERO
+var _rot_cursor_captured := false
+var _rot_cursor_lock_pos := Vector2.ZERO
 var _chassis_lift_y := 1.12
 
 # Sequenced multi-frame hand choreography queue
@@ -197,8 +199,30 @@ func start(session: Node3D, workbench: Node3D) -> void:
 	_refresh_hover()
 
 
+func _begin_rot_capture() -> void:
+	if _rot_cursor_captured or orbit.is_dragging():
+		return
+	_rot_cursor_lock_pos = _pointer
+	_rot_cursor_captured = true
+	if DisplayServer.get_name() != "headless" and is_instance_valid(_viewport):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _end_rot_capture() -> void:
+	if not _rot_cursor_captured:
+		return
+	_rot_cursor_captured = false
+	if not orbit.is_dragging() and DisplayServer.get_name() != "headless" and is_instance_valid(_viewport):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_viewport.warp_mouse(_rot_cursor_lock_pos)
+		_pointer = _rot_cursor_lock_pos
+
+
 func release_pointer_buttons() -> void:
 	_install_after_pickup = false
+	rotate_mode_active = false
+	_rot_snap_accum = Vector3.ZERO
+	_end_rot_capture()
 	_stop_driving(true)
 	if is_instance_valid(_dimm_slot_guide):
 		_dimm_slot_guide.hide()
@@ -217,10 +241,22 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# A GUI control can consume release before the workbench's _unhandled_input.
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-		_lmb_down = false
-		_stop_driving()
+	# A GUI control can consume releases before the workbench's _unhandled_input.
+	if event is InputEventMouseButton and not event.pressed:
+		match (event as InputEventMouseButton).button_index:
+			MOUSE_BUTTON_LEFT:
+				_lmb_down = false
+				_stop_driving()
+			MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
+				if orbit.is_dragging():
+					orbit.handle_input(event)
+	elif event is InputEventKey and not event.pressed and rotate_mode_active:
+		var ke := event as InputEventKey
+		var key: Key = ke.physical_keycode if ke.physical_keycode != KEY_NONE else ke.keycode
+		if key == KEY_R:
+			rotate_mode_active = false
+			_rot_snap_accum = Vector3.ZERO
+			_end_rot_capture()
 
 
 func on_reset() -> void:
@@ -364,8 +400,6 @@ func _is_holding_6dof_object() -> bool:
 	if is_instance_valid(_session):
 		if _session.part_id != &"" or _session.cable_id != &"":
 			return true
-		if is_instance_valid(_session.tools) and _session.tools.driver_hand >= 0:
-			return true
 	return false
 
 
@@ -377,6 +411,7 @@ func reset_6dof_offsets() -> void:
 	_grab_base_part_id = &""
 	rotate_mode_active = false
 	_rot_snap_accum = Vector3.ZERO
+	_end_rot_capture()
 
 
 func _apply_6dof_rotation(yaw_rad: float, pitch_rad: float, roll_rad: float, snap_15: bool) -> void:
@@ -435,7 +470,7 @@ func _try_ctrl_grab_chassis(screen_pos: Vector2) -> bool:
 		var p: Vector3 = _workbench.physics_world.chassis_body.global_position
 		_chassis_lift_y = maxf(p.y + 0.14, 1.12)
 		_workbench.physics_world.move_chassis_drag(Vector3(p.x, _chassis_lift_y, p.z), 0.0, true)
-		_session.call(&"say", "已抓住机箱边框（滚轮控高 · R+鼠标三轴翻转/Shift锁15° · Alt微操 · 左键/右键松手）。")
+		_session.call(&"say", "已抓住机箱边框（滚轮缩放镜头 · Ctrl+滚轮控高 · R+鼠标三轴翻转/Shift锁15° · 左键/X/C松手）。")
 		return true
 	return false
 
@@ -444,7 +479,7 @@ func handle_input(event: InputEvent) -> bool:
 	if not is_instance_valid(_session) or not is_instance_valid(_viewport):
 		return false
 
-	# P1: Track R key for 3-axis object rotation mode while holding any physical object
+	# Track R key for captured-cursor 3-axis object rotation mode while holding a part/chassis
 	if event is InputEventKey:
 		var rke := event as InputEventKey
 		var rkey: Key = rke.physical_keycode if rke.physical_keycode != KEY_NONE else rke.keycode
@@ -453,43 +488,51 @@ func handle_input(event: InputEvent) -> bool:
 				if not rotate_mode_active:
 					rotate_mode_active = true
 					_rot_snap_accum = Vector3.ZERO
+					_begin_rot_capture()
 				return true
 			if not rke.pressed and rotate_mode_active:
 				rotate_mode_active = false
 				_rot_snap_accum = Vector3.ZERO
+				_end_rot_capture()
 				return true
 
-	# P1: Wheel controls held object vertical height / downward seating force (or Roll while holding R)
+	# Standard 3D viewport ergonomics:
+	# - Bare mouse wheel ALWAYS zooms camera (never hijacked!)
+	# - Ctrl+Wheel adjusts held object vertical height / downward press force (Alt = 0.25x micro)
+	# - R+Wheel rolls held object around camera forward axis (Shift = 15 deg snap)
 	if event is InputEventMouseButton:
 		var wmb := event as InputEventMouseButton
-		if wmb.pressed and wmb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and _is_holding_6dof_object() and not wmb.ctrl_pressed:
-			var dir := 1.0 if wmb.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
-			var micro := 0.25 if (wmb.alt_pressed or Input.is_physical_key_pressed(KEY_ALT)) else 1.0
-			if rotate_mode_active or Input.is_physical_key_pressed(KEY_R):
-				var roll_deg := (15.0 if wmb.shift_pressed else 6.0 * micro) * dir
-				_apply_6dof_rotation(0.0, 0.0, deg_to_rad(roll_deg), wmb.shift_pressed)
-			elif is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
-				_chassis_lift_y = clampf(_chassis_lift_y + dir * 0.022 * micro, 0.94, 1.54)
-				var cur_t: Transform3D = _workbench.physics_world.get_chassis_drag_target()
-				cur_t.origin.y = _chassis_lift_y
-				_workbench.physics_world.set_chassis_drag_pose(cur_t)
-			else:
-				grab_height_offset = clampf(grab_height_offset + dir * 0.014 * micro, -0.14, 0.28)
-				if dir < 0.0:
-					grab_press_force_n = clampf(grab_press_force_n + 4.5 * micro, 0.0, 32.0)
+		if wmb.pressed and wmb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and _is_holding_6dof_object():
+			var wants_roll := rotate_mode_active or Input.is_physical_key_pressed(KEY_R)
+			var wants_height := wmb.ctrl_pressed or Input.is_physical_key_pressed(KEY_CTRL)
+			if wants_roll or wants_height:
+				var dir := 1.0 if wmb.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
+				var micro := 0.25 if (wmb.alt_pressed or Input.is_physical_key_pressed(KEY_ALT)) else 1.0
+				if wants_roll:
+					var roll_deg := (15.0 if wmb.shift_pressed else 6.0 * micro) * dir
+					_apply_6dof_rotation(0.0, 0.0, deg_to_rad(roll_deg), wmb.shift_pressed)
+				elif is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
+					_chassis_lift_y = clampf(_chassis_lift_y + dir * 0.022 * micro, 0.94, 1.54)
+					var cur_t: Transform3D = _workbench.physics_world.get_chassis_drag_target()
+					cur_t.origin.y = _chassis_lift_y
+					_workbench.physics_world.set_chassis_drag_pose(cur_t)
 				else:
-					grab_press_force_n = maxf(0.0, grab_press_force_n - 6.0)
-			return true
+					grab_height_offset = clampf(grab_height_offset + dir * 0.014 * micro, -0.14, 0.28)
+					if dir < 0.0:
+						grab_press_force_n = clampf(grab_press_force_n + 4.5 * micro, 0.0, 32.0)
+					else:
+						grab_press_force_n = maxf(0.0, grab_press_force_n - 6.0)
+				return true
 
 	var cam_result := orbit.handle_input(event)
 	if cam_result == "consumed":
-		if event is InputEventMouseMotion:
-			_pointer = (event as InputEventMouseMotion).position
-		if orbit.is_dragging() and not _drive_target.is_empty():
-			_stop_driving(true)
-		return true
-	if cam_result == "right_click":
-		_handle_right_click()
+		if orbit.is_dragging():
+			if rotate_mode_active:
+				rotate_mode_active = false
+				_rot_snap_accum = Vector3.ZERO
+				_rot_cursor_captured = false
+			if not _drive_target.is_empty():
+				_stop_driving(true)
 		return true
 
 	if event is InputEventMouseMotion:
@@ -500,10 +543,7 @@ func handle_input(event: InputEvent) -> bool:
 			var sens := 0.011 * micro
 			_apply_6dof_rotation(mm.relative.x * sens, mm.relative.y * sens, 0.0, snap_15)
 			return true
-		if _is_holding_6dof_object() and (mm.alt_pressed or Input.is_physical_key_pressed(KEY_ALT)) and not mm.relative.is_zero_approx():
-			_pointer += mm.relative * 0.25
-		else:
-			_pointer = mm.position
+		_pointer = mm.position
 		return true
 
 	if event is InputEventMouseButton:
@@ -558,7 +598,7 @@ func handle_input(event: InputEvent) -> bool:
 					else:
 						return_one_from_bag()
 					return true
-				KEY_ESCAPE:
+				KEY_X, KEY_ESCAPE:
 					if _drive_target.is_empty():
 						_handle_right_click()
 					else:
@@ -589,8 +629,8 @@ func readout() -> String:
 	if not _drive_target.is_empty():
 		return _driver_readout()
 	if is_instance_valid(_workbench.physics_world) and _workbench.physics_world.chassis_grabbed:
-		var mod_tag := " [R 旋转中]" if rotate_mode_active else (" [Alt 0.25x微操]" if Input.is_physical_key_pressed(KEY_ALT) else "")
-		return "搬运整台机箱中%s · 滚轮升降 · R+鼠标三轴翻转(Shift 15°) · [左键/右键/C] 重力放下" % mod_tag
+		var mod_tag := " [R 锁指针旋转]" if rotate_mode_active else (" [Alt 0.25x微操]" if Input.is_physical_key_pressed(KEY_ALT) else "")
+		return "搬运整台机箱中%s · 滚轮缩放 · Ctrl+滚轮升降 · R+鼠标翻转(Shift 15°) · [左键/X/C] 放下" % mod_tag
 	if not _hover.is_empty():
 		return _hover.get("prompt", "")
 	if _session.part_id != &"" or _session.cable_id != &"":
@@ -598,7 +638,7 @@ func readout() -> String:
 			return _hotspots[0].prompt
 	var held_desc := _held_summary()
 	if not held_desc.is_empty():
-		return "手持：%s · 移动到高亮位置左键安装 · 右键短按放回" % held_desc
+		return "手持：%s · 移动到高亮位置左键安装 · [X / Esc] 放下" % held_desc
 	return "把鼠标移到标记处，左键操作。"
 
 
@@ -824,10 +864,10 @@ func _collect_hotspots() -> Array[Dictionary]:
 			return list
 		var size: Vector3 = part.size
 		var hit_r := clampf(maxf(size.x, maxf(size.y, size.z)) * 0.55, 0.028, 0.16)
-		var hint := "[左键] 放入 %s（%s） · [F] 聚焦目标 · [右键] 放回" % [part.label, part.socket]
+		var hint := "[左键] 放入 %s（%s） · [F] 聚焦目标 · [X] 放下" % [part.label, part.socket]
 		var issue := WorkOrder.held_part_issue(_workbench, id)
 		if not issue.is_empty():
-			hint = "%s · %s · [F] 聚焦目标 · [右键] 放回" % [part.label, issue]
+			hint = "%s · %s · [F] 聚焦目标 · [X] 放下" % [part.label, issue]
 		var entry := {
 			"kind": &"install_part" if issue.is_empty() else &"blocked",
 			"message": issue,
@@ -855,7 +895,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 		var issue := WorkOrder.held_cable_issue(_workbench, id)
 		var hint := "%s · 移动鼠标平移 · 方向键转动插头 · 左键安装" % _workbench.CONNECTIONS[id][0]
 		if not issue.is_empty():
-			hint = "%s · [右键] 放回线头" % issue
+			hint = "%s · [X] 放回线头" % issue
 		list.append({
 			"kind": &"connect_cable" if issue.is_empty() else &"blocked",
 			"message": issue,
@@ -890,7 +930,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 					"priority": 4,
 					"is_destination": true,
 					"focus_dist": 0.28,
-					"prompt": "[左键] 放入主板螺丝孔 #%d · [右键] 放回托盘" % (hole_index + 1),
+					"prompt": "[左键] 放入主板螺丝孔 #%d · [X] 放回托盘" % (hole_index + 1),
 				})
 		return list
 
@@ -914,12 +954,12 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"priority": 3,
 			"is_destination": refit.is_empty() or refit.blocker == M2Cover.Blocker.PEEL_FILM,
 			"focus_dist": 0.34,
-			"prompt": "[左键] 翻面停放到 M.2_1 托位 · [右键] 取消",
+			"prompt": "[左键] 翻面停放到 M.2_1 托位 · [X] 取消",
 		})
 		if not refit.is_empty():
 			var ready: bool = refit.available
 			var blocker := "需先揭除蓝膜" if refit.blocker == M2Cover.Blocker.PEEL_FILM else "需先装好并锁紧 M.2 固态硬盘"
-			var msg := "[左键] 装回 M.2 散热盖 · [右键] 放回托位" if ready else "M.2_1 盖位（%s · [右键] 放回托位）" % blocker
+			var msg := "[左键] 装回 M.2 散热盖 · [X] 放回托位" if ready else "M.2_1 盖位（%s · [X] 放回托位）" % blocker
 			list.append({
 				"kind": refit.action if ready else &"blocked",
 				"message": msg,
@@ -959,7 +999,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 							"priority": 4,
 							"is_destination": true,
 							"focus_dist": 0.34,
-							"prompt": "[左键] 将 %s 放入原件收纳槽 %d · [右键] 取消" % [piece.label, slot + 1],
+							"prompt": "[左键] 将 %s 放入原件收纳槽 %d · [X] 取消" % [piece.label, slot + 1],
 						})
 			else:
 				if piece.kind == CoolerMount.Kind.BRIDGE:
@@ -976,7 +1016,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 						"priority": 4,
 						"is_destination": true,
 						"focus_dist": 0.28,
-						"prompt": "[左键] 安装 %s 到隔柱上 · [右键] 放回托盘" % piece.label,
+						"prompt": "[左键] 安装 %s 到隔柱上 · [X] 放回托盘" % piece.label,
 					})
 				else:
 					for h in 4:
@@ -996,7 +1036,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 							"priority": 4,
 							"is_destination": true,
 							"focus_dist": 0.26,
-							"prompt": "[左键] 将 %s 放入孔位 %d · [右键] 放回托盘" % [piece.label, h + 1],
+							"prompt": "[左键] 将 %s 放入孔位 %d · [X] 放回托盘" % [piece.label, h + 1],
 						})
 			return list
 
@@ -1020,7 +1060,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 					"priority": 5,
 					"is_destination": true,
 					"focus_dist": 0.22,
-					"prompt": "[左键] 点涂硅脂 · %s（%d/5） · [右键] 放下针管" % [spot_name, _session.controls.filled_sites.size()],
+					"prompt": "[左键] 点涂硅脂 · %s（%d/5） · [X] 放下针管" % [spot_name, _session.controls.filled_sites.size()],
 				})
 		return list
 
@@ -1057,7 +1097,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"priority": 1,
 			"is_destination": false,
 			"focus_dist": 0.45,
-			"prompt": "[左键/右键/T] 放回电动螺丝刀",
+			"prompt": "[左键/T/X] 放回电动螺丝刀",
 		})
 		return list
 
@@ -1657,7 +1697,7 @@ func _collect_screw_hotspots(list: Array[Dictionary], with_driver: bool) -> void
 					"priority": 4 if (not done or gpu_can_loosen) else 2,
 					"is_destination": not done and not cooler_covered,
 					"focus_dist": 0.28,
-					"prompt": "%s（被中间风扇挡住 · 右键放回螺丝刀，先取下中间风扇）" % name if cooler_covered else _screw_prompt(name, entry.depth / maxf(0.0001, entry.travel), done),
+					"prompt": "%s（被中间风扇挡住 · 按 T/X 放回螺丝刀，先取下中间风扇）" % name if cooler_covered else _screw_prompt(name, entry.depth / maxf(0.0001, entry.travel), done),
 				})
 			elif not done and not cooler_covered:
 				list.append({
@@ -1728,7 +1768,7 @@ func _dimm_slot_hotspot(id: StringName) -> Dictionary:
 		"kind": &"install_part" if issue.is_empty() else &"blocked", "part_id": id,
 		"pos": (start + end) * 0.5, "is_destination": true, "focus_dist": 0.36,
 		"socket": part.socket, "message": issue,
-		"prompt": "手持%s · 点击亮起的 %s 槽或槽名安装 · 右键放回" % [part.label, part.socket] if issue.is_empty() else issue,
+		"prompt": "手持%s · 点击亮起的 %s 槽或槽名安装 · [X] 放下" % [part.label, part.socket] if issue.is_empty() else issue,
 	}
 	var camera := _viewport.get_camera_3d()
 	if camera == null or camera.is_position_behind(start) or camera.is_position_behind(end):
@@ -2463,7 +2503,7 @@ func toggle_chassis_grab_hotkey() -> bool:
 		var p: Vector3 = _workbench.physics_world.chassis_body.global_position
 		_chassis_lift_y = maxf(p.y + 0.14, 1.12)
 		_workbench.physics_world.move_chassis_drag(Vector3(p.x, _chassis_lift_y, p.z), 0.0, true)
-		_session.call(&"say", "已双手搬起整台机箱（滚轮升降 · R+鼠标三轴翻转/Shift 15° · Alt微操 · 左键/右键/C 重力放下）。")
+		_session.call(&"say", "已双手搬起整台机箱（滚轮缩放 · Ctrl+滚轮升降 · R+鼠标翻转/Shift 15° · 左键/X/C 放下）。")
 		return true
 	return false
 

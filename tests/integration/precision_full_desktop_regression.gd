@@ -119,9 +119,11 @@ func aim_and_drive(world_pos: Vector3, shift := false, max_frames := 150) -> voi
 
 
 func right_click_release() -> void:
-	var pt := Vector2(300, 300)
-	send_mouse_button(pt, MOUSE_BUTTON_RIGHT, true)
-	send_mouse_button(pt, MOUSE_BUTTON_RIGHT, false)
+	var key := InputEventKey.new()
+	key.keycode = KEY_X
+	key.physical_keycode = KEY_X
+	key.pressed = true
+	desktop.handle_input(key)
 	wait_idle()
 
 
@@ -132,7 +134,7 @@ func pick_driver() -> void:
 
 func park_driver() -> void:
 	right_click_release()
-	verify(session.tools.driver_hand < 0, "Short right-click puts down screwdriver")
+	verify(session.tools.driver_hand < 0, "X key puts down screwdriver")
 
 
 func pick_and_install_part(id: StringName) -> void:

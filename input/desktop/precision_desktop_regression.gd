@@ -134,10 +134,13 @@ func _run() -> void:
 	_ticks(30)
 	_expect(target.depth == partial and not tools.driver_running, "Removing and restoring the target requires a fresh press")
 	_left(false, cursor)
-	desktop.handle_input(_mouse(MOUSE_BUTTON_RIGHT, true, cursor))
-	desktop.handle_input(_mouse(MOUSE_BUTTON_RIGHT, false, cursor))
+	var release_key := InputEventKey.new()
+	release_key.keycode = KEY_X
+	release_key.physical_keycode = KEY_X
+	release_key.pressed = true
+	desktop.handle_input(release_key)
 	_ticks(55)
-	_expect(tools.driver_hand == -1 and tools.driver.global_transform.is_equal_approx(tools.driver_rest), "A short right-click stows the driver")
+	_expect(tools.driver_hand == -1 and tools.driver.global_transform.is_equal_approx(tools.driver_rest), "Pressing X stows the driver cleanly")
 	print("Desktop electric driver regression failures: ", failures)
 	quit(1 if failures else 0)
 

@@ -16,7 +16,7 @@ func run() -> void:
 		motion.position = Vector2(1, 1)
 		root.push_input(motion, true)
 		game._physics_process(STEP)
-		verify("左键安装" not in game.prompt.text and "右键" in game.prompt.text, "Off-target HUD offers return for %s" % id)
+		verify("左键安装" not in game.prompt.text and "[X]" in game.prompt.text, "Off-target HUD offers X key return for %s" % id)
 		var target: Dictionary = desktop._hotspots[0]
 		verify(not target.get("message", "").is_empty() and target.message in game.prompt.text and target.message in game.work_order.detail, "HUD and work order name the same blocker for %s" % id)
 		aim_and_click(session.mount_pose().origin, &"blocked")

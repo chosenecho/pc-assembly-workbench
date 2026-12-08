@@ -99,7 +99,9 @@ func _drive(entry: Fasteners.Fastener, expected: StringName) -> void:
 
 
 func _park_driver() -> void:
-	var at := Vector2(600, 300)
-	desktop.handle_input(_mouse(MOUSE_BUTTON_RIGHT, true, at))
-	desktop.handle_input(_mouse(MOUSE_BUTTON_RIGHT, false, at))
+	var key := InputEventKey.new()
+	key.keycode = KEY_X
+	key.physical_keycode = KEY_X
+	key.pressed = true
+	desktop.handle_input(key)
 	_ticks(110)

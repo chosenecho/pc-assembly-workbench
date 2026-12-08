@@ -155,10 +155,10 @@ static func _wiring_page(game: Node3D, page: int, title: String, detail: String)
 static func _free_hands(game: Node3D, title: String, detail: String, at: Vector3) -> Dictionary:
 	var session: Node3D = game.precision
 	if session.tools.driver_hand >= 0:
-		var release := "将工具放回垫上，松开侧握键或短按 Select" if game.precision_xr else "短按鼠标右键放回工具"
+		var release := "将工具放回垫上，松开侧握键或短按 Select" if game.precision_xr else "按 X 或 T 放回工具"
 		return _hint("放回电动螺丝刀", "%s，再%s。" % [release, title], session.tools.driver_rest.origin)
 	if session.controls.paste_in_hand():
-		var release := "松开硅脂针管" if game.precision_xr else "短按鼠标右键放下针管"
+		var release := "松开硅脂针管" if game.precision_xr else "按 X 或 Esc 放下针管"
 		return _hint("放回硅脂针管", "%s，再%s。" % [release, title], session.controls.PASTE_HOME)
 	return _hint(title, detail, at)
 
@@ -211,7 +211,7 @@ static func _part(game: Node3D, id: StringName, held := false) -> Dictionary:
 		var support: Vector3 = session.item.to_global(session.profile.pads[1 - session.primary_pad])
 		return _hint("双手托住%s" % label, "保持握持，用另一只手握住标记处，再把零件移向 %s。" % part.socket, support)
 	if not game.precision_xr and id in [&"ram_a", &"ram_b"]:
-		return _hint("点击 %s 插槽" % part.socket, "左键点亮起的长槽即可压入，右键可放回。", dst.global_position)
+		return _hint("点击 %s 插槽" % part.socket, "左键点亮起的长槽即可压入，按 X / Esc 可放下。", dst.global_position)
 	if not game.precision_xr and CASE_MOUNT_LABELS.has(id):
 		return _hint("点击%s" % CASE_MOUNT_LABELS[id], "左键点机箱安装位或它的标签。按 H 可把安装位移到画面中央。", dst.global_position)
 	return _hint("安装%s" % label, PRECISE_INSTALL[id], dst.global_position)

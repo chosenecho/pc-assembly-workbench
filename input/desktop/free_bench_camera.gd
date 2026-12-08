@@ -15,11 +15,11 @@ const MAX_PITCH := 1.48
 # At 44 deg FOV, 4.5 cm macro zoom clearly resolves 2.54 mm JFP1 front-panel pins.
 const MIN_DISTANCE := 0.045
 const MAX_DISTANCE := 2.05
-const DRAG_THRESHOLD := 5.0
-const ORBIT_SENSITIVITY := 0.0065
+const DRAG_THRESHOLD := 4.0
+const ORBIT_SENSITIVITY := 0.0055
 const PAN_SPEED := 0.65
 const VERTICAL_SPEED := 0.48
-const SMOOTH_RATE := 15.0
+const SMOOTH_RATE := 18.0
 const BOUNDS_MIN := Vector3(-1.45, 0.06, -0.95)
 const BOUNDS_MAX := Vector3(1.15, 1.72, 0.95)
 const ROOM_MIN := Vector3(-2.30, 0.12, -2.30)
@@ -45,8 +45,11 @@ var _preset_index := 0
 
 var _rmb_down := false
 var _rmb_dragging := false
+var _rmb_pan := false
 var _rmb_down_pos := Vector2.ZERO
 var _mmb_down := false
+var _cursor_captured := false
+var _cursor_lock_pos := Vector2.ZERO
 
 var collision_enabled := true
 var last_clipped := false
@@ -74,7 +77,9 @@ func start(workbench: Node3D) -> void:
 	_active = _camera != null
 	_rmb_down = false
 	_rmb_dragging = false
+	_rmb_pan = false
 	_mmb_down = false
+	_cursor_captured = false
 	if not _active:
 		return
 	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
@@ -90,10 +95,34 @@ func start(workbench: Node3D) -> void:
 	set_preset(0, true)
 
 
+func _can_capture_mouse() -> bool:
+	return DisplayServer.get_name() != "headless" and is_instance_valid(_viewport)
+
+
+func _begin_cursor_capture(at_pos: Vector2) -> void:
+	if _cursor_captured:
+		return
+	_cursor_lock_pos = at_pos
+	_cursor_captured = true
+	if _can_capture_mouse():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _end_cursor_capture() -> void:
+	if not _cursor_captured:
+		return
+	_cursor_captured = false
+	if _can_capture_mouse():
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_viewport.warp_mouse(_cursor_lock_pos)
+
+
 func release_pointer_buttons() -> void:
 	_rmb_down = false
 	_rmb_dragging = false
+	_rmb_pan = false
 	_mmb_down = false
+	_end_cursor_capture()
 
 
 func is_active() -> bool:
@@ -105,7 +134,7 @@ func is_close_view() -> bool:
 
 
 func is_dragging() -> bool:
-	return _rmb_dragging or _mmb_down
+	return _rmb_down or _rmb_dragging or _mmb_down
 
 
 func preset_index() -> int:
@@ -212,8 +241,11 @@ func set_free_pose(target: Vector3, yaw: float, pitch: float, distance: float, i
 
 ## Returns:
 ##  "consumed" if camera handled the event
-##  "right_click" if a short right-click (without drag) was released
 ##  "" if the event should be handled by desktop interaction
+## Standard 3D viewport controls:
+##  - Hold RMB: capture & hide cursor for smooth infinite 360° orbit (Shift+RMB pans)
+##  - Hold MMB: capture & hide cursor for smooth screen-plane pan
+##  - Wheel: always zooms camera smoothly (Shift+Wheel for fine macro zoom)
 func handle_input(event: InputEvent) -> String:
 	if not is_active():
 		return ""
@@ -223,37 +255,47 @@ func handle_input(event: InputEvent) -> String:
 			MOUSE_BUTTON_RIGHT:
 				if mb.pressed:
 					_rmb_down = true
-					_rmb_dragging = false
+					_rmb_dragging = true
+					_rmb_pan = mb.shift_pressed or Input.is_physical_key_pressed(KEY_SHIFT)
 					_rmb_down_pos = mb.position
+					_begin_cursor_capture(mb.position)
 					return "consumed"
-				var was_drag := _rmb_dragging
 				_rmb_down = false
 				_rmb_dragging = false
-				return "consumed" if was_drag else "right_click"
+				_rmb_pan = false
+				if not _mmb_down:
+					_end_cursor_capture()
+				return "consumed"
 			MOUSE_BUTTON_MIDDLE:
-				_mmb_down = mb.pressed
+				if mb.pressed:
+					_mmb_down = true
+					_begin_cursor_capture(mb.position)
+				else:
+					_mmb_down = false
+					if not _rmb_down:
+						_end_cursor_capture()
 				return "consumed"
 			MOUSE_BUTTON_WHEEL_UP:
 				if mb.pressed:
-					var factor := 0.93 if mb.shift_pressed else 0.86
+					var factor := 0.93 if mb.shift_pressed else 0.85
 					_goal_distance = clampf(_goal_distance * factor, MIN_DISTANCE, MAX_DISTANCE)
 					return "consumed"
 			MOUSE_BUTTON_WHEEL_DOWN:
 				if mb.pressed:
-					var factor := 1.075 if mb.shift_pressed else 1.16
+					var factor := 1.075 if mb.shift_pressed else 1.17
 					_goal_distance = clampf(_goal_distance * factor, MIN_DISTANCE, MAX_DISTANCE)
 					return "consumed"
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		if _rmb_down:
-			if not _rmb_dragging and mm.position.distance_to(_rmb_down_pos) >= DRAG_THRESHOLD:
-				_rmb_dragging = true
-			if _rmb_dragging:
+			if _rmb_pan or mm.shift_pressed:
+				_pan_screen(mm.relative)
+			else:
 				var sens := ORBIT_SENSITIVITY * _look_scale()
 				_goal_yaw -= mm.relative.x * sens
 				_goal_pitch = clampf(_goal_pitch + mm.relative.y * sens, MIN_PITCH, MAX_PITCH)
-				_preset_index = -1
-				return "consumed"
+			_preset_index = -1
+			return "consumed"
 		if _mmb_down:
 			_pan_screen(mm.relative)
 			_preset_index = -1

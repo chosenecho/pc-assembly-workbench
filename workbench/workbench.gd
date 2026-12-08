@@ -1819,6 +1819,7 @@ func open_assessment() -> void:
 	if assessment_panel.opened():
 		assessment_panel.close()
 		return
+	precision_desktop.release_pointer_buttons()
 	assessment.open()
 	assessment_panel.open()
 	_sync_manual_launcher()
@@ -1877,6 +1878,7 @@ func leave_service_wiring_xr() -> void:
 func open_service_desk() -> void:
 	if not training_ready or not manual_panel.visible or manual_panel.opened():
 		return
+	precision_desktop.release_pointer_buttons()
 	service_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	service_panel.open()
