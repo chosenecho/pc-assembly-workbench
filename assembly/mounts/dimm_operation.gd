@@ -2,6 +2,8 @@ extends RefCounted
 ## DIMM rules and object motion. Desktop assistance and tracked hands share this
 ## mechanism; rendered palms never supply the desktop installation conditions.
 
+signal key_rejected(id: StringName)
+
 const Profiles := preload("res://assembly/precision_profiles.gd")
 const IDS: Array[StringName] = [&"ram_a", &"ram_b"]
 const LIFT := 0.067
@@ -252,6 +254,7 @@ func begin_install() -> void:
 		if not raised.is_equal_approx(above):
 			motions.append(Motion.new(above, 0.30, Phase.TRANSFERRING))
 		if needs_turn:
+			key_rejected.emit(id)
 			_inspection_point = above.origin
 			_session.say("缺口与槽键错开，无法压入。按方向键转正内存后，再点此槽安装。")
 			if motions.is_empty():

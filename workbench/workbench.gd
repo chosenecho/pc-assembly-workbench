@@ -12,6 +12,7 @@ const PrecisionDesktop := preload("res://input/desktop/precision_desktop.gd")
 const PrecisionXR := preload("res://input/xr/precision_xr.gd")
 const WorkOrder := preload("res://workbench/work_order.gd")
 const ManualTraining := preload("res://workbench/manual/manual_training.gd")
+const DimmPractice := preload("res://workbench/manual/dimm_practice.gd")
 const ManualPanel := preload("res://workbench/manual/manual_panel.gd")
 const ProcedureVisuals := preload("res://workbench/manual/procedure_visuals.gd")
 const FrontIOStation := preload("res://workbench/manual/front_io_station.gd")
@@ -131,6 +132,7 @@ var delivery_panels := preload("res://workbench/assessment/delivery_panels.gd").
 var assessment_launcher: Button
 var manual_training := ManualTraining.new(self)
 var manual_panel := ManualPanel.new()
+var dimm_practice := DimmPractice.new(self)
 var manual_visuals := ProcedureVisuals.new()
 var front_io := FrontIOStation.new()
 var service_desk := ServiceDesk.new()
@@ -184,6 +186,7 @@ func _ready() -> void:
 	manual_panel.setup(manual_training)
 	manual_panel.visibility_changed_for_game.connect(_on_manual_opened)
 	manual_panel.live_step_requested.connect(observe_manual_step)
+	manual_panel.dimm_practice_requested.connect(_toggle_dimm_practice)
 	settings_panel.visibility_changed.connect(_sync_manual_launcher)
 	catalog_browser.visibility_changed.connect(_sync_manual_launcher)
 	add_child(manual_visuals)
@@ -227,6 +230,7 @@ func _ready() -> void:
 	precision = PrecisionSession.new()
 	add_child(precision)
 	precision.setup(self)
+	precision.dimm.key_rejected.connect(dimm_practice.note_key_rejection)
 	cable_router = CableRouter.new(get_world_3d(), precision.collision)
 	precision_desktop = PrecisionDesktop.new()
 	add_child(precision_desktop)
@@ -1892,6 +1896,21 @@ func _service_panel_closed() -> void:
 	_sync_manual_launcher()
 
 
+func _toggle_dimm_practice() -> void:
+	if dimm_practice.active:
+		dimm_practice.cancel()
+		manual_panel.close()
+		status.text = "已退出内存微练习，当前装配保持不变。"
+		refresh_work_order()
+		return
+	var issue := dimm_practice.start_issue()
+	if not issue.is_empty():
+		manual_panel.show_practice_issue(issue)
+		return
+	if dimm_practice.start():
+		manual_panel.close()
+
+
 func _on_manual_opened(is_open: bool) -> void:
 	if service_launcher != null:
 		service_launcher.visible = not is_open
@@ -1980,11 +1999,14 @@ func refresh_work_order() -> void:
 		tidy_button.visible = not is_assessment_active()
 	if training_ready:
 		update_debug_leds()
+		dimm_practice.refresh()
+		manual_panel.set_practice_active(dimm_practice.active)
 		work_order = WorkOrder.snapshot(self)
 		manual_visuals.refresh()
 		front_io.refresh()
 		if manual_training.active:
 			manual_training.update_order(work_order)
+		dimm_practice.update_order(work_order)
 		if front_io.is_active():
 			work_order.target = front_io.focus_point()
 			work_order.panel_action = false
@@ -2402,6 +2424,7 @@ func power_on() -> void:
 
 
 func reset_build() -> void:
+	dimm_practice.cancel()
 	cancel_reset_hold()
 	feedback.reset()
 	manual_training.reset()

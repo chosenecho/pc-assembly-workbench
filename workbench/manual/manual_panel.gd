@@ -3,11 +3,13 @@ extends CanvasLayer
 
 signal visibility_changed_for_game(is_open: bool)
 signal live_step_requested(number: int)
+signal dimm_practice_requested
 
 const Manual := preload("res://workbench/manual/assembly_manual.gd")
 const HUD := preload("res://workbench/bench_display.gd")
 const KIND_LABEL := {"action": "手册操作", "live": "工作台实操", "guide": "位置辨认"}
 const ERROR_COLOR := Color("ffbaa8")
+const DESKTOP_RESET_HINT := "桌面模式下，返回工作台后长按 F9 可重新装机。"
 
 var _training: RefCounted
 var _page := 1
@@ -21,6 +23,8 @@ var _options := {}
 var _launcher: Button
 var _overlay: ColorRect
 var _sheet: PanelContainer
+var _practice_button: Button
+var _practice_issue: Label
 var _close_button: Button
 var _summary: Label
 var _bar: ProgressBar
@@ -97,6 +101,7 @@ func toggle() -> void:
 		close()
 	elif _training != null and _overlay != null and visible:
 		_training.close_free_wiring()
+		_practice_issue.hide()
 		_previous_mouse_mode = Input.mouse_mode
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_launcher.hide()
@@ -119,6 +124,16 @@ func close() -> void:
 	set_process(false)
 	Input.mouse_mode = _previous_mouse_mode
 	visibility_changed_for_game.emit(false)
+
+
+func set_practice_active(is_active: bool) -> void:
+	if _practice_button != null:
+		_practice_button.text = "退出内存微练习" if is_active else "微练习 · 内存防呆"
+
+
+func show_practice_issue(issue: String) -> void:
+	_practice_issue.text = issue
+	_practice_issue.show()
 
 
 func _process(delta: float) -> void:
@@ -157,8 +172,13 @@ func _build_layout() -> void:
 	var heading := HUD.label(header, "装机手册", 27)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_summary = HUD.label(header, "", 15, HUD.MINT)
+	_practice_button = _button(header, "微练习 · 内存防呆", func(): dimm_practice_requested.emit())
+	_practice_button.name = "DimmPracticeButton"
+	_practice_button.tooltip_text = "在当前工作台上练习内存 A 的旋转、防呆和装入，不重置装配。"
 	_close_button = _button(header, "关闭", close)
 	_close_button.name = "CloseManual"
+	_practice_issue = _wrapped_label(column, 15, ERROR_COLOR)
+	_practice_issue.hide()
 	_bar = ProgressBar.new()
 	_bar.show_percentage = false
 	_bar.max_value = Manual.STEPS.size()
@@ -366,7 +386,7 @@ func _show_page() -> void:
 	elif current:
 		_primary.text = "定位并观察" if step.kind == "guide" else "前往工作台"
 	elif _current > Manual.STEPS.size() and _page == Manual.STEPS.size():
-		_show_feedback("全部步骤已完成。返回工作台后，长按 R 可重新装机。", HUD.MINT)
+		_show_feedback("全部步骤已完成。" + DESKTOP_RESET_HINT, HUD.MINT)
 	_form.visible = _primary.visible or _pause.visible or _feedback.visible
 	_scroll.scroll_vertical = 0
 	_update_focus_order()
@@ -471,7 +491,7 @@ func _activate() -> void:
 			result = "第 %02d 步已完成。%s" % [number, result]
 	_form.show()
 	if _current > Manual.STEPS.size():
-		result += " 返回工作台后，长按 R 可重新装机。"
+		result += " " + DESKTOP_RESET_HINT
 	_show_feedback(result, HUD.MINT if changed else ERROR_COLOR)
 
 
@@ -485,7 +505,7 @@ func _update_focus_order() -> void:
 	if _jump == null:
 		return
 	var controls: Array[Control] = []
-	for control in [_close_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
+	for control in [_close_button, _practice_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
 		if control.is_visible_in_tree() and (not control is BaseButton or not control.disabled):
 			controls.append(control)
 	for i in controls.size():

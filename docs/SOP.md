@@ -82,6 +82,7 @@ workbench/ (Jolt 90Hz 刚体、14 盒机箱、15 线 Verlet、模式层；D2 目
 
 # 4. 精密机构、碰撞、线缆与桌面鼠标手感回归
 .\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/integration/dimm_operation_regression.gd
+.\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/integration/d1_dimm_practice_regression.gd
 .\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/integration/precision_dimm_regression.gd
 .\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/integration/precision_board_preload_regression.gd
 .\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/integration/precision_board_rework_regression.gd
