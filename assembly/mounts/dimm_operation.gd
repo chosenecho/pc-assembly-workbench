@@ -2,6 +2,8 @@ extends RefCounted
 ## DIMM rules and object motion. Desktop assistance and tracked hands share this
 ## mechanism; rendered palms never supply the desktop installation conditions.
 
+signal key_rejected(id: StringName)
+
 const Profiles := preload("res://assembly/precision_profiles.gd")
 const IDS: Array[StringName] = [&"ram_a", &"ram_b"]
 const LIFT := 0.067
@@ -159,21 +161,21 @@ func readout() -> String:
 	match phase:
 		Phase.LIFTING, Phase.TURNING:
 			if _finish == Finish.PICKUP:
-				return "正在拿起内存，点击亮起的插槽安装 · 右键放回"
+				return "正在拿起内存，点击亮起的插槽安装 · 按 X 放回"
 			if _finish == Finish.INSTALL_AFTER_PICKUP:
-				return "已选中插槽，正在拿起内存 · 右键撤回"
-			return "正在转动内存 · 右键撤回"
+				return "已选中插槽，正在拿起内存 · 按 X 撤回"
+			return "正在转动内存 · 按 X 撤回"
 		Phase.INSPECTING:
 			if _needs_turn():
-				return "缺口与槽键错开，按方向键转正内存（右键拖拽转镜头查看）· 右键放回"
-			return "缺口已对正，点击亮起的插槽压入 · 右键放回"
-		Phase.OPENING: return "正在打开插槽两端的卡扣 · 右键撤回"
-		Phase.TRANSFERRING: return "正在移动到所选插槽上方 · 右键撤回"
-		Phase.ALIGNING: return "缺口已对准，进入槽口… · 右键撤回"
-		Phase.CONTACTING: return "双手就位，准备均匀按压… · 右键撤回"
-		Phase.INSERTING: return "沿插槽轴压入内存… · 右键撤回"
+				return "缺口与槽键错开，按方向键转正内存（右键拖拽转镜头查看） · 按 X 放回"
+			return "缺口已对正，点击亮起的插槽压入 · 按 X 放回"
+		Phase.OPENING: return "正在打开插槽两端的卡扣 · 按 X 撤回"
+		Phase.TRANSFERRING: return "正在移动到所选插槽上方 · 按 X 撤回"
+		Phase.ALIGNING: return "缺口已对准，进入槽口… · 按 X 撤回"
+		Phase.CONTACTING: return "双手就位，准备均匀按压… · 按 X 撤回"
+		Phase.INSERTING: return "沿插槽轴压入内存… · 按 X 撤回"
 		Phase.RELEASING: return "松开内存，双手撤回…"
-		Phase.REMOVING: return "沿插槽轴拔出内存… · 右键撤回"
+		Phase.REMOVING: return "沿插槽轴拔出内存… · 按 X 撤回"
 		Phase.RETURNING: return "沿允许路径放回内存…"
 	return ""
 
@@ -252,6 +254,7 @@ func begin_install() -> void:
 		if not raised.is_equal_approx(above):
 			motions.append(Motion.new(above, 0.30, Phase.TRANSFERRING))
 		if needs_turn:
+			key_rejected.emit(id)
 			_inspection_point = above.origin
 			_session.say("缺口与槽键错开，无法压入。按方向键转正内存后，再点此槽安装。")
 			if motions.is_empty():
@@ -315,7 +318,10 @@ func interrupt() -> void:
 		return
 	_motions.clear()
 	phase = Phase.CARRYING
-	_session.say("内存操作已暂停。左键重新安装，右键沿允许路径放回。")
+	if _session.pending_removal:
+		_session.say("内存拔出已暂停。按 X 放回原插槽。")
+	else:
+		_session.say("内存操作已暂停。左键点插槽继续安装，或按 X 放回。")
 
 
 func release_tracked() -> void:
@@ -371,7 +377,12 @@ func tick(delta: float) -> void:
 	if not _session.item.global_transform.is_equal_approx(motion.target):
 		_motions.clear()
 		phase = Phase.BLOCKED
-		_session.say("内存移动受阻。移开障碍后再点插槽，或右键放回。")
+		if not _desktop:
+			_session.say("内存移动受阻。请移开障碍后再试。")
+		elif _session.pending_removal:
+			_session.say("内存移动受阻。移开障碍后按 X 放回原插槽。")
+		else:
+			_session.say("内存移动受阻。移开障碍后再点插槽，或按 X 放回。")
 		return
 	if motion.clip_end >= 0:
 		set_clip(_session.part_id, motion.clip_end, true)

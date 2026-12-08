@@ -246,10 +246,8 @@ func _detach_slipped_parts(slipped: Array[StringName], chassis_body: RigidBody3D
 	for pid: StringName in slipped:
 		if _game.slot_nodes.has(pid) and is_instance_valid(_game.slot_nodes[pid].model):
 			slot_tfs[pid] = _game.slot_nodes[pid].model.global_transform
-		_game.installed.erase(pid)
-		if _game.machine != null and _game.machine.parts.has(pid):
-			_game.machine.parts[pid].state = _game.machine.parts[pid].State.TRAY
 		names.append(str(_game.parts[pid].label) if _game.parts.has(pid) else String(pid))
+	_game.apply_physical_slip(slipped)
 
 	# Release each slipped part with inherited chassis velocity + tangential slide velocity
 	var base_vel := chassis_body.linear_velocity

@@ -24,14 +24,22 @@ var _observed: Dictionary[int, bool] = {}
 func _init(workbench: Node3D) -> void:
 	game = workbench
 
+func guided_start_issue() -> String:
+	if game.practice_route.active:
+		return "五项微练习路线正在进行。可阅读手册；如要开始整机训练，请先退出路线。"
+	if game.powered and not procedures.complete(52):
+		return "请先按机箱电源键关机，再开始手册训练。"
+	return ""
+
 func can_start() -> bool:
-	return not game.powered or procedures.complete(52)
+	return guided_start_issue().is_empty()
 
 func start_training() -> void:
 	if active:
 		return
-	if not can_start():
-		game.status.text = "请先按机箱电源键关机，再开始手册训练。"
+	var issue := guided_start_issue()
+	if not issue.is_empty():
+		game.status.text = issue
 		return
 	free_wiring_open = false
 	active = true
@@ -180,11 +188,14 @@ func perform(number: int, source: StringName, target: StringName) -> String:
 	if number == 54 and game.powered == was_shutdown:
 		return "请按机箱电源键%s后继续交付。" % ("关机" if was_shutdown else "启动")
 	var had_mains: bool = game.mains_on()
+	var rocker_was_on := procedures.has_placement(52, &"psu_switch", &"switch_i")
 	var feedback := procedures.perform(number, source, target, not active)
+	if rocker_was_on != procedures.has_placement(52, &"psu_switch", &"switch_i"):
+		game.confirm_psu_rocker_change(rocker_was_on)
+	elif had_mains and not game.mains_on():
+		game.turn_power_off()
 	if not active and number == 45 and procedures.complete(45):
 		free_wiring_open = false
-	if had_mains and not game.mains_on():
-		game.turn_power_off()
 	if number == 54 and was_shutdown != procedures.delivery_shutdown():
 		game.power_on()
 		assert(game.powered != procedures.delivery_shutdown(), "Delivery power must match the workbench")

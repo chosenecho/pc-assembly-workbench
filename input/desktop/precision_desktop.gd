@@ -19,6 +19,8 @@ const DimmOperation := preload("res://assembly/mounts/dimm_operation.gd")
 const CONTROLS: String = "左键 拿起/安装/放螺丝 · T 电动螺丝刀 · 按住左键 拧紧 · Shift+左键 反转拆松 · X / Esc 放下\n右键拖拽 锁指针环视(Shift+右键/中键平移) · 滚轮 始终缩放(Shift精调) · WASD 移动 · Q/E 升降 · F 聚焦 · 1-4 视角\n6DoF微操：Ctrl+滚轮 调高/下压(Alt 0.25x) · 按住R+鼠标 锁指针三轴旋转(Shift 15°/R+滚轮滚转) · Ctrl+左键/C 手搬机箱"
 
 const REST_BASIS := Basis(Vector3.RIGHT, -PI * 0.5)
+const CPU_PRACTICE_START_HEIGHT := 0.070 # Carry above the raised load plate before descent.
+const CPU_PRACTICE_MAX_HEIGHT := 0.15
 const PARK_LEFT := Transform3D(REST_BASIS, Vector3(-1.35, 1.18, 0.52))
 const PARK_RIGHT := Transform3D(REST_BASIS, Vector3(0.95, 1.18, 0.52))
 const MAX_TARGET_MARKERS := 12
@@ -283,6 +285,15 @@ func is_busy() -> bool:
 	return not _active_step.is_empty() or not _queue.is_empty() or _session.dimm.busy()
 
 
+func is_guiding_psu_into_chassis() -> bool:
+	if _session.part_id != &"psu" or _session.pending_removal or not is_instance_valid(_session.item):
+		return false
+	var step := _active_step
+	if step.is_empty() and not _queue.is_empty():
+		step = _queue.front()
+	return step.get("psu_chassis_guide", false)
+
+
 func sample(delta: float = 1.0 / 60.0) -> void:
 	if not is_instance_valid(_session) or not is_instance_valid(_workbench):
 		return
@@ -444,10 +455,18 @@ func _apply_6dof_rotation(yaw_rad: float, pitch_rad: float, roll_rad: float, sna
 	elif _session.cable_id != &"":
 		_cable_palm_basis = (delta_b * _cable_palm_basis).orthonormalized()
 	else:
-		if _session.part_id != &"" and is_instance_valid(_session.item) and _grab_base_part_id != _session.part_id:
-			_grab_base_part_id = _session.part_id
-			_grab_base_basis = _session.item.global_basis.orthonormalized()
-		grab_rot_basis = (delta_b * grab_rot_basis).orthonormalized()
+		_rotate_held_part(delta_b)
+
+
+func _rotate_held_part(delta_b: Basis) -> void:
+	if _session.part_id != &"" and is_instance_valid(_session.item) and _grab_base_part_id != _session.part_id:
+		_grab_base_part_id = _session.part_id
+		_grab_base_basis = _session.item.global_basis.orthonormalized()
+	grab_rot_basis = (delta_b * grab_rot_basis).orthonormalized()
+
+
+func _manual_cpu_practice() -> bool:
+	return _session.part_id == &"cpu" and _workbench.cpu_alignment_practice.active
 
 
 func _try_ctrl_grab_chassis(screen_pos: Vector2) -> bool:
@@ -516,6 +535,10 @@ func handle_input(event: InputEvent) -> bool:
 					var cur_t: Transform3D = _workbench.physics_world.get_chassis_drag_target()
 					cur_t.origin.y = _chassis_lift_y
 					_workbench.physics_world.set_chassis_drag_pose(cur_t)
+				elif _manual_cpu_practice():
+					# Clamp the input accumulator, not only the rendered height:
+					# one reverse notch must respond even after overrunning a limit.
+					grab_height_offset = clampf(grab_height_offset + dir * 0.014 * micro, -CPU_PRACTICE_START_HEIGHT, CPU_PRACTICE_MAX_HEIGHT - CPU_PRACTICE_START_HEIGHT)
 				else:
 					grab_height_offset = clampf(grab_height_offset + dir * 0.014 * micro, -0.14, 0.28)
 					if dir < 0.0:
@@ -564,6 +587,10 @@ func handle_input(event: InputEvent) -> bool:
 	if event is InputEventKey:
 		var ke := event as InputEventKey
 		var key: Key = ke.physical_keycode if ke.physical_keycode != KEY_NONE else ke.keycode
+		if _manual_cpu_practice() and not is_busy() and key in [KEY_LEFT, KEY_RIGHT]:
+			if ke.pressed and not ke.echo:
+				_rotate_held_part(Basis(Vector3.UP, deg_to_rad(15.0 if key == KEY_RIGHT else -15.0)))
+			return true
 		if _session.dimm.desktop_active() and key in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
 			if ke.pressed and not ke.echo:
 				var angle := PI * 0.5 if key in [KEY_RIGHT, KEY_DOWN] else -PI * 0.5
@@ -865,6 +892,8 @@ func _collect_hotspots() -> Array[Dictionary]:
 		var size: Vector3 = part.size
 		var hit_r := clampf(maxf(size.x, maxf(size.y, size.z)) * 0.55, 0.028, 0.16)
 		var hint := "[左键] 放入 %s（%s） · [F] 聚焦目标 · [X] 放下" % [part.label, part.socket]
+		if id == &"cpu" and _workbench.cpu_alignment_practice.active:
+			hint = "AM5 · [鼠标] 对中心 · [←/→] 转正 · [Ctrl+滚轮] 降低 · [X] 松手"
 		var issue := WorkOrder.held_part_issue(_workbench, id)
 		if not issue.is_empty():
 			hint = "%s · %s · [F] 聚焦目标 · [X] 放下" % [part.label, issue]
@@ -1413,8 +1442,10 @@ func _collect_hotspots() -> Array[Dictionary]:
 		var hit_r := clampf(maxf(size.x, maxf(size.y, size.z)) * 0.45, 0.020, 0.14)
 		# Lower priority for bench motherboard so clips/latch/M.2 cover on it take precedence!
 		var prio := 1 if id == &"board" else 2
+		var issue: String = _workbench.cpu_alignment_practice.board_pickup_issue() if id == &"board" else ""
 		list.append({
-			"kind": &"pick_part",
+			"kind": &"pick_part" if issue.is_empty() else &"blocked",
+			"message": issue,
 			"part_id": id,
 			"model": visual,
 			"box_size": size,
@@ -1425,7 +1456,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"max_px": 110.0,
 			"priority": prio,
 			"focus_dist": clampf(hit_r * 4.5, 0.32, 0.72),
-			"prompt": "[左键] 拿起 %s（%s）" % [part.label, "双手自动协同" if spec.dual else "单手"],
+			"prompt": "[左键] 拿起 %s（%s）" % [part.label, "双手自动协同" if spec.dual else "单手"] if issue.is_empty() else issue,
 		})
 
 	for id: StringName in DimmOperation.IDS:
@@ -2072,6 +2103,16 @@ func _chassis_clear_height(id: StringName, pos: Vector3, default_y: float) -> fl
 
 func _desired_carry_part_pose(cam: Camera3D) -> Transform3D:
 	var mount: Transform3D = _session.mount_pose()
+	if _manual_cpu_practice():
+		# Mouse works on the socket plane; height is a separate player input.
+		# This is only a desired pose. The regular session still sweeps the
+		# actual component, tests the guide and commits a validated release.
+		var point := _project_cursor(cam, mount.origin.y)
+		point.y += clampf(CPU_PRACTICE_START_HEIGHT + grab_height_offset, 0.0, CPU_PRACTICE_MAX_HEIGHT)
+		var basis: Basis = _session.item.global_basis
+		if _grab_base_part_id == &"cpu":
+			basis = (grab_rot_basis * _grab_base_basis).orthonormalized()
+		return Transform3D(basis, point)
 	if not _hover.is_empty() and _hover.get("kind") == &"install_part":
 		# Smoothly align chassis-scale parts right above their real mount so placement is WYSIWYG.
 		if _session.part_id in [&"board", &"psu", &"gpu", &"cooler", &"fan"]:
@@ -3092,6 +3133,8 @@ func _queue_psu_tip(flat: Transform3D, raising: bool, label: String) -> void:
 
 
 func _queue_pick_part(id: StringName) -> void:
+	if id == &"cpu" and _workbench.cpu_alignment_practice.active:
+		reset_6dof_offsets()
 	if DimmOperation.supports(id):
 		_session.dimm.begin_pick(id)
 		return
@@ -3168,6 +3211,9 @@ func _queue_part_clearance(approach: Transform3D, primary: int, secondary: int, 
 
 
 func _queue_install_part() -> void:
+	if _manual_cpu_practice():
+		_session.say("姿态对正并降低到座面后，按 X 松手；练习里点击插槽不会自动安装。")
+		return
 	if DimmOperation.supports(_session.part_id):
 		_session.dimm.begin_install()
 		return
@@ -3273,6 +3319,7 @@ func _queue_install_part() -> void:
 			_queue_regrip(staging, pad_left, pad_right, 0, pad_left % 2)
 			_queue_regrip(staging, pad_left % 2, pad_right, 1, pad_right % 2)
 		_push_part_step(raised_entry, hold_btn, sec_hold, 0.23, 2, "将风扇朝向底部滤网...")
+		var first_guide_step := _queue.size()
 		_push_part_step(entry, hold_btn, sec_hold, 0.18, 2, "对准机箱后方开口...")
 		# The leading end overlaps the runners before the ear grips push the rest in.
 		var supported := entry.translated(-axis * (PSU_RAIL_OVERLAP + 0.008))
@@ -3281,6 +3328,8 @@ func _queue_install_part() -> void:
 		_push_part_step(mount, hold_btn, sec_hold, 0.15, 3, label)
 		_push_step(PARK_LEFT, Btn.NONE, PARK_RIGHT, Btn.NONE, WITHDRAW_TIME, 1)
 		_queue.back().after_install = true
+		for index in range(first_guide_step, _queue.size()):
+			_queue[index].psu_chassis_guide = true
 		return
 	elif id in [&"board", &"gpu", &"cooler", &"fan"]:
 		var raised: Transform3D = _session.item.global_transform

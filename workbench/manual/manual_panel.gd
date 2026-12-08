@@ -3,11 +3,21 @@ extends CanvasLayer
 
 signal visibility_changed_for_game(is_open: bool)
 signal live_step_requested(number: int)
+signal dimm_practice_requested
+signal screwdriver_practice_requested
+signal chassis_practice_requested
+signal back_cable_practice_requested
+signal back_cable_check_requested
+signal cpu_alignment_practice_requested
+signal route_view_requested
+signal route_continue_requested
+signal route_exit_requested
 
 const Manual := preload("res://workbench/manual/assembly_manual.gd")
 const HUD := preload("res://workbench/bench_display.gd")
 const KIND_LABEL := {"action": "手册操作", "live": "工作台实操", "guide": "位置辨认"}
 const ERROR_COLOR := Color("ffbaa8")
+const DESKTOP_RESET_HINT := "桌面模式下，返回工作台后长按 F9 可重新装机。"
 
 var _training: RefCounted
 var _page := 1
@@ -21,6 +31,24 @@ var _options := {}
 var _launcher: Button
 var _overlay: ColorRect
 var _sheet: PanelContainer
+var _heading: Label
+var _manual_content: VBoxContainer
+var _route_view: VBoxContainer
+var _route_open: Button
+var _route_continue: Button
+var _route_exit: Button
+var _route_overview: Label
+var _route_steps: Label
+var _route_prep: Label
+var _route_issue: Label
+var _route_warning: Label
+var _practice_button: Button
+var _screwdriver_practice_button: Button
+var _chassis_practice_button: Button
+var _back_cable_practice_button: Button
+var _back_cable_check_button: Button
+var _cpu_alignment_practice_button: Button
+var _practice_issue: Label
 var _close_button: Button
 var _summary: Label
 var _bar: ProgressBar
@@ -89,6 +117,7 @@ func open_page(number: int) -> void:
 	if not opened():
 		toggle()
 	if opened():
+		show_route_view(false)
 		_select_index(clampi(number, 1, Manual.STEPS.size()) - 1)
 
 
@@ -97,6 +126,7 @@ func toggle() -> void:
 		close()
 	elif _training != null and _overlay != null and visible:
 		_training.close_free_wiring()
+		_practice_issue.hide()
 		_previous_mouse_mode = Input.mouse_mode
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_launcher.hide()
@@ -115,10 +145,91 @@ func close() -> void:
 		menu.get_popup().hide()
 	get_viewport().gui_release_focus()
 	_overlay.hide()
+	show_route_view(false)
 	_launcher.show()
 	set_process(false)
 	Input.mouse_mode = _previous_mouse_mode
 	visibility_changed_for_game.emit(false)
+
+
+func set_practices_active(dimm_active: bool, screwdriver_active: bool, chassis_active: bool, back_cable_active: bool, cpu_alignment_active: bool) -> void:
+	if _practice_button != null:
+		_practice_button.text = "退出内存微练习" if dimm_active else "微练习 · 内存防呆"
+	if _screwdriver_practice_button != null:
+		_screwdriver_practice_button.text = "退出电批微练习" if screwdriver_active else "微练习 · 电动螺丝刀"
+	if _chassis_practice_button != null:
+		_chassis_practice_button.text = "退出机箱微练习" if chassis_active else "微练习 · 机箱翻面"
+	if _back_cable_practice_button != null:
+		_back_cable_practice_button.text = "退出背线微练习" if back_cable_active else "微练习 · 背线整理"
+		_back_cable_check_button.visible = back_cable_active
+	if _cpu_alignment_practice_button != null:
+		_cpu_alignment_practice_button.text = "退出对位微练习" if cpu_alignment_active else "微练习 · CPU 对位"
+
+
+func route_view_opened() -> bool:
+	return opened() and _route_view.visible
+
+
+func show_route_view(show_view: bool) -> void:
+	if _route_view == null:
+		return
+	_route_view.visible = show_view
+	_manual_content.visible = not show_view
+	_heading.text = "五项微练习路线" if show_view else "装机手册"
+	_summary.visible = not show_view
+	_route_open.text = "装机手册" if show_view else "五项微练习路线"
+	_close_button.text = "返回工作台" if show_view else "关闭"
+	_update_focus_order()
+
+
+func set_route_launcher(active: bool, completed_count: int) -> void:
+	_launcher.text = "路线 %d / 5  F5" % completed_count if active else "装机手册 F5"
+
+
+func present_route(state: Dictionary) -> void:
+	_route_overview.text = "已完成 %d / 5。使用当前工作台，不会重置或预装配件。" % int(state.completed_count)
+	_route_steps.text = state.steps
+	_route_prep.text = state.prep
+	_route_prep.visible = not _route_prep.text.is_empty()
+	_route_issue.text = state.issue
+	_route_issue.visible = not _route_issue.text.is_empty()
+	_route_warning.text = state.exit_warning
+	_route_warning.visible = not _route_warning.text.is_empty()
+	_route_continue.visible = not state.completed
+	_route_continue.disabled = not _route_issue.text.is_empty()
+	_route_continue.text = "返回当前练习" if state.running else ("进入当前练习" if state.active else "开始路线")
+	_route_exit.visible = state.active
+	_update_focus_order()
+
+
+func _build_route_view(parent: Control) -> void:
+	_route_view = _column(parent, 8)
+	_route_view.name = "PracticeRoutePanel"
+	_route_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_route_view.add_child(scroll)
+	var content := _column(scroll, 8)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_route_overview = _wrapped_label(content, 16, HUD.MINT)
+	_route_steps = _wrapped_label(content, 18, HUD.PAPER)
+	_route_prep = _wrapped_label(content, 16, HUD.PAPER)
+	_route_issue = _wrapped_label(content, 16, ERROR_COLOR)
+	_route_warning = _wrapped_label(content, 14, HUD.MUTED)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override(&"separation", 8)
+	_route_view.add_child(actions)
+	_route_continue = _button(actions, "开始路线", func(): route_continue_requested.emit())
+	_route_continue.name = "PracticeRouteContinueButton"
+	_route_exit = _button(actions, "退出路线", func(): route_exit_requested.emit())
+	_route_exit.name = "PracticeRouteExitButton"
+	_route_view.hide()
+
+
+func show_practice_issue(issue: String) -> void:
+	_practice_issue.text = issue
+	_practice_issue.show()
 
 
 func _process(delta: float) -> void:
@@ -154,11 +265,42 @@ func _build_layout() -> void:
 	var column := _column(_sheet, 8)
 	var header := HBoxContainer.new()
 	column.add_child(header)
-	var heading := HUD.label(header, "装机手册", 27)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_heading = HUD.label(header, "装机手册", 27)
+	_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_summary = HUD.label(header, "", 15, HUD.MINT)
+	_back_cable_check_button = _button(header, "试合侧板（间隙检查）", func(): back_cable_check_requested.emit())
+	_back_cable_check_button.name = "BackCableTryPanelButton"
+	_back_cable_check_button.tooltip_text = "只检查走线是否超出背线间隙，不实际装侧板。"
+	_back_cable_check_button.hide()
+	_route_open = _button(header, "五项微练习路线", func(): route_view_requested.emit())
+	_route_open.name = "PracticeRouteOpenButton"
 	_close_button = _button(header, "关闭", close)
 	_close_button.name = "CloseManual"
+	_build_route_view(column)
+	_manual_content = _column(column, 8)
+	_manual_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column = _manual_content
+	var practices := HFlowContainer.new()
+	practices.add_theme_constant_override(&"h_separation", 8)
+	practices.add_theme_constant_override(&"v_separation", 5)
+	column.add_child(practices)
+	_practice_button = _button(practices, "微练习 · 内存防呆", func(): dimm_practice_requested.emit())
+	_practice_button.name = "DimmPracticeButton"
+	_practice_button.tooltip_text = "在当前工作台上练习内存 A 的旋转、防呆和装入，不重置装配。"
+	_screwdriver_practice_button = _button(practices, "微练习 · 电动螺丝刀", func(): screwdriver_practice_requested.emit())
+	_screwdriver_practice_button.name = "ScrewdriverPracticeButton"
+	_screwdriver_practice_button.tooltip_text = "用 ED-02 旋松并拧回 M.2 盖螺钉，不拆盖、不重置装配。"
+	_chassis_practice_button = _button(practices, "微练习 · 机箱翻面", func(): chassis_practice_requested.emit())
+	_chassis_practice_button.name = "ChassisPracticeButton"
+	_chassis_practice_button.tooltip_text = "从主板面朝上开始，搬起空机箱、翻面并放稳。"
+	_back_cable_practice_button = _button(practices, "微练习 · 背线整理", func(): back_cable_practice_requested.emit())
+	_back_cable_practice_button.name = "BackCablePracticeButton"
+	_back_cable_practice_button.tooltip_text = "体验背线鼓包，再把线理回各自走线孔复查间隙。"
+	_cpu_alignment_practice_button = _button(practices, "微练习 · CPU 对位", func(): cpu_alignment_practice_requested.emit())
+	_cpu_alignment_practice_button.name = "CpuAlignmentPracticeButton"
+	_cpu_alignment_practice_button.tooltip_text = "自行平移、转正并降低处理器，落座后锁上 AM5 压杆。"
+	_practice_issue = _wrapped_label(column, 15, ERROR_COLOR)
+	_practice_issue.hide()
 	_bar = ProgressBar.new()
 	_bar.show_percentage = false
 	_bar.max_value = Manual.STEPS.size()
@@ -356,7 +498,7 @@ func _show_page() -> void:
 		_primary.text = "继续训练" if _paused_here else "开始训练"
 		_primary.disabled = not _training.can_start()
 		if _primary.disabled:
-			_show_feedback("返回工作台，按机箱电源键关机后即可开始训练。", ERROR_COLOR)
+			_show_feedback(_training.guided_start_issue(), ERROR_COLOR)
 	elif _fields.visible:
 		_primary.text = "执行操作"
 		_options = _training.options(_page)
@@ -366,7 +508,7 @@ func _show_page() -> void:
 	elif current:
 		_primary.text = "定位并观察" if step.kind == "guide" else "前往工作台"
 	elif _current > Manual.STEPS.size() and _page == Manual.STEPS.size():
-		_show_feedback("全部步骤已完成。返回工作台后，长按 R 可重新装机。", HUD.MINT)
+		_show_feedback("全部步骤已完成。" + DESKTOP_RESET_HINT, HUD.MINT)
 	_form.visible = _primary.visible or _pause.visible or _feedback.visible
 	_scroll.scroll_vertical = 0
 	_update_focus_order()
@@ -471,7 +613,7 @@ func _activate() -> void:
 			result = "第 %02d 步已完成。%s" % [number, result]
 	_form.show()
 	if _current > Manual.STEPS.size():
-		result += " 返回工作台后，长按 R 可重新装机。"
+		result += " " + DESKTOP_RESET_HINT
 	_show_feedback(result, HUD.MINT if changed else ERROR_COLOR)
 
 
@@ -485,7 +627,7 @@ func _update_focus_order() -> void:
 	if _jump == null:
 		return
 	var controls: Array[Control] = []
-	for control in [_close_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
+	for control in [_close_button, _route_open, _back_cable_check_button, _route_continue, _route_exit, _practice_button, _screwdriver_practice_button, _chassis_practice_button, _back_cable_practice_button, _cpu_alignment_practice_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
 		if control.is_visible_in_tree() and (not control is BaseButton or not control.disabled):
 			controls.append(control)
 	for i in controls.size():

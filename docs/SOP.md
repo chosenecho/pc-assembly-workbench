@@ -27,14 +27,14 @@ input/desktop/  (自由防穿模相机、6DoF 键鼠微操、T 切电批、2D �
                                                                       ├─→ core/ (PCMachine + 5 原语)
 input/xr/       (OpenXR 真手抓取、胸口挂刀、触觉反馈、读卡器菜单)   ─┘        ↑
                                                                               │
-workbench/ (Jolt 90Hz 刚体、14 盒机箱、15 线 Verlet、Forward+、Foley、模式层) ┘
+workbench/ (Jolt 90Hz 刚体、14 盒机箱、15 线 Verlet、模式层；D2 目标：Forward+ / Foley) ┘
 ```
 
 - **仿真内核层（`core/`）是唯一真相源**：
   - `core/pc_machine.gd` 与 `core/primitives/` 拥有整机装配拓扑、阻挡依赖、供电链路、POST 自检灯与成绩单规则。
   - 教学、考核、故障排查与 UEFI 显示器全部只读此真相源，禁止维护第二套平行状态字典。
 - **物理与表现层（`workbench/`、`assembly/`）负责真实物理仿真与视听反馈**：
-  - 承载 Jolt 90Hz 7 层碰撞矩阵、PD 抓握、动态质心、`<3mm / <5°` 微倒角约束、Verlet 线缆、Forward+ 灯光与 Foley 音频总线。
+  - 承载 Jolt 90Hz 7 层碰撞矩阵、PD 抓握、动态质心、`<3mm / <5°` 微倒角约束、Verlet 线缆；当前使用 GL Compatibility 与合成音效，Forward+ 灯光和 Foley 音频总线是 D2 目标。
   - 动画或光标到位不等于安装成功，状态提交必须以真实物理位姿、深度与卡扣/螺丝锁止条件为准。
 - **输入层（`input/desktop/`、`input/xr/`）只表达操作意图与姿态**：
   - 桌面端负责视角控制、6DoF 抓取微操、独立放下（`X`/`Esc`）与快捷工具切换；禁止绕过物理碰撞直接写成功状态。
@@ -82,6 +82,7 @@ workbench/ (Jolt 90Hz 刚体、14 盒机箱、15 线 Verlet、Forward+、Foley�
 
 # 4. 精密机构、碰撞、线缆与桌面鼠标手感回归
 .\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/integration/dimm_operation_regression.gd
+.\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/integration/d1_dimm_practice_regression.gd
 .\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/integration/precision_dimm_regression.gd
 .\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/integration/precision_board_preload_regression.gd
 .\Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/integration/precision_board_rework_regression.gd
@@ -115,7 +116,7 @@ workbench/ (Jolt 90Hz 刚体、14 盒机箱、15 线 Verlet、Forward+、Foley�
 
 - **桌面端**（双击 [Start-Desktop.cmd](../Start-Desktop.cmd)）：
   - 在默认视角与自由相机下完成本次改动操作；
-  - 检查：滚轮缩放与右键/中键/`R` 归位是否顺手、`X`/`Esc` 独立放下是否防误摔、受阻原因是否一眼看懂、`F9` 重置后物理与线缆状态是否干净；
+  - 检查：滚轮缩放、右键环视、中键平移和按住 `R` 旋转持物是否顺手、`X`/`Esc` 独立放下是否防误摔、受阻原因是否一眼看懂、`F9` 重置后物理与线缆状态是否干净；
   - **性能红线（D2 切 Forward+ 后生效）**：1080p 标准档稳 ≥60fps，Jolt 90Hz 物理步不产生明显抖动或穿模。
 - **PCVR 端**（里程碑合流切片必测，双击 [Start-PCVR.cmd](../Start-PCVR.cmd)）：
   - 用实体头显和手柄复做核心抓握、微倒角压入、胸口挂刀、翻转机箱与菜单切换；

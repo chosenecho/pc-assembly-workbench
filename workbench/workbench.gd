@@ -12,6 +12,12 @@ const PrecisionDesktop := preload("res://input/desktop/precision_desktop.gd")
 const PrecisionXR := preload("res://input/xr/precision_xr.gd")
 const WorkOrder := preload("res://workbench/work_order.gd")
 const ManualTraining := preload("res://workbench/manual/manual_training.gd")
+const DimmPractice := preload("res://workbench/manual/dimm_practice.gd")
+const ScrewdriverPractice := preload("res://workbench/manual/screwdriver_practice.gd")
+const ChassisPractice := preload("res://workbench/manual/chassis_practice.gd")
+const BackCablePractice := preload("res://workbench/manual/back_cable_practice.gd")
+const CpuAlignmentPractice := preload("res://workbench/manual/cpu_alignment_practice.gd")
+const PracticeRoute := preload("res://workbench/manual/practice_route.gd")
 const ManualPanel := preload("res://workbench/manual/manual_panel.gd")
 const ProcedureVisuals := preload("res://workbench/manual/procedure_visuals.gd")
 const FrontIOStation := preload("res://workbench/manual/front_io_station.gd")
@@ -131,6 +137,12 @@ var delivery_panels := preload("res://workbench/assessment/delivery_panels.gd").
 var assessment_launcher: Button
 var manual_training := ManualTraining.new(self)
 var manual_panel := ManualPanel.new()
+var dimm_practice := DimmPractice.new(self)
+var screwdriver_practice := ScrewdriverPractice.new(self)
+var chassis_practice := ChassisPractice.new(self)
+var back_cable_practice := BackCablePractice.new(self)
+var cpu_alignment_practice := CpuAlignmentPractice.new(self)
+var practice_route := PracticeRoute.new(self)
 var manual_visuals := ProcedureVisuals.new()
 var front_io := FrontIOStation.new()
 var service_desk := ServiceDesk.new()
@@ -184,6 +196,18 @@ func _ready() -> void:
 	manual_panel.setup(manual_training)
 	manual_panel.visibility_changed_for_game.connect(_on_manual_opened)
 	manual_panel.live_step_requested.connect(observe_manual_step)
+	manual_panel.dimm_practice_requested.connect(_toggle_desktop_practice.bind(dimm_practice, "内存"))
+	manual_panel.screwdriver_practice_requested.connect(_toggle_desktop_practice.bind(screwdriver_practice, "电批"))
+	manual_panel.chassis_practice_requested.connect(_toggle_desktop_practice.bind(chassis_practice, "机箱"))
+	manual_panel.back_cable_practice_requested.connect(_toggle_desktop_practice.bind(back_cable_practice, "背线"))
+	manual_panel.back_cable_check_requested.connect(_try_back_cable_panel)
+	manual_panel.cpu_alignment_practice_requested.connect(_toggle_desktop_practice.bind(cpu_alignment_practice, "对位"))
+	manual_panel.route_view_requested.connect(_toggle_practice_route_view)
+	manual_panel.route_continue_requested.connect(_continue_practice_route)
+	manual_panel.route_exit_requested.connect(_exit_practice_route)
+	var exercises := desktop_practices()
+	for index in exercises.size():
+		exercises[index].connect(&"passed", practice_route.note_passed.bind(index))
 	settings_panel.visibility_changed.connect(_sync_manual_launcher)
 	catalog_browser.visibility_changed.connect(_sync_manual_launcher)
 	add_child(manual_visuals)
@@ -194,6 +218,7 @@ func _ready() -> void:
 	physical_cables = PhysicalCables3D.new()
 	add_child(physical_cables)
 	physical_cables.setup(self)
+	physical_cables.modular_route_changed.connect(back_cable_practice.note_route_changed)
 	add_child(service_panel)
 	service_panel.setup(self)
 	service_panel.closed.connect(_service_panel_closed)
@@ -227,12 +252,18 @@ func _ready() -> void:
 	precision = PrecisionSession.new()
 	add_child(precision)
 	precision.setup(self)
+	precision.dimm.key_rejected.connect(dimm_practice.note_key_rejection)
+	precision.cpu_seated_on_release.connect(cpu_alignment_practice.note_seated_on_release)
+	precision.tools.drive_limit_reached.connect(screwdriver_practice.note_drive_limit)
 	cable_router = CableRouter.new(get_world_3d(), precision.collision)
 	precision_desktop = PrecisionDesktop.new()
 	add_child(precision_desktop)
 	physics_world = PhysicsWorld.new()
 	add_child(physics_world)
 	physics_world.setup(self)
+	physics_world.manual_chassis_pickup.connect(chassis_practice.note_manual_pickup)
+	physics_world.manual_chassis_release.connect(chassis_practice.note_manual_release)
+	physics_world.chassis_quick_flip_requested.connect(chassis_practice.cancel)
 	training_ready = true
 	reset_build()
 	var engine_args := OS.get_cmdline_args()
@@ -426,11 +457,12 @@ func set_chassis_posture(target_posture: int) -> Dictionary:
 		return res
 	chassis_posture = target_posture
 	var slot_world_tfs := {}
-	var slipped: Array = res.get("slipped_parts", [])
-	for part_id in slipped:
-		var pid: StringName = StringName(part_id)
+	var slipped: Array[StringName] = []
+	for part_id: StringName in res.get("slipped_parts", []):
+		var pid: StringName = &"cooler" if part_id == &"cooler_tower" else part_id
 		if slot_nodes.has(pid) and is_instance_valid(slot_nodes[pid].model):
 			slot_world_tfs[pid] = slot_nodes[pid].model.global_transform
+		slipped.append(pid)
 	if is_instance_valid(physics_world):
 		physics_world.request_chassis_posture(target_posture)
 	else:
@@ -442,19 +474,10 @@ func set_chassis_posture(target_posture: int) -> Dictionary:
 		if is_instance_valid(delivery_panels):
 			delivery_panels.transform = delta
 	var pulled_ext: Array = res.get("disconnected_external", [])
-	if not pulled_ext.is_empty() and manual_training != null and manual_training.procedures != null:
-		var procs = manual_training.procedures
-		for cid in pulled_ext:
-			var proc_src: StringName = &"video_cable" if cid == &"dp_cable" else (&"keyboard" if cid == &"usb_keyboard" else cid)
-			var tgt: StringName = procs.placed_target(52, proc_src)
-			if tgt != &"":
-				procs.remove_placement(52, proc_src, tgt)
-	if is_instance_valid(physical_cables):
-		physical_cables.refresh()
+	_apply_slip_effects(slipped, res.get("detached_connections", {}), pulled_ext)
 	if not slipped.is_empty():
 		var names := PackedStringArray()
 		for part_id in slipped:
-			installed.erase(part_id)
 			if parts.has(part_id):
 				names.append(str(parts[part_id].label))
 			else:
@@ -465,11 +488,30 @@ func set_chassis_posture(target_posture: int) -> Dictionary:
 		if is_instance_valid(status):
 			status.text = "翻转机箱时未锁紧部件滑落掉出：%s" % "、".join(names)
 	else:
+		if is_instance_valid(physical_cables):
+			physical_cables.refresh()
 		var labels := ["主板面平放", "背线面平放", "竖立交付姿态"]
 		if is_instance_valid(status):
 			status.text = "机箱已切换至：%s" % labels[clampi(target_posture, 0, labels.size() - 1)]
 	_sync_posture_buttons()
 	return res
+
+
+## Live Jolt determines which visible bodies fell; the core determines what disconnects.
+func apply_physical_slip(slipped: Array[StringName]) -> void:
+	MachineSync.sync_to_machine(self)
+	var core_ids: Array[StringName] = []
+	for pid in slipped:
+		core_ids.append(&"cooler_tower" if pid == &"cooler" else pid)
+		if pid == &"cooler" and machine.is_part_mounted(&"cooler_fan"):
+			core_ids.append(&"cooler_fan")
+	_apply_slip_effects(slipped, machine.detach_slipped_parts(core_ids), [])
+
+
+func _apply_slip_effects(slipped: Array[StringName], detached: Dictionary, external: Array) -> void:
+	for pid in slipped:
+		installed.erase(pid)
+	MachineSync.apply_cable_detach(self, detached, external)
 
 
 func _sync_posture_buttons() -> void:
@@ -1796,6 +1838,12 @@ func _front_io_task() -> Dictionary:
 
 
 func _sync_manual_launcher() -> void:
+	if training_ready and not in_desktop_practice_context():
+		for practice: RefCounted in desktop_practices():
+			if not practice_route.is_modal_pause(practice):
+				practice.cancel()
+		practice_route.refresh()
+		_sync_practice_menu()
 	var overlays := settings_panel.visible or catalog_browser.visible or service_panel.opened() or assessment_panel.opened()
 	manual_panel.visible = precision_xr == null and not overlays and not is_assessment_active()
 	if is_instance_valid(assessment_launcher):
@@ -1892,6 +1940,97 @@ func _service_panel_closed() -> void:
 	_sync_manual_launcher()
 
 
+func in_desktop_practice_context() -> bool:
+	return (
+		training_ready and precision_xr == null
+		and not is_assessment_active() and not assessment_panel.opened()
+		and not manual_training.active and not manual_training.free_wiring_open and not front_io.is_active()
+		and not service_panel.opened() and not service_desk.wiring
+	)
+
+
+func desktop_practices() -> Array[RefCounted]:
+	return [cpu_alignment_practice, dimm_practice, screwdriver_practice, chassis_practice, back_cable_practice]
+
+
+func desktop_practice_start_issue(requested: RefCounted) -> String:
+	if not in_desktop_practice_context() or settings_panel.visible or catalog_browser.visible:
+		return "请先返回桌面自由装配，再开始微练习。"
+	if powered:
+		return "请先关机；练习不会改动当前装配。"
+	if not practice_route.permits(requested):
+		return "五项路线正在进行，请从路线进入本项，或先退出路线。"
+	for practice: RefCounted in desktop_practices():
+		if practice != requested and practice.active:
+			return "请先退出正在进行的微练习。"
+	for index in 2:
+		if precision.hand_busy(index) or precision.tools.occupied(index):
+			return "请先放下手上的零件或工具，等当前动作结束。"
+	if precision.item != null or precision_desktop.is_busy() or physics_world.chassis_grabbed:
+		return "请先放下手上的零件或工具，等当前动作结束。"
+	return ""
+
+
+func _toggle_desktop_practice(practice: RefCounted, name_text: String) -> void:
+	if practice_route.active:
+		manual_panel.show_practice_issue("请从五项微练习路线继续，或先退出路线再单独练习。")
+		return
+	if practice.active:
+		practice.cancel()
+		manual_panel.close()
+		status.text = "已退出%s微练习，当前装配保持不变。" % name_text
+		refresh_work_order()
+		return
+	var issue: String = practice.start_issue()
+	if not issue.is_empty():
+		manual_panel.show_practice_issue(issue)
+		return
+	if practice.start():
+		manual_panel.close()
+
+
+func _sync_practice_menu() -> void:
+	manual_panel.set_practices_active(dimm_practice.active, screwdriver_practice.active, chassis_practice.active, back_cable_practice.active, cpu_alignment_practice.active)
+	manual_panel.set_route_launcher(practice_route.active, practice_route.current_index)
+	if manual_panel.route_view_opened():
+		manual_panel.present_route(practice_route.snapshot())
+
+
+func _toggle_practice_route_view() -> void:
+	manual_panel.show_route_view(not manual_panel.route_view_opened())
+	_sync_practice_menu()
+
+
+func _continue_practice_route() -> void:
+	if practice_route.running():
+		manual_panel.close()
+		return
+	if not practice_route.active and not practice_route.begin():
+		_sync_practice_menu()
+		return
+	if practice_route.start_current():
+		manual_panel.close()
+	else:
+		_sync_practice_menu()
+
+
+func _exit_practice_route() -> void:
+	if not practice_route.active:
+		return
+	practice_route.cancel()
+	status.text = "已退出五项微练习路线。工作台保持现状，本轮进度已清除。"
+	manual_panel.close()
+	refresh_work_order()
+
+
+func _try_back_cable_panel() -> void:
+	if not back_cable_practice.active:
+		return
+	back_cable_practice.try_panel()
+	manual_panel.close()
+	refresh_work_order()
+
+
 func _on_manual_opened(is_open: bool) -> void:
 	if service_launcher != null:
 		service_launcher.visible = not is_open
@@ -1901,6 +2040,9 @@ func _on_manual_opened(is_open: bool) -> void:
 		cancel_reset_hold()
 		if not precision_xr:
 			precision_desktop.release_pointer_buttons()
+		if manual_panel.opened() and (practice_route.active or practice_route.completed):
+			manual_panel.show_route_view(true)
+		_sync_practice_menu()
 
 
 func _input(event: InputEvent) -> void:
@@ -1980,11 +2122,19 @@ func refresh_work_order() -> void:
 		tidy_button.visible = not is_assessment_active()
 	if training_ready:
 		update_debug_leds()
+		for practice: RefCounted in desktop_practices():
+			if not practice_route.is_modal_pause(practice):
+				practice.refresh()
+		practice_route.refresh()
+		_sync_practice_menu()
 		work_order = WorkOrder.snapshot(self)
 		manual_visuals.refresh()
 		front_io.refresh()
 		if manual_training.active:
 			manual_training.update_order(work_order)
+		for practice: RefCounted in desktop_practices():
+			if not practice_route.is_modal_pause(practice):
+				practice.update_order(work_order)
 		if front_io.is_active():
 			work_order.target = front_io.focus_point()
 			work_order.panel_action = false
@@ -2018,7 +2168,16 @@ func focus_work_order() -> void:
 	if manual_training.active and manual_training.current_step() in [7, 19, 24]:
 		observe_manual_step(manual_training.current_step())
 		return
-	precision_desktop.orbit.focus_point(work_order.target, 0.35)
+	# The cursor sets the held chassis target; moving the camera would move it too.
+	if chassis_practice.active and physics_world.chassis_grabbed:
+		return
+	if back_cable_practice.active:
+		back_cable_practice.focus_target(work_order.target, work_order.get("focus_dist", 0.35))
+		return
+	if cpu_alignment_practice.active:
+		precision_desktop.orbit.set_free_pose(work_order.target, 0.0, 1.28, work_order.get("focus_dist", 0.30), false)
+		return
+	precision_desktop.orbit.focus_point(work_order.target, work_order.get("focus_dist", 0.35))
 
 
 func observe_manual_step(number: int) -> void:
@@ -2092,6 +2251,7 @@ func _physics_process(delta: float) -> void:
 	precision.update_hands(delta)
 	if is_instance_valid(physics_world):
 		physics_world.tick(delta)
+		chassis_practice.sample(delta)
 
 
 func start_assembly_input(request_vr: bool) -> void:
@@ -2116,7 +2276,7 @@ func start_assembly_input(request_vr: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not training_ready or precision_xr or settings_panel.visible or catalog_browser.visible or manual_panel.opened() or service_panel.opened():
+	if not training_ready or precision_xr or settings_panel.visible or catalog_browser.visible or manual_panel.opened() or service_panel.opened() or assessment_panel.opened():
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and front_io.is_active() and front_io.click_at(event.position):
 		get_viewport().set_input_as_handled()
@@ -2328,7 +2488,20 @@ func power_switch_connected() -> bool:
 
 func mains_on() -> bool:
 	var ports := manual_training.procedures
-	return ports.has_placement(52, &"ac_cord", &"psu_ac") and ports.has_placement(52, &"psu_switch", &"switch_i")
+	return not machine.tripped and ports.has_placement(52, &"ac_cord", &"psu_ac") and ports.has_placement(52, &"psu_switch", &"switch_i")
+
+
+## Confirm an actual switch transition and update the rocker without moving the case.
+func confirm_psu_rocker_change(was_on: bool) -> void:
+	var rocker_on := manual_training.procedures.has_placement(52, &"psu_switch", &"switch_i")
+	if rocker_on == was_on or not installed.has(&"psu"):
+		return
+	if not rocker_on and powered:
+		turn_power_off()
+	MachineSync.sync_to_machine(self)
+	machine.toggle_mechanism(&"psu_switch", rocker_on)
+	if is_instance_valid(physical_cables):
+		physical_cables.refresh_psu_rocker()
 
 
 func dimm_recognized(id: StringName) -> bool:
@@ -2367,11 +2540,15 @@ func display_has_signal() -> bool:
 
 func turn_power_off() -> void:
 	powered = false
+	machine.powered = false
 	power_light.material_override = make_material(Color("ae742d"))
 	refresh_work_order()
 
 
 func power_on() -> void:
+	if not powered and machine.tripped:
+		status.text = "电源保护已跳闸。排除问题后，将背面总开关从 O 拨到 I，再按机箱电源键。"
+		return
 	if manual_training.active and not powered and manual_training.procedures.delivery_shutdown():
 		if manual_training.procedures.has_placement(54, &"psu_switch", &"switch_i"):
 			status.text = manual_training.perform(54, &"power_button", &"restart_case")
@@ -2389,6 +2566,7 @@ func power_on() -> void:
 		status.text = "按下机箱键。电源灯未亮，风扇没有转动。"
 		return
 	powered = true
+	machine.powered = true
 	precision.tools.suspend_driver()
 	power_light.material_override = make_material(Color("45b88a"))
 	var fault := post_fault()
@@ -2402,6 +2580,12 @@ func power_on() -> void:
 
 
 func reset_build() -> void:
+	dimm_practice.cancel()
+	screwdriver_practice.cancel()
+	chassis_practice.cancel()
+	back_cable_practice.cancel()
+	cpu_alignment_practice.cancel()
+	practice_route.cancel()
 	cancel_reset_hold()
 	feedback.reset()
 	manual_training.reset()
