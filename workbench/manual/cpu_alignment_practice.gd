@@ -72,6 +72,14 @@ func note_seated_on_release(pickup: Transform3D, released: Transform3D) -> void:
 		_held = null
 
 
+func board_pickup_issue() -> String:
+	# Moving the board would cancel the practice, even though the seated CPU
+	# cannot be removed to retry. Lock the real lever before offering pickup.
+	if active and saw_seat and _game.installed.has(CPU) and _game.cpu_latch_open:
+		return "处理器已落座。请先扣紧 AM5 压杆，再搬动主板。"
+	return ""
+
+
 func refresh() -> void:
 	if not active and not completed:
 		return

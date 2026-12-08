@@ -99,7 +99,63 @@ func run() -> void:
 
 	await _press_practice_button()
 	verify(not _practice.active and not _practice.start() and game.installed.has(CPU) and not game.cpu_latch_open, "Reopening F5 with a pre-existing CPU cannot start, remove it, or reset the build")
+	if not failures:
+		game.queue_free()
+		await process_frame
+		await _check_route_board_pickup()
 	finish()
+
+
+func _check_route_board_pickup() -> void:
+	open_workbench()
+	if failures:
+		return
+	_practice = game.cpu_alignment_practice
+	var route: RefCounted = game.practice_route
+	game.set_physics_process(true)
+	for _frame in 10:
+		await physics_frame
+	send_key(KEY_F5)
+	await _press_cpu_ui_button("PracticeRouteOpenButton")
+	await _press_cpu_ui_button("PracticeRouteContinueButton")
+	verify(route.running() and route.current_id() == CPU, "The F5 route starts CPU practice on the live bench")
+	if failures:
+		return
+	aim_and_click(session.controls.lever_tip(), &"am5_latch", 0.24)
+	aim_and_click(game.source_nodes[CPU].model.global_position, &"pick_part", 0.45)
+	send_key(KEY_H)
+	desktop.orbit.snap_to_goal()
+	_point_cpu(game.slot_nodes[CPU].model.global_position)
+	for _turn in 6:
+		send_key(KEY_RIGHT)
+		tick(9)
+	for _drop in 5:
+		_ctrl_wheel_down(false)
+		settle_cpu()
+	verify(session.cpu_resting and not game.installed.has(CPU), "The manually aligned CPU rests before release")
+	send_key(KEY_X)
+	settle_cpu()
+	verify(game.installed.has(CPU) and game.cpu_latch_open and _practice.saw_seat and route.current_index == 0, "Real seating keeps the first lesson pending the lever lock")
+	if failures:
+		return
+
+	var board: Node3D = game.source_nodes[&"board"].model
+	aim_and_click(board.global_position, &"blocked", 0.45)
+	verify("扣紧 AM5 压杆" in game.status.text, "An attempted board pickup explains how to continue")
+	# Wait past the guide's periodic refresh, which previously erased the real seat.
+	for _frame in 20:
+		await physics_frame
+	verify(session.part_id == &"" and session.tray.is_on_bench() and route.running() and _practice.saw_seat and route.current_index == 0, "Board pickup cannot discard seat evidence or award route credit")
+	send_key(KEY_F5)
+	await _press_cpu_ui_button("PracticeRouteContinueButton")
+	verify(not game.manual_panel.opened() and route.running() and route.current_index == 0, "F5 still returns to the incomplete CPU lesson")
+	if failures:
+		return
+	aim_and_click(session.controls.lever_tip(), &"am5_latch", 0.24)
+	game.refresh_work_order()
+	verify(game.installed.has(CPU) and not game.cpu_latch_open and route.current_index == 1 and route.current_id() == &"dimm", "The real lever lock alone advances the route to memory")
+	aim_and_click(board.global_position, &"pick_part", 0.45)
+	verify(session.part_id == &"board", "Motherboard pickup is available again after the lever is locked")
 
 
 func _check_mode_gates() -> void:
@@ -126,9 +182,13 @@ func _check_mode_gates() -> void:
 func _press_practice_button() -> void:
 	if not game.manual_panel.opened():
 		send_key(KEY_F5)
+	await _press_cpu_ui_button(PRACTICE_BUTTON)
+
+
+func _press_cpu_ui_button(node_name: String) -> void:
 	await process_frame
-	var button: Button = game.manual_panel.find_child(PRACTICE_BUTTON, true, false)
-	verify(game.manual_panel.opened() and button != null and button.is_visible_in_tree() and not button.disabled, "The CPU practice button is available in the F5 overlay")
+	var button: Button = game.manual_panel.find_child(node_name, true, false)
+	verify(game.manual_panel.opened() and button != null and button.is_visible_in_tree() and not button.disabled, "F5 has an enabled " + node_name)
 	if button == null or not button.is_visible_in_tree() or button.disabled:
 		return
 	button.grab_focus()
