@@ -1,6 +1,6 @@
 # 装机工作台
 
-在 Godot 4.7.2 中练习安装主板、紧固零件、连接电源并完成开机自检。Windows 用户解压整个发行包后，双击 `Start-Desktop.cmd` 进入桌面精细装配；连接 OpenXR 头显和手柄后，使用 `Start-PCVR.cmd`。游戏内按 F5 打开装机手册，按 F2 浏览硬件库。独立查看制作素材请打开 `浏览装机素材.cmd`。[按键速查](开始游戏.txt) · [从拆箱到首次开机的逐步装机手册](docs/装机操作手册.md)
+在 Godot 4.7.2 中练习安装主板、紧固零件、连接电源并完成开机自检。Windows 用户解压整个发行包后，双击 `Start-Desktop.cmd` 进入桌面精细装配；连接 OpenXR 头显和手柄后，使用 `Start-PCVR.cmd`。若从 GitHub 源码仓库克隆运行，请先从 Godot 官方下载 **Godot 4.7.2-stable（win64）** 并将 `Godot_v4.7.2-stable_win64.exe` 放至仓库根目录。游戏内按 F5 打开装机手册，按 F2 浏览硬件库。独立查看制作素材请打开 `浏览装机素材.cmd`。[按键速查](开始游戏.txt) · [从拆箱到首次开机的逐步装机手册](docs/装机操作手册.md) · [产品开发计划](docs/PDP.md) · [研发 SOP](docs/SOP.md) · [AI 物理模拟游戏研发框架](docs/AI物理模拟游戏研发框架.md)
 
 ## 在工作台自由装机
 

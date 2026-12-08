@@ -7,3 +7,4 @@ __pycache__/
 
 # Distribution archives are built from the project and bundled runtime.
 /release/*.zip
+/Godot_v4.7.2-stable_win64.exe
