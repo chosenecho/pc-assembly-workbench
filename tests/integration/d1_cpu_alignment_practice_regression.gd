@@ -103,7 +103,11 @@ func run() -> void:
 		game.queue_free()
 		await process_frame
 		await _check_route_board_pickup()
-	finish()
+	if failures:
+		finish()
+		return
+	print("D1 CPU alignment regression: %d checks, 0 failures" % checks)
+	quit(0)
 
 
 func _check_route_board_pickup() -> void:
