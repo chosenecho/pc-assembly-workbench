@@ -5,6 +5,7 @@ signal visibility_changed_for_game(is_open: bool)
 signal live_step_requested(number: int)
 signal dimm_practice_requested
 signal screwdriver_practice_requested
+signal chassis_practice_requested
 
 const Manual := preload("res://workbench/manual/assembly_manual.gd")
 const HUD := preload("res://workbench/bench_display.gd")
@@ -26,6 +27,7 @@ var _overlay: ColorRect
 var _sheet: PanelContainer
 var _practice_button: Button
 var _screwdriver_practice_button: Button
+var _chassis_practice_button: Button
 var _practice_issue: Label
 var _close_button: Button
 var _summary: Label
@@ -128,11 +130,13 @@ func close() -> void:
 	visibility_changed_for_game.emit(false)
 
 
-func set_practices_active(dimm_active: bool, screwdriver_active: bool) -> void:
+func set_practices_active(dimm_active: bool, screwdriver_active: bool, chassis_active: bool) -> void:
 	if _practice_button != null:
 		_practice_button.text = "退出内存微练习" if dimm_active else "微练习 · 内存防呆"
 	if _screwdriver_practice_button != null:
 		_screwdriver_practice_button.text = "退出电批微练习" if screwdriver_active else "微练习 · 电动螺丝刀"
+	if _chassis_practice_button != null:
+		_chassis_practice_button.text = "退出机箱微练习" if chassis_active else "微练习 · 机箱翻面"
 
 
 func show_practice_issue(issue: String) -> void:
@@ -176,14 +180,20 @@ func _build_layout() -> void:
 	var heading := HUD.label(header, "装机手册", 27)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_summary = HUD.label(header, "", 15, HUD.MINT)
-	_practice_button = _button(header, "微练习 · 内存防呆", func(): dimm_practice_requested.emit())
-	_practice_button.name = "DimmPracticeButton"
-	_practice_button.tooltip_text = "在当前工作台上练习内存 A 的旋转、防呆和装入，不重置装配。"
-	_screwdriver_practice_button = _button(header, "微练习 · 电动螺丝刀", func(): screwdriver_practice_requested.emit())
-	_screwdriver_practice_button.name = "ScrewdriverPracticeButton"
-	_screwdriver_practice_button.tooltip_text = "用 ED-02 旋松并拧回 M.2 盖螺钉，不拆盖、不重置装配。"
 	_close_button = _button(header, "关闭", close)
 	_close_button.name = "CloseManual"
+	var practices := HBoxContainer.new()
+	practices.add_theme_constant_override(&"separation", 8)
+	column.add_child(practices)
+	_practice_button = _button(practices, "微练习 · 内存防呆", func(): dimm_practice_requested.emit())
+	_practice_button.name = "DimmPracticeButton"
+	_practice_button.tooltip_text = "在当前工作台上练习内存 A 的旋转、防呆和装入，不重置装配。"
+	_screwdriver_practice_button = _button(practices, "微练习 · 电动螺丝刀", func(): screwdriver_practice_requested.emit())
+	_screwdriver_practice_button.name = "ScrewdriverPracticeButton"
+	_screwdriver_practice_button.tooltip_text = "用 ED-02 旋松并拧回 M.2 盖螺钉，不拆盖、不重置装配。"
+	_chassis_practice_button = _button(practices, "微练习 · 机箱翻面", func(): chassis_practice_requested.emit())
+	_chassis_practice_button.name = "ChassisPracticeButton"
+	_chassis_practice_button.tooltip_text = "从主板面朝上开始，搬起空机箱、翻面并放稳。"
 	_practice_issue = _wrapped_label(column, 15, ERROR_COLOR)
 	_practice_issue.hide()
 	_bar = ProgressBar.new()
@@ -512,7 +522,7 @@ func _update_focus_order() -> void:
 	if _jump == null:
 		return
 	var controls: Array[Control] = []
-	for control in [_close_button, _practice_button, _screwdriver_practice_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
+	for control in [_close_button, _practice_button, _screwdriver_practice_button, _chassis_practice_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
 		if control.is_visible_in_tree() and (not control is BaseButton or not control.disabled):
 			controls.append(control)
 	for i in controls.size():

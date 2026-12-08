@@ -5,6 +5,10 @@ extends Node3D
 ## with calibrated PhysicsMaterials, multi-box compound colliders (no dynamic ConcavePolygonShapes),
 ## physics interpolation reset hygiene, and room-bounds anti-tunneling protection.
 
+signal manual_chassis_pickup
+signal manual_chassis_release
+signal chassis_quick_flip_requested
+
 const PCMachine := preload("res://core/pc_machine.gd")
 const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
 const PhysicsGrabber := preload("res://workbench/physics_grabber.gd")
@@ -789,9 +793,18 @@ func _park_body_at_home(id: StringName) -> void:
 		body.sleeping = true
 
 
+func chassis_touches_workbench() -> bool:
+	return is_instance_valid(chassis_body) and chassis_body.get_colliding_bodies().has(_env_bodies[&"bench"])
+
+
+func chassis_quick_flip_active() -> bool:
+	return _chassis_flip_active
+
+
 func request_chassis_posture(target_posture: int, instant := false) -> void:
 	if not is_instance_valid(chassis_body):
 		return
+	chassis_quick_flip_requested.emit()
 	var target_delta: Transform3D = _game.chassis_posture_delta(target_posture)
 	var target_tf := target_delta * chassis_home_tf
 	if instant or not _game.is_physics_processing():
@@ -823,6 +836,7 @@ func begin_chassis_drag() -> bool:
 	chassis_grabbed = true
 	_chassis_grab_target = chassis_body.global_transform
 	grabber.begin_grab(&"chassis", chassis_body, _chassis_grab_target, _game.is_physics_processing())
+	manual_chassis_pickup.emit()
 	return true
 
 
@@ -875,6 +889,7 @@ func release_chassis_drag(release_vel := Vector3.ZERO) -> void:
 	chassis_grabbed = false
 	grabber.release_grab(&"chassis", release_vel, _game.is_physics_processing())
 	sync_chassis_composite(true)
+	manual_chassis_release.emit()
 
 
 func begin_pd_grab(id: StringName, target_tf: Transform3D) -> bool:

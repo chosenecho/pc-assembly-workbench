@@ -14,6 +14,7 @@ const WorkOrder := preload("res://workbench/work_order.gd")
 const ManualTraining := preload("res://workbench/manual/manual_training.gd")
 const DimmPractice := preload("res://workbench/manual/dimm_practice.gd")
 const ScrewdriverPractice := preload("res://workbench/manual/screwdriver_practice.gd")
+const ChassisPractice := preload("res://workbench/manual/chassis_practice.gd")
 const ManualPanel := preload("res://workbench/manual/manual_panel.gd")
 const ProcedureVisuals := preload("res://workbench/manual/procedure_visuals.gd")
 const FrontIOStation := preload("res://workbench/manual/front_io_station.gd")
@@ -135,6 +136,7 @@ var manual_training := ManualTraining.new(self)
 var manual_panel := ManualPanel.new()
 var dimm_practice := DimmPractice.new(self)
 var screwdriver_practice := ScrewdriverPractice.new(self)
+var chassis_practice := ChassisPractice.new(self)
 var manual_visuals := ProcedureVisuals.new()
 var front_io := FrontIOStation.new()
 var service_desk := ServiceDesk.new()
@@ -190,6 +192,7 @@ func _ready() -> void:
 	manual_panel.live_step_requested.connect(observe_manual_step)
 	manual_panel.dimm_practice_requested.connect(_toggle_desktop_practice.bind(dimm_practice, "内存"))
 	manual_panel.screwdriver_practice_requested.connect(_toggle_desktop_practice.bind(screwdriver_practice, "电批"))
+	manual_panel.chassis_practice_requested.connect(_toggle_desktop_practice.bind(chassis_practice, "机箱"))
 	settings_panel.visibility_changed.connect(_sync_manual_launcher)
 	catalog_browser.visibility_changed.connect(_sync_manual_launcher)
 	add_child(manual_visuals)
@@ -241,6 +244,9 @@ func _ready() -> void:
 	physics_world = PhysicsWorld.new()
 	add_child(physics_world)
 	physics_world.setup(self)
+	physics_world.manual_chassis_pickup.connect(chassis_practice.note_manual_pickup)
+	physics_world.manual_chassis_release.connect(chassis_practice.note_manual_release)
+	physics_world.chassis_quick_flip_requested.connect(chassis_practice.cancel)
 	training_ready = true
 	reset_build()
 	var engine_args := OS.get_cmdline_args()
@@ -1807,7 +1813,8 @@ func _sync_manual_launcher() -> void:
 	if training_ready and not in_desktop_practice_context():
 		dimm_practice.cancel()
 		screwdriver_practice.cancel()
-		manual_panel.set_practices_active(false, false)
+		chassis_practice.cancel()
+		manual_panel.set_practices_active(false, false, false)
 	var overlays := settings_panel.visible or catalog_browser.visible or service_panel.opened() or assessment_panel.opened()
 	manual_panel.visible = precision_xr == null and not overlays and not is_assessment_active()
 	if is_instance_valid(assessment_launcher):
@@ -2031,7 +2038,8 @@ func refresh_work_order() -> void:
 		update_debug_leds()
 		dimm_practice.refresh()
 		screwdriver_practice.refresh()
-		manual_panel.set_practices_active(dimm_practice.active, screwdriver_practice.active)
+		chassis_practice.refresh()
+		manual_panel.set_practices_active(dimm_practice.active, screwdriver_practice.active, chassis_practice.active)
 		work_order = WorkOrder.snapshot(self)
 		manual_visuals.refresh()
 		front_io.refresh()
@@ -2039,6 +2047,7 @@ func refresh_work_order() -> void:
 			manual_training.update_order(work_order)
 		dimm_practice.update_order(work_order)
 		screwdriver_practice.update_order(work_order)
+		chassis_practice.update_order(work_order)
 		if front_io.is_active():
 			work_order.target = front_io.focus_point()
 			work_order.panel_action = false
@@ -2072,7 +2081,10 @@ func focus_work_order() -> void:
 	if manual_training.active and manual_training.current_step() in [7, 19, 24]:
 		observe_manual_step(manual_training.current_step())
 		return
-	precision_desktop.orbit.focus_point(work_order.target, 0.35)
+	# The cursor sets the held chassis target; moving the camera would move it too.
+	if chassis_practice.active and physics_world.chassis_grabbed:
+		return
+	precision_desktop.orbit.focus_point(work_order.target, work_order.get("focus_dist", 0.35))
 
 
 func observe_manual_step(number: int) -> void:
@@ -2146,6 +2158,7 @@ func _physics_process(delta: float) -> void:
 	precision.update_hands(delta)
 	if is_instance_valid(physics_world):
 		physics_world.tick(delta)
+		chassis_practice.sample(delta)
 
 
 func start_assembly_input(request_vr: bool) -> void:
@@ -2458,6 +2471,7 @@ func power_on() -> void:
 func reset_build() -> void:
 	dimm_practice.cancel()
 	screwdriver_practice.cancel()
+	chassis_practice.cancel()
 	cancel_reset_hold()
 	feedback.reset()
 	manual_training.reset()

@@ -33,8 +33,8 @@ func start_issue() -> String:
 	var issue: String = _game.desktop_practice_start_issue()
 	if not issue.is_empty():
 		return issue
-	if _game.dimm_practice.active:
-		return "请先退出内存微练习。"
+	if _game.dimm_practice.active or _game.chassis_practice.active:
+		return "请先退出正在进行的微练习。"
 	if not _factory_cover_available():
 		return "需要垫上的主板和仍在原位的出厂 M.2_1 散热盖；练习不会重置装配。"
 	if not _both_screws_tight():
