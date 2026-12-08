@@ -1,4 +1,4 @@
-"""Run the two mandatory D1 regressions on Linux: GODOT_BIN=/path/to/godot python3 scripts/check_d1.py."""
+"""Run the mandatory D1 regressions on Linux: GODOT_BIN=/path/to/godot python3 scripts/check_d1.py."""
 
 import os
 from pathlib import Path
@@ -12,7 +12,8 @@ ENGINE = os.environ.get("GODOT_BIN", "godot")
 VERSION = "4.7.2.stable.official.ed1daf0bf"
 SUITES = {
     "d1_fail_fast_regression": "Fail-fast gameplay regression",
-    "d1_practice_route_regression": "Precision desktop regression",
+    "d1_cpu_alignment_practice_regression": "D1 CPU alignment regression",
+    "d1_practice_route_regression": "D1 five-practice route regression",
 }
 # The game loads baked assets. Only this exact editor-only message is optional.
 BLENDER = "ERROR: Blender path is invalid or not set, check your Editor Settings. Cannot configure blender path in headless mode."

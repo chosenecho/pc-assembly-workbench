@@ -152,7 +152,12 @@ func run() -> void:
 		game.queue_free()
 		await process_frame
 		await _check_preexisting_cpu()
-	finish()
+	if failures:
+		finish()
+		return
+	# Require this route to finish rather than accepting an inherited suite’s marker.
+	print("D1 five-practice route regression: %d checks, 0 failures" % checks)
+	quit(0)
 
 
 func _check_manual_training_guard() -> void:

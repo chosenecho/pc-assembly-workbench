@@ -1442,8 +1442,10 @@ func _collect_hotspots() -> Array[Dictionary]:
 		var hit_r := clampf(maxf(size.x, maxf(size.y, size.z)) * 0.45, 0.020, 0.14)
 		# Lower priority for bench motherboard so clips/latch/M.2 cover on it take precedence!
 		var prio := 1 if id == &"board" else 2
+		var issue: String = _workbench.cpu_alignment_practice.board_pickup_issue() if id == &"board" else ""
 		list.append({
-			"kind": &"pick_part",
+			"kind": &"pick_part" if issue.is_empty() else &"blocked",
+			"message": issue,
 			"part_id": id,
 			"model": visual,
 			"box_size": size,
@@ -1454,7 +1456,7 @@ func _collect_hotspots() -> Array[Dictionary]:
 			"max_px": 110.0,
 			"priority": prio,
 			"focus_dist": clampf(hit_r * 4.5, 0.32, 0.72),
-			"prompt": "[左键] 拿起 %s（%s）" % [part.label, "双手自动协同" if spec.dual else "单手"],
+			"prompt": "[左键] 拿起 %s（%s）" % [part.label, "双手自动协同" if spec.dual else "单手"] if issue.is_empty() else issue,
 		})
 
 	for id: StringName in DimmOperation.IDS:

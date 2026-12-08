@@ -257,6 +257,15 @@ func _check_assessment_modal() -> void:
 	var guides: bool = _game.precision.guides_visible
 	var view: int = orbit._preset_index
 	var distance: float = orbit._goal_distance
+	var tidy: Button = _game.tidy_button
+	var tidy_presses := [0]
+	tidy.pressed.connect(func() -> void: tidy_presses[0] += 1)
+	await process_frame
+	_left_click(tidy.get_global_rect().get_center())
+	await process_frame
+	if not _expect(root.gui_get_focus_owner() == tidy and tidy_presses[0] == 1,
+			"A real click leaves keyboard focus on the workbench tidy button"):
+		return
 	_key(KEY_F7)
 	await process_frame
 	if not _expect(_game.assessment_panel.opened() and not _game.is_assessment_active(), "F7 opens the briefing without resetting the bench"):
@@ -266,18 +275,59 @@ func _check_assessment_modal() -> void:
 	_key(KEY_T)
 	_key(KEY_C)
 	_key(KEY_4)
-	_key(KEY_TAB)
 	var blank := Vector2(30.0, 75.0)
 	_mouse_button(MOUSE_BUTTON_WHEEL_UP, blank, true)
 	_mouse_button(MOUSE_BUTTON_WHEEL_UP, blank, false)
-	_mouse_button(MOUSE_BUTTON_LEFT, blank, true)
-	_mouse_button(MOUSE_BUTTON_LEFT, blank, false)
+	_left_click(blank)
 	await _physics_frames(3)
 	_expect(not desktop.is_busy() and not _game.physics_world.chassis_grabbed
 		and _game.precision.tools.driver_hand == -1, "F7 blocks ordinary bench tool/chassis inputs")
 	_expect(orbit._preset_index == view and is_equal_approx(orbit._goal_distance, distance)
 		and _game.precision.guides_visible == guides, "F7 blocks bench camera and guide controls")
 	_expect(_game.installed == installed and _game.connected == connected, "Modal input does not change installed parts or wiring")
+
+	_key(KEY_ENTER)
+	await process_frame
+	_expect(tidy_presses[0] == 1 and not _game.settings_panel.visible
+		and not _game.assessment_panel.opened() and root.gui_get_focus_owner() == tidy
+		and not _game.is_assessment_active() and _game.installed == installed,
+		"F7 then Enter selects Return safely and restores the old focus without triggering Tidy")
+
+	if _game.assessment_panel.opened():
+		_key(KEY_ESCAPE)
+	_key(KEY_F7)
+	_key(KEY_TAB)
+	_expect(root.gui_get_focus_owner() == _assessment_button("Assessment_start"),
+		"Tab from the briefing's Return focuses Start, not a background HUD button")
+	_key(KEY_ENTER)
+	await process_frame
+	if not _expect(_game.assessment_panel.opened() and _game.assessment.page == &"confirm"
+			and not _game.settings_panel.visible and tidy_presses[0] == 1
+			and not _game.is_assessment_active() and _game.installed == installed,
+			"F7 then Tab and Enter opens only the assessment confirmation without resetting the bench"):
+		return
+	var cancel := _assessment_button("Assessment_cancel")
+	var confirm_start := _assessment_button("Assessment_confirm_start")
+	var close := _assessment_button("AssessmentClose")
+	_expect(root.gui_get_focus_owner() == cancel and is_instance_valid(cancel),
+		"After the buttons are rebuilt, focus defaults to the safe Cancel action")
+	_key(KEY_TAB, true)
+	_expect(root.gui_get_focus_owner() == close and is_instance_valid(close),
+		"Shift+Tab from Cancel goes back to the panel's Return")
+	_key(KEY_TAB, true)
+	_expect(root.gui_get_focus_owner() == confirm_start and is_instance_valid(confirm_start),
+		"Shift+Tab wraps from the panel's first button to its last")
+	_key(KEY_TAB)
+	_expect(root.gui_get_focus_owner() == close and is_instance_valid(close), "Tab wraps within the confirmation panel")
+	_key(KEY_TAB)
+	if not _expect(root.gui_get_focus_owner() == cancel and is_instance_valid(cancel),
+			"Tab returns to Cancel, not the background"):
+		return
+	_key(KEY_ENTER)
+	await process_frame
+	_expect(_game.assessment.page == &"brief" and _game.installed == installed
+		and root.gui_get_focus_owner() == _assessment_button("AssessmentClose"),
+		"Enter on Cancel rebuilds the briefing with focus still in the panel")
 
 	if await _click_assessment("Assessment_start"):
 		_expect(_game.assessment.page == &"confirm" and not _game.is_assessment_active()
@@ -288,31 +338,42 @@ func _check_assessment_modal() -> void:
 	_key(KEY_ESCAPE)
 	await process_frame
 	_expect(not _game.assessment_panel.opened() and _game.installed == installed
-		and _game.connected == connected, "Esc closes F7 without mutating assembly")
-	_key(KEY_TAB)
-	_expect(_game.precision.guides_visible != guides, "The same bench key is received again after Esc")
+		and _game.connected == connected and root.gui_get_focus_owner() == tidy,
+		"Esc closes F7 and restores the workbench's original focus without mutating assembly")
+	_key(KEY_4)
+	_expect(orbit._preset_index == 3, "The previously blocked bench key is received again after Esc")
+	_key(KEY_ENTER)
+	_expect(tidy_presses[0] == 2, "Enter activates the restored workbench button only after the modal closes")
+
+
+func _assessment_button(node_name: String) -> Button:
+	return _game.assessment_panel.find_child(node_name, true, false) as Button
 
 
 func _click_assessment(node_name: String) -> bool:
 	await process_frame
-	var button := _game.assessment_panel.find_child(node_name, true, false) as Button
+	var button := _assessment_button(node_name)
 	if not _expect(is_instance_valid(button) and button.is_visible_in_tree() and not button.disabled,
 			"Assessment GUI shows " + node_name):
 		return false
-	var point := button.get_global_rect().get_center()
-	_mouse_button(MOUSE_BUTTON_LEFT, point, true)
-	_mouse_button(MOUSE_BUTTON_LEFT, point, false)
+	_left_click(button.get_global_rect().get_center())
 	await process_frame
 	return true
 
 
-func _key(code: Key) -> void:
+func _key(code: Key, shift := false) -> void:
 	for pressed: bool in [true, false]:
 		var event := InputEventKey.new()
 		event.physical_keycode = code
 		event.keycode = code
 		event.pressed = pressed
+		event.shift_pressed = shift
 		root.push_input(event, true)
+
+
+func _left_click(point: Vector2) -> void:
+	_mouse_button(MOUSE_BUTTON_LEFT, point, true)
+	_mouse_button(MOUSE_BUTTON_LEFT, point, false)
 
 
 func _mouse_button(index: MouseButton, position: Vector2, pressed: bool) -> void:
