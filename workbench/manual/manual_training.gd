@@ -188,7 +188,11 @@ func perform(number: int, source: StringName, target: StringName) -> String:
 	if number == 54 and game.powered == was_shutdown:
 		return "请按机箱电源键%s后继续交付。" % ("关机" if was_shutdown else "启动")
 	var had_mains: bool = game.mains_on()
+	var turning_rocker_on := source == &"psu_switch" and target == &"switch_i" and number in [52, 54]
+	var rocker_was_on := turning_rocker_on and procedures.has_placement(52, &"psu_switch", &"switch_i")
 	var feedback := procedures.perform(number, source, target, not active)
+	if turning_rocker_on and not rocker_was_on and procedures.has_placement(52, &"psu_switch", &"switch_i"):
+		game.confirm_psu_rocker_on()
 	if not active and number == 45 and procedures.complete(45):
 		free_wiring_open = false
 	if had_mains and not game.mains_on():

@@ -457,11 +457,12 @@ func set_chassis_posture(target_posture: int) -> Dictionary:
 		return res
 	chassis_posture = target_posture
 	var slot_world_tfs := {}
-	var slipped: Array = res.get("slipped_parts", [])
-	for part_id in slipped:
-		var pid: StringName = StringName(part_id)
+	var slipped: Array[StringName] = []
+	for part_id: StringName in res.get("slipped_parts", []):
+		var pid: StringName = &"cooler" if part_id == &"cooler_tower" else part_id
 		if slot_nodes.has(pid) and is_instance_valid(slot_nodes[pid].model):
 			slot_world_tfs[pid] = slot_nodes[pid].model.global_transform
+		slipped.append(pid)
 	if is_instance_valid(physics_world):
 		physics_world.request_chassis_posture(target_posture)
 	else:
@@ -473,19 +474,10 @@ func set_chassis_posture(target_posture: int) -> Dictionary:
 		if is_instance_valid(delivery_panels):
 			delivery_panels.transform = delta
 	var pulled_ext: Array = res.get("disconnected_external", [])
-	if not pulled_ext.is_empty() and manual_training != null and manual_training.procedures != null:
-		var procs = manual_training.procedures
-		for cid in pulled_ext:
-			var proc_src: StringName = &"video_cable" if cid == &"dp_cable" else (&"keyboard" if cid == &"usb_keyboard" else cid)
-			var tgt: StringName = procs.placed_target(52, proc_src)
-			if tgt != &"":
-				procs.remove_placement(52, proc_src, tgt)
-	if is_instance_valid(physical_cables):
-		physical_cables.refresh()
+	_apply_slip_effects(slipped, res.get("detached_connections", {}), pulled_ext)
 	if not slipped.is_empty():
 		var names := PackedStringArray()
 		for part_id in slipped:
-			installed.erase(part_id)
 			if parts.has(part_id):
 				names.append(str(parts[part_id].label))
 			else:
@@ -496,11 +488,30 @@ func set_chassis_posture(target_posture: int) -> Dictionary:
 		if is_instance_valid(status):
 			status.text = "翻转机箱时未锁紧部件滑落掉出：%s" % "、".join(names)
 	else:
+		if is_instance_valid(physical_cables):
+			physical_cables.refresh()
 		var labels := ["主板面平放", "背线面平放", "竖立交付姿态"]
 		if is_instance_valid(status):
 			status.text = "机箱已切换至：%s" % labels[clampi(target_posture, 0, labels.size() - 1)]
 	_sync_posture_buttons()
 	return res
+
+
+## Live Jolt determines which visible bodies fell; the core determines what disconnects.
+func apply_physical_slip(slipped: Array[StringName]) -> void:
+	MachineSync.sync_to_machine(self)
+	var core_ids: Array[StringName] = []
+	for pid in slipped:
+		core_ids.append(&"cooler_tower" if pid == &"cooler" else pid)
+		if pid == &"cooler" and machine.is_part_mounted(&"cooler_fan"):
+			core_ids.append(&"cooler_fan")
+	_apply_slip_effects(slipped, machine.detach_slipped_parts(core_ids), [])
+
+
+func _apply_slip_effects(slipped: Array[StringName], detached: Dictionary, external: Array) -> void:
+	for pid in slipped:
+		installed.erase(pid)
+	MachineSync.apply_cable_detach(self, detached, external)
 
 
 func _sync_posture_buttons() -> void:
@@ -2265,7 +2276,7 @@ func start_assembly_input(request_vr: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not training_ready or precision_xr or settings_panel.visible or catalog_browser.visible or manual_panel.opened() or service_panel.opened():
+	if not training_ready or precision_xr or settings_panel.visible or catalog_browser.visible or manual_panel.opened() or service_panel.opened() or assessment_panel.opened():
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and front_io.is_active() and front_io.click_at(event.position):
 		get_viewport().set_input_as_handled()
@@ -2477,7 +2488,15 @@ func power_switch_connected() -> bool:
 
 func mains_on() -> bool:
 	var ports := manual_training.procedures
-	return ports.has_placement(52, &"ac_cord", &"psu_ac") and ports.has_placement(52, &"psu_switch", &"switch_i")
+	return not machine.tripped and ports.has_placement(52, &"ac_cord", &"psu_ac") and ports.has_placement(52, &"psu_switch", &"switch_i")
+
+
+## Called only after an explicit, successful O -> I rocker action.
+func confirm_psu_rocker_on() -> void:
+	if not installed.has(&"psu") or not manual_training.procedures.has_placement(52, &"psu_switch", &"switch_i"):
+		return
+	MachineSync.sync_to_machine(self)
+	machine.toggle_mechanism(&"psu_switch", true)
 
 
 func dimm_recognized(id: StringName) -> bool:
@@ -2516,11 +2535,15 @@ func display_has_signal() -> bool:
 
 func turn_power_off() -> void:
 	powered = false
+	machine.powered = false
 	power_light.material_override = make_material(Color("ae742d"))
 	refresh_work_order()
 
 
 func power_on() -> void:
+	if not powered and machine.tripped:
+		status.text = "电源保护已跳闸。排除问题后，将背面总开关从 O 拨到 I，再按机箱电源键。"
+		return
 	if manual_training.active and not powered and manual_training.procedures.delivery_shutdown():
 		if manual_training.procedures.has_placement(54, &"psu_switch", &"switch_i"):
 			status.text = manual_training.perform(54, &"power_button", &"restart_case")
@@ -2538,6 +2561,7 @@ func power_on() -> void:
 		status.text = "按下机箱键。电源灯未亮，风扇没有转动。"
 		return
 	powered = true
+	machine.powered = true
 	precision.tools.suspend_driver()
 	power_light.material_override = make_material(Color("45b88a"))
 	var fault := post_fault()

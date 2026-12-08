@@ -745,8 +745,9 @@ func set_psu_modular_end(cable_id: StringName, plugged: bool) -> bool:
 	if not _game.installed.has(&"psu"):
 		_game.status.text = "请先安装电源再操作模组接口。"
 		return false
-	if not plugged and _game.connected.has(cable_id):
-		_game.disconnect_cable(cable_id)
+	# Leave the PSU end in place if the device lead cannot return to its parked pose.
+	if not plugged and _game.connected.has(cable_id) and not _game.disconnect_cable(cable_id):
+		return false
 	psu_modular_plugged[cable_id] = plugged
 	_game.refresh_parts()
 	var lbl: String = MODULAR_CABLES[cable_id].label
@@ -809,6 +810,7 @@ func toggle_psu_rocker() -> bool:
 		_game.status.text = "电源总开关已拨至 O（已切断市电）。"
 	else:
 		procs._record_placement(52, &"psu_switch", &"switch_i")
+		_game.confirm_psu_rocker_on()
 		_game.status.text = "电源总开关已拨至 I（通电就绪）。"
 	_game.refresh_parts()
 	_game.refresh_work_order()

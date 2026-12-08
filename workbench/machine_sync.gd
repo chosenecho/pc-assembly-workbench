@@ -10,6 +10,19 @@ const BoardScrew := preload("res://assembly/mounts/board_screw.gd")
 const M2Cover := preload("res://assembly/mounts/precision_m2_cover.gd")
 const CoolerMount := preload("res://assembly/mounts/precision_cooler_mount.gd")
 
+# Machine cable ID -> [procedure step, workbench connector ID].
+const PROCEDURAL_CABLES := {
+	&"power_sw": [45, &"power_sw"],
+	&"hd_audio": [46, &"hd_audio"],
+	&"usb_a_lead": [47, &"usb_a_lead"],
+	&"usb_c_lead": [47, &"usb_c_lead"],
+	&"fan_front_top": [48, &"fan_front_top"],
+	&"fan_front_bottom": [48, &"fan_front_bottom"],
+	&"ac_cord": [52, &"ac_cord"],
+	&"dp_cable": [52, &"video_cable"],
+	&"usb_keyboard": [52, &"keyboard"],
+}
+
 
 ## Mirror the live 3D Workbench state into game.machine so PCMachine stays the single source of truth
 ## for POST/EZ Debug LED, thermal telemetry, scorecard, gravity-slip checks, and manual/service modes.
@@ -186,22 +199,11 @@ static func sync_to_machine(game: Node3D) -> void:
 
 	if game.manual_training != null and game.manual_training.procedures != null:
 		var procs = game.manual_training.procedures
-		var proc_cables := [
-			[45, &"power_sw", &"power_sw"],
-			[46, &"hd_audio", &"hd_audio"],
-			[47, &"usb_a_lead", &"usb_a_lead"],
-			[47, &"usb_c_lead", &"usb_c_lead"],
-			[48, &"fan_front_top", &"fan_front_top"],
-			[48, &"fan_front_bottom", &"fan_front_bottom"],
-			[52, &"ac_cord", &"ac_cord"],
-			[52, &"video_cable", &"dp_cable"],
-			[52, &"keyboard", &"usb_keyboard"],
-		]
-		for row in proc_cables:
-			var cid: StringName = row[2]
+		for cid: StringName in PROCEDURAL_CABLES:
 			if not m.cables.has(cid):
 				continue
 			var c = m.cables[cid]
+			var row: Array = PROCEDURAL_CABLES[cid]
 			c.connected_socket = procs.placed_target(int(row[0]), row[1])
 			if is_instance_valid(phys) and phys.routed_grommets.has(row[1]):
 				c.routed_grommet = phys.routed_grommets[row[1]]
@@ -212,14 +214,42 @@ static func sync_to_machine(game: Node3D) -> void:
 	m.posture = game.chassis_posture
 
 
+## Apply the core's unplug effects, not a second gameplay route/parking command.
+static func apply_cable_detach(game: Node3D, detached: Dictionary, external: Array) -> void:
+	var procs = game.manual_training.procedures
+	var device_ids: Array = detached.get("devices", []) + external
+	for cid: StringName in device_ids:
+		if game.connected.erase(cid):
+			game._cable_paths.erase(cid)
+		if PROCEDURAL_CABLES.has(cid):
+			var row: Array = PROCEDURAL_CABLES[cid]
+			var target: StringName = procs.placed_target(row[0], row[1])
+			if target != &"":
+				procs.remove_placement(row[0], row[1], target)
+	if is_instance_valid(game.physical_cables):
+		for cid: StringName in detached.get("sources", []):
+			game.physical_cables.psu_modular_plugged[cid] = false
+	if detached.get("psu_slipped", false):
+		_reset_psu_rocker_placement(procs)
+	if detached.get("cuts_power", false) and game.powered:
+		game.turn_power_off()
+
+
+static func _reset_psu_rocker_placement(procs: RefCounted) -> void:
+	procs.remove_placement(52, &"psu_switch", &"switch_i")
+	if procs.delivery_shutdown():
+		procs.remove_placement(54, &"psu_switch", &"switch_i")
+
+
 ## Hardcore live-power guard: touching internal hardware/fasteners/cables while powered ON
 ## immediately trips the PSU overcurrent protection (alarm + instant power off, no permanent damage).
 static func guard_live_power(game: Node3D, action_label: String) -> bool:
 	if not is_instance_valid(game) or not game.powered:
 		return false
 	sync_to_machine(game)
-	var trip: Dictionary = game.machine._trigger_live_trip(action_label)
 	game.powered = false
+	_reset_psu_rocker_placement(game.manual_training.procedures)
+	game.machine._trigger_live_trip(action_label)
 	if is_instance_valid(game.power_light):
 		game.power_light.material_override = game.make_material(Color("ae742d"))
 	if is_instance_valid(game.feedback) and game.feedback.has_method(&"play_click"):
@@ -227,4 +257,4 @@ static func guard_live_power(game: Node3D, action_label: String) -> bool:
 	if is_instance_valid(game.status):
 		game.status.text = "⚠ 带电操作触发电源保护跳闸！已立即自动断电（%s），请断电后操作。" % action_label
 	game.refresh_parts()
-	return bool(trip.get("tripped", true))
+	return true
