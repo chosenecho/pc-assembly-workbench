@@ -99,9 +99,12 @@ func _run() -> void:
 	_expect(not phys.toggle_front_io_cable(&"hd_audio"), "Touching internal front-IO cable while live triggers trip")
 	_expect(not game.powered and game.machine.tripped, "Live front-IO touch trips PSU overcurrent protection")
 
-	# Power back on, then flip 3D PSU rocker to O -> immediate clean power cut
+	# The protection trip moves the real rocker to O; a case-button press cannot reset it.
 	game.power_on()
-	_expect(game.powered, "Machine powers back on after trip recovery")
+	_expect(not game.powered and game.machine.tripped, "Restart remains blocked while protection is tripped")
+	_expect(phys.toggle_psu_rocker() and not game.machine.tripped, "Real rocker O to I clears the protection latch")
+	game.power_on()
+	_expect(game.powered, "Machine powers back on only after trip recovery")
 	_expect(phys.toggle_psu_rocker(), "Flipping 3D PSU rocker back to O succeeds")
 	_expect(not game.powered and phys.psu_rocker_pivot.rotation.y < 0.0, "3D PSU rocker O cuts power immediately")
 

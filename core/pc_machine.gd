@@ -571,8 +571,10 @@ func set_chassis_posture(target: ChassisPosture) -> Dictionary:
 				c.connected_socket = &""
 				disconnected_external.append(cid)
 	var slipped: Array[StringName] = []
+	var detached := {}
 	if target != ChassisPosture.FLAT_BOARD:
-		slipped = _check_gravity_slips()
+		slipped = _gravity_slip_candidates()
+		detached = detach_slipped_parts(slipped)
 	var notes := PackedStringArray(["机箱已切换至%s。" % POSTURE_LABELS[posture]])
 	if not disconnected_external.is_empty():
 		notes.append("外部线缆因翻动机箱自动脱开。")
@@ -592,11 +594,12 @@ func set_chassis_posture(target: ChassisPosture) -> Dictionary:
 		"posture": posture,
 		"slipped_parts": slipped,
 		"disconnected_external": disconnected_external,
+		"detached_connections": detached,
 		"message": last_event,
 	}
 
 
-func _check_gravity_slips() -> Array[StringName]:
+func _gravity_slip_candidates() -> Array[StringName]:
 	var slipped: Array[StringName] = []
 	# Evaluate children before parents so unfastened tower/GPU fall first if unfastened.
 	for p in parts.values():
@@ -626,6 +629,12 @@ func _check_gravity_slips() -> Array[StringName]:
 			if p.parent_part_id in slipped and not p.can_preinstall_on_mat:
 				slipped.append(p.id)
 				changed = true
+	return slipped
+
+
+## Both discrete flips and measured physics slips commit the same connection losses.
+## Return each detached end so the bench can apply it before mirroring state back.
+func detach_slipped_parts(slipped: Array[StringName]) -> Dictionary:
 	for pid in slipped:
 		var p := parts[pid]
 		p.state = MountablePart.State.TRAY
@@ -634,12 +643,24 @@ func _check_gravity_slips() -> Array[StringName]:
 			f.depth = 0.0
 			if f.kind != FastenerPrimitive.Kind.CAPTIVE_SCREW:
 				f.location = FastenerPrimitive.Location.TRAY
-		for c in cables.values():
-			if c.is_device_connected() and _socket_owner(c.connected_socket) == pid:
-				c.connected_socket = &""
-			if not c.double_ended and c.source_part_id == pid:
-				c.connected_socket = &""
-	return slipped
+	var detached_devices: Array[StringName] = []
+	var detached_sources: Array[StringName] = []
+	for cid in cables:
+		var c := cables[cid]
+		var source_slipped := c.source_part_id in slipped
+		if c.double_ended and source_slipped:
+			c.source_connected_socket = &""
+			detached_sources.append(cid)
+		if c.is_device_connected() and (source_slipped or _socket_owner(c.connected_socket) in slipped):
+			c.connected_socket = &""
+			detached_devices.append(cid)
+	var psu_slipped := &"psu" in slipped
+	var cuts_power := psu_slipped or &"board" in slipped
+	if cuts_power:
+		powered = false
+	if psu_slipped and mechanisms.has(&"psu_switch"):
+		mechanisms[&"psu_switch"].open = false
+	return {"devices": detached_devices, "sources": detached_sources, "cuts_power": cuts_power, "psu_slipped": psu_slipped}
 
 
 # =============================================================================
