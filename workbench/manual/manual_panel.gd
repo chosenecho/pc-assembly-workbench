@@ -6,6 +6,8 @@ signal live_step_requested(number: int)
 signal dimm_practice_requested
 signal screwdriver_practice_requested
 signal chassis_practice_requested
+signal back_cable_practice_requested
+signal back_cable_check_requested
 
 const Manual := preload("res://workbench/manual/assembly_manual.gd")
 const HUD := preload("res://workbench/bench_display.gd")
@@ -28,6 +30,8 @@ var _sheet: PanelContainer
 var _practice_button: Button
 var _screwdriver_practice_button: Button
 var _chassis_practice_button: Button
+var _back_cable_practice_button: Button
+var _back_cable_check_button: Button
 var _practice_issue: Label
 var _close_button: Button
 var _summary: Label
@@ -130,13 +134,16 @@ func close() -> void:
 	visibility_changed_for_game.emit(false)
 
 
-func set_practices_active(dimm_active: bool, screwdriver_active: bool, chassis_active: bool) -> void:
+func set_practices_active(dimm_active: bool, screwdriver_active: bool, chassis_active: bool, back_cable_active: bool) -> void:
 	if _practice_button != null:
 		_practice_button.text = "退出内存微练习" if dimm_active else "微练习 · 内存防呆"
 	if _screwdriver_practice_button != null:
 		_screwdriver_practice_button.text = "退出电批微练习" if screwdriver_active else "微练习 · 电动螺丝刀"
 	if _chassis_practice_button != null:
 		_chassis_practice_button.text = "退出机箱微练习" if chassis_active else "微练习 · 机箱翻面"
+	if _back_cable_practice_button != null:
+		_back_cable_practice_button.text = "退出背线微练习" if back_cable_active else "微练习 · 背线整理"
+		_back_cable_check_button.visible = back_cable_active
 
 
 func show_practice_issue(issue: String) -> void:
@@ -180,6 +187,10 @@ func _build_layout() -> void:
 	var heading := HUD.label(header, "装机手册", 27)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_summary = HUD.label(header, "", 15, HUD.MINT)
+	_back_cable_check_button = _button(header, "试合侧板（间隙检查）", func(): back_cable_check_requested.emit())
+	_back_cable_check_button.name = "BackCableTryPanelButton"
+	_back_cable_check_button.tooltip_text = "只检查走线是否超出背线间隙，不实际装侧板。"
+	_back_cable_check_button.hide()
 	_close_button = _button(header, "关闭", close)
 	_close_button.name = "CloseManual"
 	var practices := HBoxContainer.new()
@@ -194,6 +205,9 @@ func _build_layout() -> void:
 	_chassis_practice_button = _button(practices, "微练习 · 机箱翻面", func(): chassis_practice_requested.emit())
 	_chassis_practice_button.name = "ChassisPracticeButton"
 	_chassis_practice_button.tooltip_text = "从主板面朝上开始，搬起空机箱、翻面并放稳。"
+	_back_cable_practice_button = _button(practices, "微练习 · 背线整理", func(): back_cable_practice_requested.emit())
+	_back_cable_practice_button.name = "BackCablePracticeButton"
+	_back_cable_practice_button.tooltip_text = "体验背线鼓包，再把线理回各自走线孔复查间隙。"
 	_practice_issue = _wrapped_label(column, 15, ERROR_COLOR)
 	_practice_issue.hide()
 	_bar = ProgressBar.new()
@@ -522,7 +536,7 @@ func _update_focus_order() -> void:
 	if _jump == null:
 		return
 	var controls: Array[Control] = []
-	for control in [_close_button, _practice_button, _screwdriver_practice_button, _chassis_practice_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
+	for control in [_close_button, _back_cable_check_button, _practice_button, _screwdriver_practice_button, _chassis_practice_button, _back_cable_practice_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
 		if control.is_visible_in_tree() and (not control is BaseButton or not control.disabled):
 			controls.append(control)
 	for i in controls.size():

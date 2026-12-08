@@ -58,11 +58,9 @@ func _case_is_clear() -> bool:
 
 
 func start_issue() -> String:
-	var issue: String = _game.desktop_practice_start_issue()
+	var issue: String = _game.desktop_practice_start_issue(self)
 	if not issue.is_empty():
 		return issue
-	if _game.dimm_practice.active or _game.screwdriver_practice.active:
-		return "请先退出正在进行的微练习。"
 	if not _case_is_clear():
 		return "请用未装硬件、未接线、未装侧板的空机箱。垫上的主板和预装件不必拆除。"
 	if not _game.is_physics_processing() or _game.physics_world.chassis_quick_flip_active() or not _at_board_side_start():

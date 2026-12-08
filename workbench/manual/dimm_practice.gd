@@ -15,11 +15,9 @@ func _init(game: Node3D) -> void:
 
 
 func start_issue() -> String:
-	var issue: String = _game.desktop_practice_start_issue()
+	var issue: String = _game.desktop_practice_start_issue(self)
 	if not issue.is_empty():
 		return issue
-	if _game.screwdriver_practice.active or _game.chassis_practice.active:
-		return "请先退出正在进行的微练习。"
 	if _game.installed.has(SLOT):
 		return "DIMMA2 已装有内存。练习不会拔出已装零件；可在自由装配中先手动取下内存 A。"
 	if not _game.precision.tray.is_on_bench():

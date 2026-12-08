@@ -15,6 +15,7 @@ const ManualTraining := preload("res://workbench/manual/manual_training.gd")
 const DimmPractice := preload("res://workbench/manual/dimm_practice.gd")
 const ScrewdriverPractice := preload("res://workbench/manual/screwdriver_practice.gd")
 const ChassisPractice := preload("res://workbench/manual/chassis_practice.gd")
+const BackCablePractice := preload("res://workbench/manual/back_cable_practice.gd")
 const ManualPanel := preload("res://workbench/manual/manual_panel.gd")
 const ProcedureVisuals := preload("res://workbench/manual/procedure_visuals.gd")
 const FrontIOStation := preload("res://workbench/manual/front_io_station.gd")
@@ -137,6 +138,7 @@ var manual_panel := ManualPanel.new()
 var dimm_practice := DimmPractice.new(self)
 var screwdriver_practice := ScrewdriverPractice.new(self)
 var chassis_practice := ChassisPractice.new(self)
+var back_cable_practice := BackCablePractice.new(self)
 var manual_visuals := ProcedureVisuals.new()
 var front_io := FrontIOStation.new()
 var service_desk := ServiceDesk.new()
@@ -193,6 +195,8 @@ func _ready() -> void:
 	manual_panel.dimm_practice_requested.connect(_toggle_desktop_practice.bind(dimm_practice, "内存"))
 	manual_panel.screwdriver_practice_requested.connect(_toggle_desktop_practice.bind(screwdriver_practice, "电批"))
 	manual_panel.chassis_practice_requested.connect(_toggle_desktop_practice.bind(chassis_practice, "机箱"))
+	manual_panel.back_cable_practice_requested.connect(_toggle_desktop_practice.bind(back_cable_practice, "背线"))
+	manual_panel.back_cable_check_requested.connect(_try_back_cable_panel)
 	settings_panel.visibility_changed.connect(_sync_manual_launcher)
 	catalog_browser.visibility_changed.connect(_sync_manual_launcher)
 	add_child(manual_visuals)
@@ -203,6 +207,7 @@ func _ready() -> void:
 	physical_cables = PhysicalCables3D.new()
 	add_child(physical_cables)
 	physical_cables.setup(self)
+	physical_cables.modular_route_changed.connect(back_cable_practice.note_route_changed)
 	add_child(service_panel)
 	service_panel.setup(self)
 	service_panel.closed.connect(_service_panel_closed)
@@ -1814,7 +1819,8 @@ func _sync_manual_launcher() -> void:
 		dimm_practice.cancel()
 		screwdriver_practice.cancel()
 		chassis_practice.cancel()
-		manual_panel.set_practices_active(false, false, false)
+		back_cable_practice.cancel()
+		manual_panel.set_practices_active(false, false, false, false)
 	var overlays := settings_panel.visible or catalog_browser.visible or service_panel.opened() or assessment_panel.opened()
 	manual_panel.visible = precision_xr == null and not overlays and not is_assessment_active()
 	if is_instance_valid(assessment_launcher):
@@ -1920,11 +1926,14 @@ func in_desktop_practice_context() -> bool:
 	)
 
 
-func desktop_practice_start_issue() -> String:
+func desktop_practice_start_issue(requested: RefCounted) -> String:
 	if not in_desktop_practice_context() or settings_panel.visible or catalog_browser.visible:
 		return "请先返回桌面自由装配，再开始微练习。"
 	if powered:
 		return "请先关机；练习不会改动当前装配。"
+	for practice: RefCounted in [dimm_practice, screwdriver_practice, chassis_practice, back_cable_practice]:
+		if practice != requested and practice.active:
+			return "请先退出正在进行的微练习。"
 	for index in 2:
 		if precision.hand_busy(index) or precision.tools.occupied(index):
 			return "请先放下手上的零件或工具，等当前动作结束。"
@@ -1946,6 +1955,14 @@ func _toggle_desktop_practice(practice: RefCounted, name_text: String) -> void:
 		return
 	if practice.start():
 		manual_panel.close()
+
+
+func _try_back_cable_panel() -> void:
+	if not back_cable_practice.active:
+		return
+	back_cable_practice.try_panel()
+	manual_panel.close()
+	refresh_work_order()
 
 
 func _on_manual_opened(is_open: bool) -> void:
@@ -2039,7 +2056,8 @@ func refresh_work_order() -> void:
 		dimm_practice.refresh()
 		screwdriver_practice.refresh()
 		chassis_practice.refresh()
-		manual_panel.set_practices_active(dimm_practice.active, screwdriver_practice.active, chassis_practice.active)
+		back_cable_practice.refresh()
+		manual_panel.set_practices_active(dimm_practice.active, screwdriver_practice.active, chassis_practice.active, back_cable_practice.active)
 		work_order = WorkOrder.snapshot(self)
 		manual_visuals.refresh()
 		front_io.refresh()
@@ -2048,6 +2066,7 @@ func refresh_work_order() -> void:
 		dimm_practice.update_order(work_order)
 		screwdriver_practice.update_order(work_order)
 		chassis_practice.update_order(work_order)
+		back_cable_practice.update_order(work_order)
 		if front_io.is_active():
 			work_order.target = front_io.focus_point()
 			work_order.panel_action = false
@@ -2083,6 +2102,9 @@ func focus_work_order() -> void:
 		return
 	# The cursor sets the held chassis target; moving the camera would move it too.
 	if chassis_practice.active and physics_world.chassis_grabbed:
+		return
+	if back_cable_practice.active:
+		back_cable_practice.focus_target(work_order.target, work_order.get("focus_dist", 0.35))
 		return
 	precision_desktop.orbit.focus_point(work_order.target, work_order.get("focus_dist", 0.35))
 
@@ -2472,6 +2494,7 @@ func reset_build() -> void:
 	dimm_practice.cancel()
 	screwdriver_practice.cancel()
 	chassis_practice.cancel()
+	back_cable_practice.cancel()
 	cancel_reset_hold()
 	feedback.reset()
 	manual_training.reset()

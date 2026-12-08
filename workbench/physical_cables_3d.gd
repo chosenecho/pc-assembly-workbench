@@ -2,6 +2,8 @@ extends Node3D
 ## R4: Full 3D physical cable routing, back-side grommet looms, double-ended PSU modular
 ## plugs, direct 3D front-panel/front-fan connectors, and rear external I/O + PSU rocker.
 
+signal modular_route_changed(cable_id: StringName, grommet_id: StringName)
+
 const PCMachine := preload("res://core/pc_machine.gd")
 const MachineSync := preload("res://workbench/machine_sync.gd")
 const VerletCable := preload("res://workbench/verlet_cable.gd")
@@ -693,6 +695,13 @@ func _add_tube(parent: Node3D, a: Vector3, b: Vector3, radius: float, color: Col
 
 # --- Player 3D Interaction Actions ---
 
+func modular_grommet_marker(cable_id: StringName) -> Node3D:
+	if not MODULAR_CABLES.has(cable_id):
+		return null
+	var id: StringName = routed_grommets.get(cable_id, MODULAR_CABLES[cable_id].grommet)
+	return _grommet_markers.get(id)
+
+
 func route_cable_grommet(cable_id: StringName, grommet_id: StringName) -> bool:
 	if MachineSync.guard_live_power(_game, "调整背线孔走线"):
 		return false
@@ -703,12 +712,15 @@ func route_cable_grommet(cable_id: StringName, grommet_id: StringName) -> bool:
 		if not c.allowed_grommets.is_empty() and grommet_id not in c.allowed_grommets:
 			_game.status.text = "%s 不适合从 %s 穿出。" % [c.label, GROMMET_LABELS.get(grommet_id, String(grommet_id))]
 			return false
+	var previous: StringName = routed_grommets.get(cable_id, &"")
 	routed_grommets[cable_id] = grommet_id
 	_game.refresh_parts()
 	_game.status.text = "已将 %s 改道至背线孔：%s。" % [
 		MODULAR_CABLES.get(cable_id, DIRECT_FRONT_IO.get(cable_id, {"label": String(cable_id)})).label,
 		GROMMET_LABELS.get(grommet_id, String(grommet_id)),
 	]
+	if MODULAR_CABLES.has(cable_id) and previous != grommet_id:
+		modular_route_changed.emit(cable_id, grommet_id)
 	return true
 
 
@@ -978,7 +990,7 @@ func collect_desktop_hotspots(list: Array[Dictionary]) -> void:
 				"prompt": "[左键] 拔出电源端 %s" % MODULAR_CABLES[cid].label if plugged else "[左键] 扣紧电源端 %s" % MODULAR_CABLES[cid].label,
 			})
 			var gid: StringName = routed_grommets.get(cid, MODULAR_CABLES[cid].grommet)
-			var gnode: Node3D = _grommet_markers.get(gid)
+			var gnode := modular_grommet_marker(cid)
 			if is_instance_valid(gnode):
 				list.append({
 					"kind": &"cycle_cable_grommet",
