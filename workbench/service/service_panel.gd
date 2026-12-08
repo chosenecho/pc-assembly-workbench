@@ -286,6 +286,10 @@ func _choose(id: StringName) -> void:
 		return
 	if id == &"leave":
 		close()
+	elif id == &"wire" and _game.practice_route.active:
+		# The ticket can be inspected during a route, but starting its
+		# separate wiring mode would otherwise discard an in-flight lesson.
+		_desk.station_feedback("五项微练习路线正在进行。可查看委托；如需进入接线台，请先退出路线。")
 	else:
 		_desk.choose(id)
 

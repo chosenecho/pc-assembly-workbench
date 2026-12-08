@@ -1,4 +1,6 @@
 extends RefCounted
+
+signal passed
 ## Observe changes to live cable routes. Trial fit reads the same model used
 ## in delivery, but neither closes a panel nor enters assessment.
 
@@ -154,6 +156,7 @@ func try_panel() -> bool:
 	active = false
 	completed = true
 	_game.precision.say("背线微练习完成：估算厚度 %.1f mm，未超过 %.0f mm。侧板未实际安装。" % [clearance.bulge_mm, clearance.clearance_mm])
+	passed.emit()
 	return true
 
 

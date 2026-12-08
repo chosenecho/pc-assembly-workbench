@@ -1,4 +1,6 @@
 extends RefCounted
+
+signal passed
 ## D1 desktop micro-practice. Observe the running bench; never move a part,
 ## change a latch, roll back the assembly, or manufacture input for the player.
 
@@ -56,6 +58,7 @@ func refresh() -> void:
 		completed = true
 		var result := "已观察反向受阻并正确装入。" if saw_key_rejection else "已直接正确装入，未尝试反向试插。"
 		_game.precision.say("内存微练习完成：%s DIMMA2 两端已锁定。" % result)
+		passed.emit()
 	elif completed and not _game.dimm_recognized(SLOT):
 		cancel()
 

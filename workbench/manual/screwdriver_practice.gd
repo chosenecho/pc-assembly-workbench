@@ -1,4 +1,6 @@
 extends RefCounted
+
+signal passed
 ## Observe one factory captive screw using the normal ED-02 hardware path.
 ## Never stage an assembly, turn a screw, or restore a player's changes.
 
@@ -86,6 +88,7 @@ func refresh() -> void:
 		active = false
 		completed = true
 		_game.precision.say("电批微练习完成：1 号螺钉已旋松并拧紧，电批已放下。")
+		passed.emit()
 
 
 func update_order(order: Dictionary) -> void:

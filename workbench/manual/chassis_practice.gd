@@ -1,4 +1,6 @@
 extends RefCounted
+
+signal passed
 ## D1 manual chassis turnover; observes the real chassis rigid body and tabletop.
 ## A target pose, scripted preset or airborne angle is never a completed landing.
 
@@ -150,6 +152,7 @@ func sample(delta: float) -> void:
 	active = false
 	completed = true
 	_game.precision.say("机箱微练习完成：已手动翻至背线面朝上，并在工作台上放稳。")
+	passed.emit()
 
 
 func update_order(order: Dictionary) -> void:

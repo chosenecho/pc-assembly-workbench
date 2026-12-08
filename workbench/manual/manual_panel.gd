@@ -9,6 +9,9 @@ signal chassis_practice_requested
 signal back_cable_practice_requested
 signal back_cable_check_requested
 signal cpu_alignment_practice_requested
+signal route_view_requested
+signal route_continue_requested
+signal route_exit_requested
 
 const Manual := preload("res://workbench/manual/assembly_manual.gd")
 const HUD := preload("res://workbench/bench_display.gd")
@@ -28,6 +31,17 @@ var _options := {}
 var _launcher: Button
 var _overlay: ColorRect
 var _sheet: PanelContainer
+var _heading: Label
+var _manual_content: VBoxContainer
+var _route_view: VBoxContainer
+var _route_open: Button
+var _route_continue: Button
+var _route_exit: Button
+var _route_overview: Label
+var _route_steps: Label
+var _route_prep: Label
+var _route_issue: Label
+var _route_warning: Label
 var _practice_button: Button
 var _screwdriver_practice_button: Button
 var _chassis_practice_button: Button
@@ -103,6 +117,7 @@ func open_page(number: int) -> void:
 	if not opened():
 		toggle()
 	if opened():
+		show_route_view(false)
 		_select_index(clampi(number, 1, Manual.STEPS.size()) - 1)
 
 
@@ -130,6 +145,7 @@ func close() -> void:
 		menu.get_popup().hide()
 	get_viewport().gui_release_focus()
 	_overlay.hide()
+	show_route_view(false)
 	_launcher.show()
 	set_process(false)
 	Input.mouse_mode = _previous_mouse_mode
@@ -148,6 +164,67 @@ func set_practices_active(dimm_active: bool, screwdriver_active: bool, chassis_a
 		_back_cable_check_button.visible = back_cable_active
 	if _cpu_alignment_practice_button != null:
 		_cpu_alignment_practice_button.text = "退出对位微练习" if cpu_alignment_active else "微练习 · CPU 对位"
+
+
+func route_view_opened() -> bool:
+	return opened() and _route_view.visible
+
+
+func show_route_view(show_view: bool) -> void:
+	if _route_view == null:
+		return
+	_route_view.visible = show_view
+	_manual_content.visible = not show_view
+	_heading.text = "五项微练习路线" if show_view else "装机手册"
+	_summary.visible = not show_view
+	_route_open.text = "装机手册" if show_view else "五项微练习路线"
+	_close_button.text = "返回工作台" if show_view else "关闭"
+	_update_focus_order()
+
+
+func set_route_launcher(active: bool, completed_count: int) -> void:
+	_launcher.text = "路线 %d / 5  F5" % completed_count if active else "装机手册 F5"
+
+
+func present_route(state: Dictionary) -> void:
+	_route_overview.text = "已完成 %d / 5。使用当前工作台，不会重置或预装配件。" % int(state.completed_count)
+	_route_steps.text = state.steps
+	_route_prep.text = state.prep
+	_route_prep.visible = not _route_prep.text.is_empty()
+	_route_issue.text = state.issue
+	_route_issue.visible = not _route_issue.text.is_empty()
+	_route_warning.text = state.exit_warning
+	_route_warning.visible = not _route_warning.text.is_empty()
+	_route_continue.visible = not state.completed
+	_route_continue.disabled = not _route_issue.text.is_empty()
+	_route_continue.text = "返回当前练习" if state.running else ("进入当前练习" if state.active else "开始路线")
+	_route_exit.visible = state.active
+	_update_focus_order()
+
+
+func _build_route_view(parent: Control) -> void:
+	_route_view = _column(parent, 8)
+	_route_view.name = "PracticeRoutePanel"
+	_route_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_route_view.add_child(scroll)
+	var content := _column(scroll, 8)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_route_overview = _wrapped_label(content, 16, HUD.MINT)
+	_route_steps = _wrapped_label(content, 18, HUD.PAPER)
+	_route_prep = _wrapped_label(content, 16, HUD.PAPER)
+	_route_issue = _wrapped_label(content, 16, ERROR_COLOR)
+	_route_warning = _wrapped_label(content, 14, HUD.MUTED)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override(&"separation", 8)
+	_route_view.add_child(actions)
+	_route_continue = _button(actions, "开始路线", func(): route_continue_requested.emit())
+	_route_continue.name = "PracticeRouteContinueButton"
+	_route_exit = _button(actions, "退出路线", func(): route_exit_requested.emit())
+	_route_exit.name = "PracticeRouteExitButton"
+	_route_view.hide()
 
 
 func show_practice_issue(issue: String) -> void:
@@ -188,15 +265,21 @@ func _build_layout() -> void:
 	var column := _column(_sheet, 8)
 	var header := HBoxContainer.new()
 	column.add_child(header)
-	var heading := HUD.label(header, "装机手册", 27)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_heading = HUD.label(header, "装机手册", 27)
+	_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_summary = HUD.label(header, "", 15, HUD.MINT)
 	_back_cable_check_button = _button(header, "试合侧板（间隙检查）", func(): back_cable_check_requested.emit())
 	_back_cable_check_button.name = "BackCableTryPanelButton"
 	_back_cable_check_button.tooltip_text = "只检查走线是否超出背线间隙，不实际装侧板。"
 	_back_cable_check_button.hide()
+	_route_open = _button(header, "五项微练习路线", func(): route_view_requested.emit())
+	_route_open.name = "PracticeRouteOpenButton"
 	_close_button = _button(header, "关闭", close)
 	_close_button.name = "CloseManual"
+	_build_route_view(column)
+	_manual_content = _column(column, 8)
+	_manual_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column = _manual_content
 	var practices := HFlowContainer.new()
 	practices.add_theme_constant_override(&"h_separation", 8)
 	practices.add_theme_constant_override(&"v_separation", 5)
@@ -415,7 +498,7 @@ func _show_page() -> void:
 		_primary.text = "继续训练" if _paused_here else "开始训练"
 		_primary.disabled = not _training.can_start()
 		if _primary.disabled:
-			_show_feedback("返回工作台，按机箱电源键关机后即可开始训练。", ERROR_COLOR)
+			_show_feedback(_training.guided_start_issue(), ERROR_COLOR)
 	elif _fields.visible:
 		_primary.text = "执行操作"
 		_options = _training.options(_page)
@@ -544,7 +627,7 @@ func _update_focus_order() -> void:
 	if _jump == null:
 		return
 	var controls: Array[Control] = []
-	for control in [_close_button, _back_cable_check_button, _practice_button, _screwdriver_practice_button, _chassis_practice_button, _back_cable_practice_button, _cpu_alignment_practice_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
+	for control in [_close_button, _route_open, _back_cable_check_button, _route_continue, _route_exit, _practice_button, _screwdriver_practice_button, _chassis_practice_button, _back_cable_practice_button, _cpu_alignment_practice_button, _list, _jump_menu, _source, _target, _primary, _disconnect_supply, _pause, _previous, _next, _jump]:
 		if control.is_visible_in_tree() and (not control is BaseButton or not control.disabled):
 			controls.append(control)
 	for i in controls.size():

@@ -24,14 +24,22 @@ var _observed: Dictionary[int, bool] = {}
 func _init(workbench: Node3D) -> void:
 	game = workbench
 
+func guided_start_issue() -> String:
+	if game.practice_route.active:
+		return "五项微练习路线正在进行。可阅读手册；如要开始整机训练，请先退出路线。"
+	if game.powered and not procedures.complete(52):
+		return "请先按机箱电源键关机，再开始手册训练。"
+	return ""
+
 func can_start() -> bool:
-	return not game.powered or procedures.complete(52)
+	return guided_start_issue().is_empty()
 
 func start_training() -> void:
 	if active:
 		return
-	if not can_start():
-		game.status.text = "请先按机箱电源键关机，再开始手册训练。"
+	var issue := guided_start_issue()
+	if not issue.is_empty():
+		game.status.text = issue
 		return
 	free_wiring_open = false
 	active = true

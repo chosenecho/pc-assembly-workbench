@@ -1,4 +1,6 @@
 extends RefCounted
+
+signal passed
 ## D1 manual physical targeting on the mat: never set a part pose, push a
 ## socket lever or commit installation from the guide controller.
 
@@ -89,6 +91,7 @@ func refresh() -> void:
 			completed = true
 			active = false
 			_game.precision.say("CPU 对位微练习完成：已自行转正、落座并锁上 AM5 压杆。")
+			passed.emit()
 		else:
 			cancel()
 			_game.precision.say("处理器已锁好。本次没有观察到完整的平移与旋转练习。")

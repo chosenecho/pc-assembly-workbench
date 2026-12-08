@@ -17,6 +17,7 @@ const ScrewdriverPractice := preload("res://workbench/manual/screwdriver_practic
 const ChassisPractice := preload("res://workbench/manual/chassis_practice.gd")
 const BackCablePractice := preload("res://workbench/manual/back_cable_practice.gd")
 const CpuAlignmentPractice := preload("res://workbench/manual/cpu_alignment_practice.gd")
+const PracticeRoute := preload("res://workbench/manual/practice_route.gd")
 const ManualPanel := preload("res://workbench/manual/manual_panel.gd")
 const ProcedureVisuals := preload("res://workbench/manual/procedure_visuals.gd")
 const FrontIOStation := preload("res://workbench/manual/front_io_station.gd")
@@ -141,6 +142,7 @@ var screwdriver_practice := ScrewdriverPractice.new(self)
 var chassis_practice := ChassisPractice.new(self)
 var back_cable_practice := BackCablePractice.new(self)
 var cpu_alignment_practice := CpuAlignmentPractice.new(self)
+var practice_route := PracticeRoute.new(self)
 var manual_visuals := ProcedureVisuals.new()
 var front_io := FrontIOStation.new()
 var service_desk := ServiceDesk.new()
@@ -200,6 +202,12 @@ func _ready() -> void:
 	manual_panel.back_cable_practice_requested.connect(_toggle_desktop_practice.bind(back_cable_practice, "背线"))
 	manual_panel.back_cable_check_requested.connect(_try_back_cable_panel)
 	manual_panel.cpu_alignment_practice_requested.connect(_toggle_desktop_practice.bind(cpu_alignment_practice, "对位"))
+	manual_panel.route_view_requested.connect(_toggle_practice_route_view)
+	manual_panel.route_continue_requested.connect(_continue_practice_route)
+	manual_panel.route_exit_requested.connect(_exit_practice_route)
+	var exercises := desktop_practices()
+	for index in exercises.size():
+		exercises[index].connect(&"passed", practice_route.note_passed.bind(index))
 	settings_panel.visibility_changed.connect(_sync_manual_launcher)
 	catalog_browser.visibility_changed.connect(_sync_manual_launcher)
 	add_child(manual_visuals)
@@ -1820,12 +1828,11 @@ func _front_io_task() -> Dictionary:
 
 func _sync_manual_launcher() -> void:
 	if training_ready and not in_desktop_practice_context():
-		dimm_practice.cancel()
-		screwdriver_practice.cancel()
-		chassis_practice.cancel()
-		back_cable_practice.cancel()
-		cpu_alignment_practice.cancel()
-		manual_panel.set_practices_active(false, false, false, false, false)
+		for practice: RefCounted in desktop_practices():
+			if not practice_route.is_modal_pause(practice):
+				practice.cancel()
+		practice_route.refresh()
+		_sync_practice_menu()
 	var overlays := settings_panel.visible or catalog_browser.visible or service_panel.opened() or assessment_panel.opened()
 	manual_panel.visible = precision_xr == null and not overlays and not is_assessment_active()
 	if is_instance_valid(assessment_launcher):
@@ -1931,12 +1938,18 @@ func in_desktop_practice_context() -> bool:
 	)
 
 
+func desktop_practices() -> Array[RefCounted]:
+	return [cpu_alignment_practice, dimm_practice, screwdriver_practice, chassis_practice, back_cable_practice]
+
+
 func desktop_practice_start_issue(requested: RefCounted) -> String:
 	if not in_desktop_practice_context() or settings_panel.visible or catalog_browser.visible:
 		return "请先返回桌面自由装配，再开始微练习。"
 	if powered:
 		return "请先关机；练习不会改动当前装配。"
-	for practice: RefCounted in [dimm_practice, screwdriver_practice, chassis_practice, back_cable_practice, cpu_alignment_practice]:
+	if not practice_route.permits(requested):
+		return "五项路线正在进行，请从路线进入本项，或先退出路线。"
+	for practice: RefCounted in desktop_practices():
 		if practice != requested and practice.active:
 			return "请先退出正在进行的微练习。"
 	for index in 2:
@@ -1948,6 +1961,9 @@ func desktop_practice_start_issue(requested: RefCounted) -> String:
 
 
 func _toggle_desktop_practice(practice: RefCounted, name_text: String) -> void:
+	if practice_route.active:
+		manual_panel.show_practice_issue("请从五项微练习路线继续，或先退出路线再单独练习。")
+		return
 	if practice.active:
 		practice.cancel()
 		manual_panel.close()
@@ -1960,6 +1976,40 @@ func _toggle_desktop_practice(practice: RefCounted, name_text: String) -> void:
 		return
 	if practice.start():
 		manual_panel.close()
+
+
+func _sync_practice_menu() -> void:
+	manual_panel.set_practices_active(dimm_practice.active, screwdriver_practice.active, chassis_practice.active, back_cable_practice.active, cpu_alignment_practice.active)
+	manual_panel.set_route_launcher(practice_route.active, practice_route.current_index)
+	if manual_panel.route_view_opened():
+		manual_panel.present_route(practice_route.snapshot())
+
+
+func _toggle_practice_route_view() -> void:
+	manual_panel.show_route_view(not manual_panel.route_view_opened())
+	_sync_practice_menu()
+
+
+func _continue_practice_route() -> void:
+	if practice_route.running():
+		manual_panel.close()
+		return
+	if not practice_route.active and not practice_route.begin():
+		_sync_practice_menu()
+		return
+	if practice_route.start_current():
+		manual_panel.close()
+	else:
+		_sync_practice_menu()
+
+
+func _exit_practice_route() -> void:
+	if not practice_route.active:
+		return
+	practice_route.cancel()
+	status.text = "已退出五项微练习路线。工作台保持现状，本轮进度已清除。"
+	manual_panel.close()
+	refresh_work_order()
 
 
 func _try_back_cable_panel() -> void:
@@ -1979,6 +2029,9 @@ func _on_manual_opened(is_open: bool) -> void:
 		cancel_reset_hold()
 		if not precision_xr:
 			precision_desktop.release_pointer_buttons()
+		if manual_panel.opened() and (practice_route.active or practice_route.completed):
+			manual_panel.show_route_view(true)
+		_sync_practice_menu()
 
 
 func _input(event: InputEvent) -> void:
@@ -2058,22 +2111,19 @@ func refresh_work_order() -> void:
 		tidy_button.visible = not is_assessment_active()
 	if training_ready:
 		update_debug_leds()
-		dimm_practice.refresh()
-		screwdriver_practice.refresh()
-		chassis_practice.refresh()
-		back_cable_practice.refresh()
-		cpu_alignment_practice.refresh()
-		manual_panel.set_practices_active(dimm_practice.active, screwdriver_practice.active, chassis_practice.active, back_cable_practice.active, cpu_alignment_practice.active)
+		for practice: RefCounted in desktop_practices():
+			if not practice_route.is_modal_pause(practice):
+				practice.refresh()
+		practice_route.refresh()
+		_sync_practice_menu()
 		work_order = WorkOrder.snapshot(self)
 		manual_visuals.refresh()
 		front_io.refresh()
 		if manual_training.active:
 			manual_training.update_order(work_order)
-		dimm_practice.update_order(work_order)
-		screwdriver_practice.update_order(work_order)
-		chassis_practice.update_order(work_order)
-		back_cable_practice.update_order(work_order)
-		cpu_alignment_practice.update_order(work_order)
+		for practice: RefCounted in desktop_practices():
+			if not practice_route.is_modal_pause(practice):
+				practice.update_order(work_order)
 		if front_io.is_active():
 			work_order.target = front_io.focus_point()
 			work_order.panel_action = false
@@ -2506,6 +2556,7 @@ func reset_build() -> void:
 	chassis_practice.cancel()
 	back_cable_practice.cancel()
 	cpu_alignment_practice.cancel()
+	practice_route.cancel()
 	cancel_reset_hold()
 	feedback.reset()
 	manual_training.reset()

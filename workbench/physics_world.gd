@@ -112,6 +112,7 @@ var _chassis_flip_start := Transform3D.IDENTITY
 var _chassis_flip_end := Transform3D.IDENTITY
 var _last_chassis_delta := Transform3D.IDENTITY
 var _pending_physics_unlock := false
+var _psu_chassis_guide_exception := false
 
 
 func setup(game: Node3D) -> void:
@@ -721,6 +722,7 @@ func _build_magnetic_bit_area() -> void:
 
 
 func reset_all() -> void:
+	_set_psu_chassis_guide_exception(false)
 	grabber.release_all(false)
 	_session_pd_id = &""
 	release_magnetic_fastener(Vector3.ZERO, false)
@@ -1026,6 +1028,8 @@ func _tick_magnetic_bit() -> void:
 
 ## Drop a held hardware part into real gravity at its exact current visual model world transform.
 func drop_part(id: StringName, model_world_tf: Transform3D, release_vel := Vector3.ZERO) -> bool:
+	if id == &"psu":
+		_set_psu_chassis_guide_exception(false)
 	var body: RigidBody3D = part_bodies.get(id)
 	if not is_instance_valid(body) or not _game.source_nodes.has(id):
 		return false
@@ -1099,6 +1103,22 @@ func _is_out_of_room(pos: Vector3) -> bool:
 	return pos.y < ROOM_MIN_Y or absf(pos.x) > ROOM_MAX_XZ or absf(pos.z) > ROOM_MAX_XZ
 
 
+func _set_psu_chassis_guide_exception(enabled: bool) -> void:
+	if enabled == _psu_chassis_guide_exception:
+		return
+	var psu: RigidBody3D = part_bodies.get(&"psu")
+	if not is_instance_valid(psu) or not is_instance_valid(chassis_body):
+		return
+	# The precise sweep already handles real contact through the rear opening.
+	# The coarser PD proxy must not also push the guide's receiver away. Keep
+	# all other physics pairs and the authoritative part sweep unchanged.
+	if enabled:
+		psu.add_collision_exception_with(chassis_body)
+	else:
+		psu.remove_collision_exception_with(chassis_body)
+	_psu_chassis_guide_exception = enabled
+
+
 func tick(delta: float) -> void:
 	if not is_instance_valid(_game) or not is_instance_valid(chassis_body):
 		return
@@ -1132,6 +1152,11 @@ func tick(delta: float) -> void:
 
 	# 1b. Sync active PrecisionSession held part into live PD physics so carried parts genuinely push loose props!
 	var held_pid: StringName = _game.precision.part_id if is_instance_valid(_game.precision) else &""
+	_set_psu_chassis_guide_exception(
+		held_pid == &"psu" and _game.is_physics_processing() and not _game.powered
+		and not chassis_grabbed and _game.precision_xr == null
+		and _game.precision_desktop.is_guiding_psu_into_chassis()
+	)
 	if _game.is_physics_processing() and held_pid != &"" and part_bodies.has(held_pid) and is_instance_valid(_game.precision.item) and _game.source_nodes.has(held_pid):
 		var model_local: Transform3D = _game.source_nodes[held_pid].model.transform
 		var body_goal: Transform3D = _game.precision.item.global_transform * model_local.affine_inverse()

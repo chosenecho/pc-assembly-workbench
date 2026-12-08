@@ -285,6 +285,15 @@ func is_busy() -> bool:
 	return not _active_step.is_empty() or not _queue.is_empty() or _session.dimm.busy()
 
 
+func is_guiding_psu_into_chassis() -> bool:
+	if _session.part_id != &"psu" or _session.pending_removal or not is_instance_valid(_session.item):
+		return false
+	var step := _active_step
+	if step.is_empty() and not _queue.is_empty():
+		step = _queue.front()
+	return step.get("psu_chassis_guide", false)
+
+
 func sample(delta: float = 1.0 / 60.0) -> void:
 	if not is_instance_valid(_session) or not is_instance_valid(_workbench):
 		return
@@ -3308,6 +3317,7 @@ func _queue_install_part() -> void:
 			_queue_regrip(staging, pad_left, pad_right, 0, pad_left % 2)
 			_queue_regrip(staging, pad_left % 2, pad_right, 1, pad_right % 2)
 		_push_part_step(raised_entry, hold_btn, sec_hold, 0.23, 2, "将风扇朝向底部滤网...")
+		var first_guide_step := _queue.size()
 		_push_part_step(entry, hold_btn, sec_hold, 0.18, 2, "对准机箱后方开口...")
 		# The leading end overlaps the runners before the ear grips push the rest in.
 		var supported := entry.translated(-axis * (PSU_RAIL_OVERLAP + 0.008))
@@ -3316,6 +3326,8 @@ func _queue_install_part() -> void:
 		_push_part_step(mount, hold_btn, sec_hold, 0.15, 3, label)
 		_push_step(PARK_LEFT, Btn.NONE, PARK_RIGHT, Btn.NONE, WITHDRAW_TIME, 1)
 		_queue.back().after_install = true
+		for index in range(first_guide_step, _queue.size()):
+			_queue[index].psu_chassis_guide = true
 		return
 	elif id in [&"board", &"gpu", &"cooler", &"fan"]:
 		var raised: Transform3D = _session.item.global_transform
